@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+.expo/
+ios/Pods/
+android/app/build/
+google-services.json
+GoogleService-Info.plist
+*.log

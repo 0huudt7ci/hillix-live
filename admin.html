@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HILLIX LIVE — Owner Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070a10; color: #e7ecf3; min-height: 100vh; }
+    header { background: #0d1320; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+    .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    nav a { color: #94a3b8; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
+    nav a:hover { color: #fff; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; padding: 22px; border-radius: 14px; margin-bottom: 22px; overflow-x: auto; }
+    h2, h3 { margin-bottom: 14px; }
+    input { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: #fff; margin-right: 8px; margin-bottom: 8px; }
+    button { background: #2563eb; color: #fff; border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 6px; }
+    button:hover { background: #1d4ed8; }
+    button.red { background: #dc2626; }
+    button.red:hover { background: #b91c1c; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    td, th { padding: 10px; border-bottom: 1px solid #1e293b; text-align: left; font-size: 14px; }
+    th { color: #94a3b8; font-weight: 600; }
+    .live { color: #22c55e; font-weight: 800; }
+    a.watch { color: #60a5fa; text-decoration: none; margin-right: 10px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> HILLIX LIVE — Owner</div>
+    <nav>
+      <a href="/">Watch</a>
+      <a href="/host.html">Go Live</a>
+      <a href="/admin.html">Owner</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="login" class="card">
+      <h3>Owner Login</h3>
+      <input id="e" placeholder="owner email">
+      <input id="p" type="password" placeholder="password">
+      <button onclick="login()">Login</button>
+      <div id="loginMsg" style="color:#f87171; margin-top:8px;"></div>
+    </div>
+
+    <div id="panel" style="display:none">
+      <div class="card">
+        <h2>👥 Users (Approve hosts before they can go live)</h2>
+        <table id="users"></table>
+      </div>
+      <div class="card">
+        <h2>📡 All Streams</h2>
+        <table id="streams"></table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let token = localStorage.getItem('hillix_token') || '';
+    if (token) showPanel();
+
+    async function login() {
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('e').value, password: document.getElementById('p').value })
+      });
+      const d = await r.json();
+      if (d.role !== 'owner') {
+        document.getElementById('loginMsg').innerText = 'Not an owner account';
+        return;
+      }
+      token = d.token;
+      localStorage.setItem('hillix_token', token);
+      showPanel();
+    }
+
+    function showPanel() {
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('panel').style.display = 'block';
+      load();
+    }
+
+    async function api(url, opt = {}) {
+      opt.headers = { ...(opt.headers || {}), authorization: 'Bearer ' + token };
+      return (await fetch(url, opt)).json();
+    }
+
+    async function load() {
+      const users = await api('/api/admin/users');
+      document.getElementById('users').innerHTML =
+        '<tr><th>Email</th><th>Role</th><th>Approved</th><th>Actions</th></tr>' +
+        users.map(u => `<tr>
+          <td>${u.email}</td>
+          <td>${u.role}</td>
+          <td>${u.approved ? '✅ yes' : '⏳ no'}</td>
+          <td>${u.role === 'owner' ? '—' : `
+            ${u.approved
+              ? `<button onclick="revoke(${u.id})">Revoke</button>`
+              : `<button onclick="approve(${u.id})">Approve</button>`}
+            <button class="red" onclick="deleteUser(${u.id})">Delete</button>
+          `}</td>
+        </tr>`).join('');
+
+      const streams = await api('/api/admin/streams');
+      document.getElementById('streams').innerHTML =
+        '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Actions</th></tr>' +
+        streams.map(s => `<tr>
+          <td>${s.email}</td>
+          <td>${s.title}</td>
+          <td>${s.room}</td>
+          <td class="${s.is_live ? 'live' : ''}">${s.is_live ? '🔴 LIVE' : 'off'}</td>
+          <td>${s.is_live
+            ? `<a class="watch" href="/?room=${s.room}">watch</a>
+               <button class="red" onclick="forceStop('${s.room}')">Stop</button>`
+            : ''}</td>
+        </tr>`).join('');
+    }
+
+    async function approve(id) { await api('/api/admin/approve/' + id, { method: 'POST' }); load(); }
+    async function revoke(id) { await api('/api/admin/revoke/' + id, { method: 'POST' }); load(); }
+    async function deleteUser(id) {
+      if (!confirm('Delete this user permanently?')) return;
+      await api('/api/admin/user/' + id, { method: 'DELETE' });
+      load();
+    }
+    async function forceStop(room) {
+      await api('/api/admin/force-stop/' + encodeURIComponent(room), { method: 'POST' });
+      load();
+    }
+  </script>
+</body>
+</html>

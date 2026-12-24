@@ -1,0 +1,236 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HILLIX LIVE — Watch</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070a10; color: #e7ecf3; min-height: 100vh; }
+    header { background: #0d1320; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+    .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    nav a { color: #94a3b8; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
+    nav a:hover { color: #fff; }
+    main { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; padding: 22px; border-radius: 14px; margin-bottom: 22px; }
+    h2, h3 { margin-bottom: 14px; }
+    input { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: #fff; margin-right: 8px; margin-bottom: 8px; }
+    button { background: #2563eb; color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 8px; }
+    button:hover { background: #1d4ed8; }
+    button.gray { background: #334155; }
+    button.gray:hover { background: #475569; }
+    video { width: 100%; max-width: 760px; background: #000; border-radius: 12px; margin-top: 12px; }
+    .live-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #1e293b; }
+    .live-item:last-child { border-bottom: 0; }
+    .msg { color: #f87171; margin-top: 8px; min-height: 20px; font-size: 14px; }
+    .badge { display: inline-block; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 5px; margin-right: 8px; }
+    .watch-layout { display: flex; gap: 16px; flex-wrap: wrap; }
+    .watch-left { flex: 1; min-width: 300px; }
+    .chat-box { width: 280px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
+    .chat-messages { flex: 1; max-height: 380px; overflow-y: auto; margin-bottom: 8px; font-size: 14px; }
+    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; }
+    .chat-msg b { color: #60a5fa; }
+    .viewer-count { color: #94a3b8; margin-top: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> HILLIX LIVE</div>
+    <nav>
+      <a href="/">Watch</a>
+      <a href="/host.html">Go Live</a>
+      <a href="/admin.html">Owner</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="loginBox" class="card">
+      <h3>Login or Register to Watch</h3>
+      <input id="email" placeholder="email">
+      <input id="password" type="password" placeholder="password">
+      <div>
+        <button onclick="login()">Login</button>
+        <button class="gray" onclick="register()">Register</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="watchBox" class="card" style="display:none">
+      <h2>🔴 Live Now</h2>
+      <div id="liveList">Loading...</div>
+
+      <div id="videoWrap" style="display:none; margin-top:16px">
+        <div class="watch-layout">
+          <div class="watch-left">
+            <button class="gray" onclick="leaveRoom()">Stop Watching</button>
+            <div id="viewerCount" class="viewer-count">👀 Viewers: ...</div>
+            <video id="remoteVideo" autoplay playsinline></video>
+          </div>
+          <div class="chat-box" id="chatBox" style="display:none">
+            <h3 style="margin-bottom:8px;">💬 Chat</h3>
+            <div class="chat-messages" id="chatMessages"></div>
+            <input id="chatInput" placeholder="Type message..." style="margin:0 0 6px 0;">
+            <button onclick="sendChat()" style="margin:0;">Send</button>
+          </div>
+        </div>
+      </div>
+      <div id="watchMsg" class="msg"></div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  <script>
+    let token = localStorage.getItem('hillix_token') || '';
+    let room = null;
+    let currentRoomId = null;
+    let pollTimer = null;
+    let chatTimer = null;
+    let heartbeatTimer = null;
+
+    async function login() {
+      loginMsg.innerText = 'Logging in...';
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+      });
+      const d = await r.json();
+      if (!d.token) { loginMsg.innerText = 'Login failed: ' + (d.error || 'unknown'); return; }
+      token = d.token;
+      localStorage.setItem('hillix_token', token);
+      showWatch();
+    }
+
+    async function register() {
+      const r = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value, wantHost: false })
+      });
+      const d = await r.json();
+      if (d.error) { loginMsg.innerText = d.error; return; }
+      loginMsg.innerText = 'Registered! Now click Login.';
+    }
+
+    function showWatch() {
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('watchBox').style.display = 'block';
+      loadLive();
+      if (!pollTimer) pollTimer = setInterval(loadLive, 5000);
+    }
+
+    async function loadLive() {
+      const r = await fetch('/api/streams/live');
+      const list = await r.json();
+      const el = document.getElementById('liveList');
+      if (!list.length) { el.innerHTML = '<p style="color:#64748b">No live streams right now.</p>'; return; }
+      el.innerHTML = list.map(s =>
+        `<div class="live-item">
+           <span><span class="badge">LIVE</span><b>${s.title}</b> — ${s.host}</span>
+           <button onclick="watch('${s.room}')">Watch</button>
+         </div>`).join('');
+    }
+
+    function attachRemoteTrack(track) {
+      if (track.kind === 'video') {
+        document.getElementById('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
+      } else if (track.kind === 'audio') {
+        const v = document.getElementById('remoteVideo');
+        if (!v.srcObject) v.srcObject = new MediaStream();
+        v.srcObject.addTrack(track.mediaStreamTrack);
+      }
+      document.getElementById('videoWrap').style.display = 'block';
+    }
+
+    async function watch(roomId) {
+      watchMsg.innerText = 'Connecting...';
+      const r = await fetch('/api/stream/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ room: roomId })
+      });
+      const d = await r.json();
+      if (d.error) { watchMsg.innerText = d.error; return; }
+
+      if (room) await room.disconnect();
+      room = new LivekitClient.Room();
+      room.on('trackSubscribed', attachRemoteTrack);
+      await room.connect(d.url, d.token);
+
+      room.remoteParticipants.forEach(p => {
+        p.trackPublications.forEach(pub => {
+          if (pub.track) attachRemoteTrack(pub.track);
+        });
+      });
+
+      currentRoomId = roomId;
+      document.getElementById('chatBox').style.display = 'flex';
+      loadChat();
+      if (chatTimer) clearInterval(chatTimer);
+      chatTimer = setInterval(loadChat, 2000);
+
+      sendHeartbeat();
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      heartbeatTimer = setInterval(sendHeartbeat, 5000);
+
+      watchMsg.innerText = 'Connected. Waiting for video...';
+    }
+
+    async function sendHeartbeat() {
+      if (!currentRoomId || !token) return;
+      await fetch('/api/viewer/heartbeat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ room: currentRoomId })
+      });
+      const r = await fetch('/api/viewers/' + encodeURIComponent(currentRoomId));
+      const d = await r.json();
+      document.getElementById('viewerCount').innerText = '👀 Viewers: ' + d.count;
+    }
+
+    async function loadChat() {
+      if (!currentRoomId) return;
+      const r = await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
+        headers: { authorization: 'Bearer ' + token }
+      });
+      const msgs = await r.json();
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = msgs.map(m =>
+        `<div class="chat-msg"><b>${m.email.split('@')[0]}:</b> ${m.text}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !currentRoomId) return;
+      await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ text })
+      });
+      input.value = '';
+      loadChat();
+    }
+
+    async function leaveRoom() {
+      if (room) { await room.disconnect(); room = null; }
+      currentRoomId = null;
+      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      document.getElementById('videoWrap').style.display = 'none';
+      document.getElementById('chatBox').style.display = 'none';
+      document.getElementById('remoteVideo').srcObject = null;
+      document.getElementById('viewerCount').innerText = '';
+      watchMsg.innerText = '';
+    }
+
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (token) {
+      showWatch();
+      if (urlRoom) setTimeout(() => watch(urlRoom), 800);
+    }
+  </script>
+</body>
+</html>
