@@ -34,6 +34,7 @@
       <a href="/">Watch</a>
       <a href="/host.html">Go Live</a>
       <a href="/admin.html">Owner</a>
+      <a href="#" onclick="logout()">Logout</a>
     </nav>
   </header>
 
@@ -60,7 +61,23 @@
 
   <script>
     let token = localStorage.getItem('hillix_token') || '';
-    if (token) showPanel();
+    if (token) checkToken();
+
+    function logout() {
+      localStorage.removeItem('hillix_token');
+      location.reload();
+    }
+
+    async function checkToken() {
+      try {
+        const d = await api('/api/admin/users');
+        if (!Array.isArray(d)) throw new Error('bad token');
+        showPanel();
+      } catch {
+        localStorage.removeItem('hillix_token');
+        token = '';
+      }
+    }
 
     async function login() {
       const r = await fetch('/api/login', {
@@ -91,33 +108,37 @@
 
     async function load() {
       const users = await api('/api/admin/users');
-      document.getElementById('users').innerHTML =
-        '<tr><th>Email</th><th>Role</th><th>Approved</th><th>Actions</th></tr>' +
-        users.map(u => `<tr>
-          <td>${u.email}</td>
-          <td>${u.role}</td>
-          <td>${u.approved ? '✅ yes' : '⏳ no'}</td>
-          <td>${u.role === 'owner' ? '—' : `
-            ${u.approved
-              ? `<button onclick="revoke(${u.id})">Revoke</button>`
-              : `<button onclick="approve(${u.id})">Approve</button>`}
-            <button class="red" onclick="deleteUser(${u.id})">Delete</button>
-          `}</td>
-        </tr>`).join('');
+      if (Array.isArray(users)) {
+        document.getElementById('users').innerHTML =
+          '<tr><th>Email</th><th>Role</th><th>Approved</th><th>Actions</th></tr>' +
+          users.map(u => `<tr>
+            <td>${u.email}</td>
+            <td>${u.role}</td>
+            <td>${u.approved ? '✅ yes' : '⏳ no'}</td>
+            <td>${u.role === 'owner' ? '—' : `
+              ${u.approved
+                ? `<button onclick="revoke(${u.id})">Revoke</button>`
+                : `<button onclick="approve(${u.id})">Approve</button>`}
+              <button class="red" onclick="deleteUser(${u.id})">Delete</button>
+            `}</td>
+          </tr>`).join('');
+      }
 
       const streams = await api('/api/admin/streams');
-      document.getElementById('streams').innerHTML =
-        '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Actions</th></tr>' +
-        streams.map(s => `<tr>
-          <td>${s.email}</td>
-          <td>${s.title}</td>
-          <td>${s.room}</td>
-          <td class="${s.is_live ? 'live' : ''}">${s.is_live ? '🔴 LIVE' : 'off'}</td>
-          <td>${s.is_live
-            ? `<a class="watch" href="/?room=${s.room}">watch</a>
-               <button class="red" onclick="forceStop('${s.room}')">Stop</button>`
-            : ''}</td>
-        </tr>`).join('');
+      if (Array.isArray(streams)) {
+        document.getElementById('streams').innerHTML =
+          '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Actions</th></tr>' +
+          streams.map(s => `<tr>
+            <td>${s.email}</td>
+            <td>${s.title}</td>
+            <td>${s.room}</td>
+            <td class="${s.is_live ? 'live' : ''}">${s.is_live ? '🔴 LIVE' : 'off'}</td>
+            <td>${s.is_live
+              ? `<a class="watch" href="/?room=${s.room}">watch</a>
+                 <button class="red" onclick="forceStop('${s.room}')">Stop</button>`
+              : ''}</td>
+          </tr>`).join('');
+      }
     }
 
     async function approve(id) { await api('/api/admin/approve/' + id, { method: 'POST' }); load(); }
