@@ -2,12 +2,13 @@ import fs from 'fs';
 
 const FILE = 'hillix-data.json';
 if (!fs.existsSync(FILE)) {
-  fs.writeFileSync(FILE, JSON.stringify({ users: [], streams: [], chats: {} }, null, 2));
+  fs.writeFileSync(FILE, JSON.stringify({ users: [], streams: [], chats: {}, gifts: [] }, null, 2));
 }
 
 function read() {
   const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   if (!data.chats) data.chats = {};
+  if (!data.gifts) data.gifts = [];
   return data;
 }
 function write(data) {
@@ -19,7 +20,7 @@ const db = {
   findUserById: (id) => read().users.find(u => u.id === id),
   addUser: (user) => {
     const data = read();
-    const newUser = { id: Date.now(), approved: 0, role: 'viewer', avatar: '', ...user };
+    const newUser = { id: Date.now(), approved: 0, role: 'viewer', avatar: '', coins: 1000, ...user };
     data.users.push(newUser);
     write(data);
     return newUser;
@@ -65,7 +66,18 @@ const db = {
     if (data.chats[room].length > 200) data.chats[room].shift();
     write(data);
     return msg;
-  }
+  },
+
+  addGift: (gift) => {
+    const data = read();
+    data.gifts.push({ id: Date.now(), time: Date.now(), ...gift });
+    write(data);
+  },
+  getGifts: (room) => {
+    const data = read();
+    return data.gifts.filter(g => g.room === room);
+  },
+  getAllGifts: () => read().gifts
 };
 
 export default db;
