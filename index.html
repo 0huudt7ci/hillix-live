@@ -40,12 +40,28 @@
     .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .profile-bar span { color: #94a3b8; font-size: 14px; }
     .coins { color: #f59e0b; font-weight: 700; }
-    .gift-panel { display: none; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    .gift-panel.open { display: block; }
-    .gift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .gift-btn { background: #0f172a; border: 1px solid #334155; padding: 8px 4px; border-radius: 8px; cursor: pointer; text-align: center; color: #fff; font-size: 12px; margin: 0; }
-    .gift-btn:hover { border-color: #f59e0b; }
-    .gift-btn .ic { font-size: 22px; display: block; }
+    .gift-overlay { display: none; position: fixed; inset: 0; z-index: 20; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 55%); }
+    .gift-overlay.open { display: flex; }
+    .gift-sheet { width: min(520px, 100%); max-height: min(78vh, 620px); overflow-y: auto; padding: 12px 16px 18px; background: #111827; border: 1px solid #263449; border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 45px rgb(0 0 0 / 35%); }
+    .gift-handle { width: 38px; height: 4px; border-radius: 9px; background: #475569; margin: 0 auto 14px; }
+    .gift-sheet-header, .gift-wallet, .gift-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gift-sheet-header { margin-bottom: 14px; }
+    .gift-sheet-header h2 { margin: 0; font-size: 18px; }
+    .gift-close { padding: 6px 10px; margin: 0; background: #263449; font-size: 18px; line-height: 1; }
+    .gift-wallet { padding: 10px 12px; margin-bottom: 12px; background: #0b1220; border: 1px solid #263449; border-radius: 10px; color: #cbd5e1; font-size: 13px; }
+    .gift-wallet strong { color: #fbbf24; }
+    .gift-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .gift-btn { min-width: 0; padding: 10px 4px; margin: 0; background: transparent; border: 1px solid transparent; border-radius: 10px; color: #e2e8f0; cursor: pointer; text-align: center; font-size: 12px; }
+    .gift-btn:hover, .gift-btn.selected { background: #1e293b; border-color: #f59e0b; }
+    .gift-btn .ic { display: block; margin-bottom: 4px; font-size: 30px; }
+    .gift-btn .gift-price { display: block; margin-top: 4px; color: #fbbf24; }
+    .gift-footer { padding-top: 12px; margin-top: 10px; border-top: 1px solid #263449; }
+    .gift-selection { min-width: 0; color: #94a3b8; font-size: 13px; }
+    .gift-selection strong { display: block; color: #f8fafc; font-size: 14px; }
+    .gift-send { flex-shrink: 0; min-width: 125px; margin: 0; background: #f59e0b; color: #111827; }
+    .gift-send:hover { background: #d97706; }
+    .gift-send:disabled { opacity: .5; cursor: not-allowed; }
+    .gift-message { min-height: 18px; margin-top: 8px; color: #fca5a5; font-size: 13px; }
     .emoji-panel { display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 8px; margin-bottom: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; }
     .emoji-panel.open { display: grid; }
     .emoji-btn { background: transparent; padding: 5px; margin: 0; font-size: 20px; }
@@ -109,9 +125,6 @@
           <div class="chat-box" id="chatBox" style="display:none">
             <h3 style="margin-bottom:8px;">💬 Chat</h3>
             <div class="chat-messages" id="chatMessages"></div>
-            <div class="gift-panel" id="giftPanel">
-              <div class="gift-grid" id="giftGrid"></div>
-            </div>
             <div class="emoji-panel" id="emojiPanel" aria-label="Choose an emoji"></div>
             <input id="chatInput" maxlength="500" placeholder="Type message..." style="margin:0 0 6px 0;">
             <div class="chat-actions">
@@ -126,6 +139,26 @@
     </div>
   </main>
 
+  <div class="gift-overlay" id="giftOverlay" aria-hidden="true">
+    <section class="gift-sheet" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+      <div class="gift-handle"></div>
+      <div class="gift-sheet-header">
+        <h2 id="giftTitle">Send a gift</h2>
+        <button class="gift-close" type="button" onclick="closeGifts()" aria-label="Close gifts">×</button>
+      </div>
+      <div class="gift-wallet">
+        <span>Your balance</span>
+        <strong id="giftBalance">🪙 0</strong>
+      </div>
+      <div class="gift-grid" id="giftGrid" aria-label="Choose a gift"></div>
+      <div class="gift-footer">
+        <div class="gift-selection" id="giftSelection">Choose a gift<strong>Pick one to send</strong></div>
+        <button class="gift-send" id="giftSendButton" type="button" onclick="sendSelectedGift()" disabled>Send gift</button>
+      </div>
+      <div class="gift-message" id="giftMessage" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
   <script>
     let token = localStorage.getItem('hillix_token') || '';
@@ -135,6 +168,7 @@
     let chatTimer = null;
     let heartbeatTimer = null;
     let giftTypes = [];
+    let selectedGift = null;
     const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -190,13 +224,47 @@
       const r = await fetch('/api/gift/types');
       giftTypes = await r.json();
       document.getElementById('giftGrid').innerHTML = giftTypes.map(g =>
-        `<button class="gift-btn" data-gift="${escapeHtml(g.id)}">
-           <span class="ic">${escapeHtml(g.icon)}</span>${escapeHtml(g.name)}<br>🪙${escapeHtml(g.price)}
+        `<button class="gift-btn" type="button" data-gift="${escapeHtml(g.id)}" aria-pressed="false">
+           <span class="ic">${escapeHtml(g.icon)}</span>${escapeHtml(g.name)}
+           <span class="gift-price">🪙 ${escapeHtml(g.price)}</span>
          </button>`).join('');
     }
 
     function toggleGifts() {
-      document.getElementById('giftPanel').classList.toggle('open');
+      const overlay = document.getElementById('giftOverlay');
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.getElementById('giftBalance').innerText = document.getElementById('myCoins').innerText;
+      document.getElementById('giftMessage').innerText = '';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeGifts() {
+      const overlay = document.getElementById('giftOverlay');
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      selectedGift = null;
+      document.querySelectorAll('.gift-btn').forEach(button => {
+        button.classList.remove('selected');
+        button.setAttribute('aria-pressed', 'false');
+      });
+      document.getElementById('giftSelection').innerHTML = 'Choose a gift<strong>Pick one to send</strong>';
+      document.getElementById('giftSendButton').disabled = true;
+    }
+
+    function selectGift(giftId) {
+      selectedGift = giftTypes.find(gift => gift.id === giftId) || null;
+      document.querySelectorAll('.gift-btn').forEach(button => {
+        const selected = button.dataset.gift === giftId;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      document.getElementById('giftSelection').innerHTML = selectedGift
+        ? `${escapeHtml(selectedGift.icon)} Selected<strong>${escapeHtml(selectedGift.name)} · 🪙 ${escapeHtml(selectedGift.price)}</strong>`
+        : 'Choose a gift<strong>Pick one to send</strong>';
+      document.getElementById('giftSendButton').disabled = !selectedGift;
+      document.getElementById('giftMessage').innerText = '';
     }
 
     function toggleEmojiPicker() {
@@ -213,18 +281,31 @@
       input.focus();
     }
 
-    async function sendGift(giftId) {
-      if (!currentRoomId) return;
-      const r = await fetch('/api/gift/send', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ room: currentRoomId, giftId })
-      });
-      const d = await r.json();
-      if (d.error) { alert(d.error); return; }
-      document.getElementById('myCoins').innerText = '🪙 ' + d.coinsLeft;
-      document.getElementById('giftPanel').classList.remove('open');
-      loadChat();
+    async function sendSelectedGift() {
+      if (!currentRoomId || !selectedGift) return;
+      const sendButton = document.getElementById('giftSendButton');
+      sendButton.disabled = true;
+      document.getElementById('giftMessage').innerText = '';
+      try {
+        const r = await fetch('/api/gift/send', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ room: currentRoomId, giftId: selectedGift.id })
+        });
+        const d = await r.json();
+        if (!r.ok || d.error) {
+          document.getElementById('giftMessage').innerText = d.error || 'Could not send this gift.';
+          sendButton.disabled = false;
+          return;
+        }
+        document.getElementById('myCoins').innerText = '🪙 ' + d.coinsLeft;
+        document.getElementById('giftBalance').innerText = '🪙 ' + d.coinsLeft;
+        closeGifts();
+        loadChat();
+      } catch {
+        document.getElementById('giftMessage').innerText = 'Connection failed. Please try again.';
+        sendButton.disabled = false;
+      }
     }
 
     async function uploadAvatar(e) {
@@ -386,7 +467,13 @@
     });
     document.getElementById('giftGrid').addEventListener('click', event => {
       const button = event.target.closest('button[data-gift]');
-      if (button) sendGift(button.dataset.gift);
+      if (button) selectGift(button.dataset.gift);
+    });
+    document.getElementById('giftOverlay').addEventListener('click', event => {
+      if (event.target === event.currentTarget) closeGifts();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeGifts();
     });
     document.getElementById('chatInput').addEventListener('keydown', event => {
       if (event.key === 'Enter') sendChat();
