@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html>
 <head>
@@ -21,6 +20,8 @@
     button:hover { background: #1d4ed8; }
     button.gray { background: #334155; }
     button.gray:hover { background: #475569; }
+    button.gold { background: #f59e0b; color: #111; }
+    button.gold:hover { background: #d97706; }
     video { width: 100%; max-width: 760px; background: #000; border-radius: 12px; margin-top: 12px; }
     .live-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #1e293b; }
     .live-item:last-child { border-bottom: 0; }
@@ -32,11 +33,19 @@
     .chat-messages { flex: 1; max-height: 380px; overflow-y: auto; margin-bottom: 8px; font-size: 14px; }
     .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 6px; }
     .chat-msg b { color: #60a5fa; }
+    .gift-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; color: #f59e0b; font-weight: 600; }
     .viewer-count { color: #94a3b8; margin-top: 8px; font-size: 14px; }
     .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
     .avatar-lg { width: 44px; height: 44px; }
-    .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .profile-bar span { color: #94a3b8; font-size: 14px; }
+    .coins { color: #f59e0b; font-weight: 700; }
+    .gift-panel { display: none; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .gift-panel.open { display: block; }
+    .gift-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .gift-btn { background: #0f172a; border: 1px solid #334155; padding: 8px 4px; border-radius: 8px; cursor: pointer; text-align: center; color: #fff; font-size: 12px; margin: 0; }
+    .gift-btn:hover { border-color: #f59e0b; }
+    .gift-btn .ic { font-size: 22px; display: block; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
@@ -76,6 +85,7 @@
       <div class="profile-bar">
         <img id="myAvatar" class="avatar avatar-lg" src="" style="display:none">
         <span id="myEmail"></span>
+        <span class="coins" id="myCoins">🪙 0</span>
         <button class="gray" onclick="document.getElementById('avatarFile').click()">Change Avatar</button>
         <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
       </div>
@@ -93,8 +103,14 @@
           <div class="chat-box" id="chatBox" style="display:none">
             <h3 style="margin-bottom:8px;">💬 Chat</h3>
             <div class="chat-messages" id="chatMessages"></div>
+            <div class="gift-panel" id="giftPanel">
+              <div class="gift-grid" id="giftGrid"></div>
+            </div>
             <input id="chatInput" placeholder="Type message..." style="margin:0 0 6px 0;">
-            <button onclick="sendChat()" style="margin:0;">Send</button>
+            <div>
+              <button onclick="sendChat()" style="margin:0;">Send</button>
+              <button class="gold" onclick="toggleGifts()" style="margin:0;">🎁 Gift</button>
+            </div>
           </div>
         </div>
       </div>
@@ -110,6 +126,7 @@
     let pollTimer = null;
     let chatTimer = null;
     let heartbeatTimer = null;
+    let giftTypes = [];
 
     async function login() {
       loginMsg.innerText = 'Logging in...';
@@ -140,6 +157,7 @@
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('watchBox').style.display = 'block';
       await loadMe();
+      await loadGiftTypes();
       loadLive();
       if (!pollTimer) pollTimer = setInterval(loadLive, 5000);
     }
@@ -149,10 +167,38 @@
       if (!r.ok) return;
       const u = await r.json();
       document.getElementById('myEmail').innerText = u.email;
+      document.getElementById('myCoins').innerText = '🪙 ' + (u.coins || 0);
       if (u.avatar) {
         document.getElementById('myAvatar').src = u.avatar;
         document.getElementById('myAvatar').style.display = 'block';
       }
+    }
+
+    async function loadGiftTypes() {
+      const r = await fetch('/api/gift/types');
+      giftTypes = await r.json();
+      document.getElementById('giftGrid').innerHTML = giftTypes.map(g =>
+        `<button class="gift-btn" onclick="sendGift('${g.id}')">
+           <span class="ic">${g.icon}</span>${g.name}<br>🪙${g.price}
+         </button>`).join('');
+    }
+
+    function toggleGifts() {
+      document.getElementById('giftPanel').classList.toggle('open');
+    }
+
+    async function sendGift(giftId) {
+      if (!currentRoomId) return;
+      const r = await fetch('/api/gift/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ room: currentRoomId, giftId })
+      });
+      const d = await r.json();
+      if (d.error) { alert(d.error); return; }
+      document.getElementById('myCoins').innerText = '🪙 ' + d.coinsLeft;
+      document.getElementById('giftPanel').classList.remove('open');
+      loadChat();
     }
 
     async function uploadAvatar(e) {
@@ -249,16 +295,28 @@
 
     async function loadChat() {
       if (!currentRoomId) return;
-      const r = await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
-        headers: { authorization: 'Bearer ' + token }
-      });
-      const msgs = await r.json();
+      const [chatR, giftR] = await Promise.all([
+        fetch('/api/chat/' + encodeURIComponent(currentRoomId), { headers: { authorization: 'Bearer ' + token } }),
+        fetch('/api/gift/list/' + encodeURIComponent(currentRoomId), { headers: { authorization: 'Bearer ' + token } })
+      ]);
+      const msgs = await chatR.json();
+      const gifts = await giftR.json();
+
+      const lines = [
+        ...msgs.map(m => ({ type: 'chat', time: m.time || 0, m })),
+        ...gifts.map(g => ({ type: 'gift', time: g.time || 0, g }))
+      ].sort((a, b) => a.time - b.time);
+
       const box = document.getElementById('chatMessages');
-      box.innerHTML = msgs.map(m =>
-        `<div class="chat-msg">
-           ${m.avatar ? `<img class="avatar" src="${m.avatar}">` : ''}
-           <span><b>${m.email.split('@')[0]}:</b> ${m.text}</span>
-         </div>`).join('');
+      box.innerHTML = lines.map(x => {
+        if (x.type === 'chat') {
+          return `<div class="chat-msg">
+            ${x.m.avatar ? `<img class="avatar" src="${x.m.avatar}">` : ''}
+            <span><b>${x.m.email.split('@')[0]}:</b> ${x.m.text}</span>
+          </div>`;
+        }
+        return `<div class="gift-msg">${x.g.icon} ${x.g.fromEmail.split('@')[0]} sent ${x.g.name} 🪙${x.g.price}</div>`;
+      }).join('');
       box.scrollTop = box.scrollHeight;
     }
 
