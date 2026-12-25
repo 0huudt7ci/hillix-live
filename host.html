@@ -3,13 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#180b13">
+  <link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/hillix-live-icon.svg">
   <title>HILLIX LIVE — Go Live</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #070a10; color: #e7ecf3; min-height: 100vh; }
     header { background: #0d1320; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
-    .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo { display: block; height: 42px; width: auto; filter: drop-shadow(0 4px 12px rgb(199 43 212 / 18%)); }
+    .brand .dot { display: none; }
     nav a { color: #94a3b8; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
     nav a:hover { color: #fff; }
     main { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
@@ -82,7 +86,7 @@
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
-      .brand { font-size: 18px; }
+      .brand-logo { height: 36px; }
       nav a { margin-left: 10px; font-size: 13px; }
       main { padding: 16px 12px; }
       .card { padding: 16px; }
@@ -94,7 +98,7 @@
 </head>
 <body>
   <header>
-    <div class="brand"><span class="dot"></span> HILLIX LIVE</div>
+    <div class="brand" aria-label="HILLIX LIVE"><img class="brand-logo" src="/assets/hillix-live-logo.svg" alt="HILLIX LIVE"></div>
     <nav>
       <a href="/">Watch</a>
       <a href="/host.html">Go Live</a>

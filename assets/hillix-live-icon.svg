@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">HILLIX LIVE</title>
+  <desc id="desc">HILLIX LIVE streaming app icon</desc>
+  <defs>
+    <linearGradient id="bg" x1="70" y1="38" x2="440" y2="474" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff58a7"/>
+      <stop offset=".52" stop-color="#c72bd4"/>
+      <stop offset="1" stop-color="#6b4cff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="118" y1="92" x2="392" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#shine)"/>
+  <path d="M142 154c0-18 14-32 32-32h18c18 0 32 14 32 32v204c0 18-14 32-32 32h-18c-18 0-32-14-32-32V154zm146 0c0-18 14-32 32-32h18c18 0 32 14 32 32v204c0 18-14 32-32 32h-18c-18 0-32-14-32-32V154z" fill="#fff"/>
+  <rect x="202" y="224" width="108" height="64" rx="32" fill="#fff"/>
+  <circle cx="378" cy="132" r="44" fill="#61f48a" stroke="#fff" stroke-width="10"/>
+  <path d="M289 292l93-54c16-9 36 2 36 21v108c0 19-20 30-36 21l-93-54c-16-9-16-33 0-42z" fill="#101827" opacity=".92"/>
+  <path d="M302 309l64-37v96l-64-37c-7-4-7-18 0-22z" fill="#fff"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" role="img" aria-labelledby="title desc">
+  <title id="title">HILLIX LIVE</title>
+  <desc id="desc">HILLIX LIVE logo</desc>
+  <defs>
+    <linearGradient id="logoBg" x1="30" y1="15" x2="150" y2="165" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff58a7"/>
+      <stop offset=".55" stop-color="#c72bd4"/>
+      <stop offset="1" stop-color="#6b4cff"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="160" height="160" rx="40" fill="url(#logoBg)"/>
+  <path d="M48 51c0-6 5-11 11-11h6c6 0 11 5 11 11v78c0 6-5 11-11 11h-6c-6 0-11-5-11-11V51zm69 0c0-6 5-11 11-11h6c6 0 11 5 11 11v78c0 6-5 11-11 11h-6c-6 0-11-5-11-11V51z" fill="#fff"/>
+  <rect x="69" y="77" width="44" height="25" rx="12" fill="#fff"/>
+  <circle cx="139" cy="43" r="15" fill="#61f48a" stroke="#fff" stroke-width="4"/>
+  <text x="194" y="118" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">HILLIX</text>
+  <text x="540" y="118" fill="#f472b6" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="-2">LIVE</text>
+</svg>
