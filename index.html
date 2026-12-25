@@ -1,22 +1,21 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07140c">
-  <link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
-  <link rel="apple-touch-icon" href="/assets/hillix-live-icon.svg">
   <title>HILLIX LIVE — Watch</title>
+  <meta name="description" content="HILLIX LIVE — watch live streams or go live yourself. Register free, watch hosts from around the world, chat, send gifts.">
+  <meta name="keywords" content="HILLIX LIVE, live streaming, watch live, go live, streaming app, live video">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #070a10; color: #e7ecf3; min-height: 100vh; }
     header { background: #0d1320; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-logo { display: block; height: 42px; width: auto; filter: drop-shadow(0 4px 12px rgb(199 43 212 / 18%)); }
-    .brand .dot { display: none; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+    .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
     nav a { color: #94a3b8; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
     nav a:hover { color: #fff; }
     main { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
+    h1 { font-size: 22px; margin-bottom: 16px; }
     .card { background: #0f172a; border: 1px solid #1e293b; padding: 22px; border-radius: 14px; margin-bottom: 22px; }
     h2, h3 { margin-bottom: 14px; }
     input { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: #fff; margin-right: 8px; margin-bottom: 8px; }
@@ -44,73 +43,16 @@
     .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .profile-bar span { color: #94a3b8; font-size: 14px; }
     .coins { color: #f59e0b; font-weight: 700; }
-    .gift-overlay { display: none; position: fixed; inset: 0; z-index: 20; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 55%); }
-    .gift-overlay.open { display: flex; }
-    .gift-sheet { width: min(520px, 100%); max-height: min(78vh, 620px); overflow-y: auto; padding: 12px 16px 18px; background: #111827; border: 1px solid #263449; border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 45px rgb(0 0 0 / 35%); }
-    .gift-handle { width: 38px; height: 4px; border-radius: 9px; background: #475569; margin: 0 auto 14px; }
-    .gift-sheet-header, .gift-wallet, .gift-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .gift-sheet-header { margin-bottom: 14px; }
-    .gift-sheet-header h2 { margin: 0; font-size: 18px; }
-    .gift-close { padding: 6px 10px; margin: 0; background: #263449; font-size: 18px; line-height: 1; }
-    .gift-wallet { padding: 10px 12px; margin-bottom: 12px; background: #0b1220; border: 1px solid #263449; border-radius: 10px; color: #cbd5e1; font-size: 13px; }
-    .gift-wallet strong { color: #fbbf24; }
-    .gift-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .gift-btn { min-width: 0; padding: 10px 4px; margin: 0; background: transparent; border: 1px solid transparent; border-radius: 10px; color: #e2e8f0; cursor: pointer; text-align: center; font-size: 12px; }
-    .gift-btn:hover, .gift-btn.selected { background: #1e293b; border-color: #f59e0b; }
-    .gift-btn .ic { display: block; margin-bottom: 4px; font-size: 30px; }
-    .gift-btn .gift-price { display: block; margin-top: 4px; color: #fbbf24; }
-    .gift-footer { padding-top: 12px; margin-top: 10px; border-top: 1px solid #263449; }
-    .gift-selection { min-width: 0; color: #94a3b8; font-size: 13px; }
-    .gift-selection strong { display: block; color: #f8fafc; font-size: 14px; }
-    .gift-send { flex-shrink: 0; min-width: 125px; margin: 0; background: #f59e0b; color: #111827; }
-    .gift-send:hover { background: #d97706; }
-    .gift-send:disabled { opacity: .5; cursor: not-allowed; }
-    .gift-message { min-height: 18px; margin-top: 8px; color: #fca5a5; font-size: 13px; }
-    .emoji-panel { display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 8px; margin-bottom: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; }
-    .emoji-panel.open { display: grid; }
-    .emoji-btn { background: transparent; padding: 5px; margin: 0; font-size: 20px; }
-    .emoji-btn:hover { background: #1e293b; }
-    .chat-actions { display: flex; gap: 6px; }
-    .chat-actions button { margin: 0; }
-
-    body { background: #07140c; color: #e8f5eb; }
-    header { background: #0c1d12; border-color: #24432e; }
-    .brand .dot { background: #4ade80; box-shadow: 0 0 12px #4ade80; }
-    nav a { color: #a7c7af; }
-    nav a:hover { color: #f0fff4; }
-    .card { background: #102318; border-color: #284a34; }
-    input { background: #0a1a10; border-color: #31583c; color: #f0fff4; }
-    button { background: #168a45; }
-    button:hover { background: #13743a; }
-    button.gray { background: #294234; }
-    button.gray:hover { background: #365642; }
-    .chat-box, .emoji-panel, .gift-wallet { background: #0b1a10; border-color: #24432d; }
-    .live-item, .chat-msg { border-color: #24432d; }
-    .chat-msg b { color: #86efac; }
-    .gift-sheet { background: #0d1e13; border-color: #294a34; }
-    .gift-close { background: #294234; }
-    .gift-btn:hover, .gift-btn.selected { background: #193322; border-color: #f59e0b; }
-    .emoji-btn:hover { background: #193322; }
-    :focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
-    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
-    .welcome-overlay.open { display: flex; }
-    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #3c7049; border-radius: 20px; background: linear-gradient(145deg, #163522, #0d1e13); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
-    .welcome-mark { margin-bottom: 10px; color: #86efac; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
-    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
-    .welcome-card p { margin-bottom: 22px; color: #b7d7bf; letter-spacing: .08em; }
-    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
-    .remote-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
-    .remote-tile { position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid #31583c; border-radius: 10px; background: #030905; }
-    .remote-tile video { display: block; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
-    .remote-tile audio { display: none; }
-    .remote-name { position: absolute; right: 8px; bottom: 8px; left: 8px; padding: 4px 7px; overflow: hidden; border-radius: 6px; background: rgb(0 0 0 / 60%); color: #fff; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-    .cohost-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .cohost-controls button { margin: 0; }
-    .cohost-status { color: #b7d7bf; font-size: 13px; }
+    .gift-panel { display: none; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .gift-panel.open { display: block; }
+    .gift-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .gift-btn { background: #0f172a; border: 1px solid #334155; padding: 8px 4px; border-radius: 8px; cursor: pointer; text-align: center; color: #fff; font-size: 12px; margin: 0; }
+    .gift-btn:hover { border-color: #f59e0b; }
+    .gift-btn .ic { font-size: 22px; display: block; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
-      .brand-logo { height: 36px; }
+      .brand { font-size: 18px; }
       nav a { margin-left: 10px; font-size: 13px; }
       main { padding: 16px 12px; }
       .card { padding: 16px; }
@@ -122,7 +64,7 @@
 </head>
 <body>
   <header>
-    <div class="brand" aria-label="HILLIX LIVE"><img class="brand-logo" src="/assets/hillix-live-logo.svg" alt="HILLIX LIVE"></div>
+    <div class="brand"><span class="dot"></span> HILLIX LIVE</div>
     <nav>
       <a href="/">Watch</a>
       <a href="/host.html">Go Live</a>
@@ -130,16 +72,9 @@
     </nav>
   </header>
 
-  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
-    <div class="welcome-card">
-      <div class="welcome-mark">HILLIX LIVE</div>
-      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
-      <p>THE ROOMS OF FANS</p>
-      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
-    </div>
-  </div>
-
   <main>
+    <h1>HILLIX LIVE — Watch Live Streams</h1>
+
     <div id="loginBox" class="card">
       <h3>Login or Register to Watch</h3>
       <input id="email" placeholder="email">
@@ -168,24 +103,18 @@
           <div class="watch-left">
             <button class="gray" onclick="leaveRoom()">Stop Watching</button>
             <div id="viewerCount" class="viewer-count">👀 Viewers: ...</div>
-            <div class="remote-stage" id="remoteStage"></div>
-            <div class="cohost-controls">
-              <button class="gray" id="requestCohostButton" type="button" onclick="requestCohost()">Request to co-host</button>
-              <button class="gray" id="toggleCohostMicButton" type="button" onclick="toggleCohostMic()" style="display:none">Mute mic</button>
-              <button class="gray" id="toggleCohostCameraButton" type="button" onclick="toggleCohostCamera()" style="display:none">Turn camera off</button>
-              <button class="gray" id="leaveCohostButton" type="button" onclick="leaveCohost()" style="display:none">Leave stage</button>
-              <span class="cohost-status" id="cohostStatus" role="status" aria-live="polite"></span>
-            </div>
+            <video id="remoteVideo" autoplay playsinline></video>
           </div>
           <div class="chat-box" id="chatBox" style="display:none">
             <h3 style="margin-bottom:8px;">💬 Chat</h3>
             <div class="chat-messages" id="chatMessages"></div>
-            <div class="emoji-panel" id="emojiPanel" aria-label="Choose an emoji"></div>
-            <input id="chatInput" maxlength="500" placeholder="Type message..." style="margin:0 0 6px 0;">
-            <div class="chat-actions">
-              <button class="gray" onclick="toggleEmojiPicker()" aria-expanded="false" id="emojiToggle">😊</button>
-              <button onclick="sendChat()">Send</button>
-              <button class="gold" onclick="toggleGifts()">🎁 Gift</button>
+            <div class="gift-panel" id="giftPanel">
+              <div class="gift-grid" id="giftGrid"></div>
+            </div>
+            <input id="chatInput" placeholder="Type message..." style="margin:0 0 6px 0;">
+            <div>
+              <button onclick="sendChat()" style="margin:0;">Send</button>
+              <button class="gold" onclick="toggleGifts()" style="margin:0;">🎁 Gift</button>
             </div>
           </div>
         </div>
@@ -193,26 +122,6 @@
       <div id="watchMsg" class="msg"></div>
     </div>
   </main>
-
-  <div class="gift-overlay" id="giftOverlay" aria-hidden="true">
-    <section class="gift-sheet" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
-      <div class="gift-handle"></div>
-      <div class="gift-sheet-header">
-        <h2 id="giftTitle">Send a gift</h2>
-        <button class="gift-close" type="button" onclick="closeGifts()" aria-label="Close gifts">×</button>
-      </div>
-      <div class="gift-wallet">
-        <span>Your balance</span>
-        <strong id="giftBalance">🪙 0</strong>
-      </div>
-      <div class="gift-grid" id="giftGrid" aria-label="Choose a gift"></div>
-      <div class="gift-footer">
-        <div class="gift-selection" id="giftSelection">Choose a gift<strong>Pick one to send</strong></div>
-        <button class="gift-send" id="giftSendButton" type="button" onclick="sendSelectedGift()" disabled>Send gift</button>
-      </div>
-      <div class="gift-message" id="giftMessage" role="status" aria-live="polite"></div>
-    </section>
-  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
   <script>
@@ -222,38 +131,7 @@
     let pollTimer = null;
     let chatTimer = null;
     let heartbeatTimer = null;
-    let cohostTimer = null;
-    let cohostRoom = null;
-    let cohostRequested = false;
-    let cohostJoining = false;
-    let cohostJoinFailed = false;
-    let cohostMicEnabled = true;
-    let cohostCameraEnabled = true;
-    let localCohostIdentity = '';
-    let localCohostTile = null;
-    const remoteTiles = new Map();
     let giftTypes = [];
-    let selectedGift = null;
-    const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
-    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
-
-    function dismissWelcome() {
-      const overlay = document.getElementById('welcomeOverlay');
-      overlay.classList.remove('open');
-      overlay.setAttribute('aria-hidden', 'true');
-      sessionStorage.setItem('hillix_welcome_seen', '1');
-    }
-
-    const welcomeOverlay = document.getElementById('welcomeOverlay');
-    if (!sessionStorage.getItem('hillix_welcome_seen')) {
-      welcomeOverlay.classList.add('open');
-      welcomeOverlay.setAttribute('aria-hidden', 'false');
-    }
-    welcomeOverlay.addEventListener('click', event => {
-      if (event.target === event.currentTarget) dismissWelcome();
-    });
 
     async function login() {
       loginMsg.innerText = 'Logging in...';
@@ -301,124 +179,31 @@
       }
     }
 
-    function attachLocalCohostTrack(publication) {
-      if (!publication?.track || publication.track.kind !== 'video') return;
-      const stage = document.getElementById('remoteStage');
-      if (!localCohostTile) {
-        localCohostTile = document.createElement('div');
-        localCohostTile.className = 'remote-tile';
-        const label = document.createElement('span');
-        label.className = 'remote-name';
-        label.textContent = 'You (co-host)';
-        localCohostTile.append(label);
-        stage.prepend(localCohostTile);
-      }
-      if (localCohostTile.querySelector('video')) return;
-      const element = publication.track.attach();
-      element.muted = true;
-      element.classList.add('remote-video');
-      localCohostTile.insertBefore(element, localCohostTile.firstChild);
-    }
-
-    function detachLocalCohostTrack(publication) {
-      if (publication?.track?.kind === 'video') {
-        publication.track.detach().forEach(element => element.remove());
-      }
-    }
-
-    function clearLocalCohostTile() {
-      if (localCohostTile) {
-        localCohostTile.remove();
-        localCohostTile = null;
-      }
-    }
-
     async function loadGiftTypes() {
       const r = await fetch('/api/gift/types');
       giftTypes = await r.json();
       document.getElementById('giftGrid').innerHTML = giftTypes.map(g =>
-        `<button class="gift-btn" type="button" data-gift="${escapeHtml(g.id)}" aria-pressed="false">
-           <span class="ic">${escapeHtml(g.icon)}</span>${escapeHtml(g.name)}
-           <span class="gift-price">🪙 ${escapeHtml(g.price)}</span>
+        `<button class="gift-btn" onclick="sendGift('${g.id}')">
+           <span class="ic">${g.icon}</span>${g.name}<br>🪙${g.price}
          </button>`).join('');
     }
 
     function toggleGifts() {
-      const overlay = document.getElementById('giftOverlay');
-      overlay.classList.add('open');
-      overlay.setAttribute('aria-hidden', 'false');
-      document.getElementById('giftBalance').innerText = document.getElementById('myCoins').innerText;
-      document.getElementById('giftMessage').innerText = '';
-      document.body.style.overflow = 'hidden';
+      document.getElementById('giftPanel').classList.toggle('open');
     }
 
-    function closeGifts() {
-      const overlay = document.getElementById('giftOverlay');
-      overlay.classList.remove('open');
-      overlay.setAttribute('aria-hidden', 'true');
-      document.body.style.overflow = '';
-      selectedGift = null;
-      document.querySelectorAll('.gift-btn').forEach(button => {
-        button.classList.remove('selected');
-        button.setAttribute('aria-pressed', 'false');
+    async function sendGift(giftId) {
+      if (!currentRoomId) return;
+      const r = await fetch('/api/gift/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ room: currentRoomId, giftId })
       });
-      document.getElementById('giftSelection').innerHTML = 'Choose a gift<strong>Pick one to send</strong>';
-      document.getElementById('giftSendButton').disabled = true;
-    }
-
-    function selectGift(giftId) {
-      selectedGift = giftTypes.find(gift => gift.id === giftId) || null;
-      document.querySelectorAll('.gift-btn').forEach(button => {
-        const selected = button.dataset.gift === giftId;
-        button.classList.toggle('selected', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-      document.getElementById('giftSelection').innerHTML = selectedGift
-        ? `${escapeHtml(selectedGift.icon)} Selected<strong>${escapeHtml(selectedGift.name)} · 🪙 ${escapeHtml(selectedGift.price)}</strong>`
-        : 'Choose a gift<strong>Pick one to send</strong>';
-      document.getElementById('giftSendButton').disabled = !selectedGift;
-      document.getElementById('giftMessage').innerText = '';
-    }
-
-    function toggleEmojiPicker() {
-      const panel = document.getElementById('emojiPanel');
-      const isOpen = panel.classList.toggle('open');
-      document.getElementById('emojiToggle').setAttribute('aria-expanded', String(isOpen));
-    }
-
-    function insertEmoji(emoji) {
-      const input = document.getElementById('chatInput');
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
-      input.setRangeText(emoji, start, end, 'end');
-      input.focus();
-    }
-
-    async function sendSelectedGift() {
-      if (!currentRoomId || !selectedGift) return;
-      const sendButton = document.getElementById('giftSendButton');
-      sendButton.disabled = true;
-      document.getElementById('giftMessage').innerText = '';
-      try {
-        const r = await fetch('/api/gift/send', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ room: currentRoomId, giftId: selectedGift.id })
-        });
-        const d = await r.json();
-        if (!r.ok || d.error) {
-          document.getElementById('giftMessage').innerText = d.error || 'Could not send this gift.';
-          sendButton.disabled = false;
-          return;
-        }
-        document.getElementById('myCoins').innerText = '🪙 ' + d.coinsLeft;
-        document.getElementById('giftBalance').innerText = '🪙 ' + d.coinsLeft;
-        closeGifts();
-        loadChat();
-      } catch {
-        document.getElementById('giftMessage').innerText = 'Connection failed. Please try again.';
-        sendButton.disabled = false;
-      }
+      const d = await r.json();
+      if (d.error) { alert(d.error); return; }
+      document.getElementById('myCoins').innerText = '🪙 ' + d.coinsLeft;
+      document.getElementById('giftPanel').classList.remove('open');
+      loadChat();
     }
 
     async function uploadAvatar(e) {
@@ -456,38 +241,18 @@
          </div>`).join('');
     }
 
-    function attachRemoteTrack(track, publication, participant) {
-      if (participant.identity === localCohostIdentity) return;
-      const stage = document.getElementById('remoteStage');
-      let tile = remoteTiles.get(participant.identity);
-      if (!tile) {
-        tile = document.createElement('div');
-        tile.className = 'remote-tile';
-        const label = document.createElement('span');
-        label.className = 'remote-name';
-        label.textContent = participant.name || participant.identity;
-        tile.append(label);
-        stage.append(tile);
-        remoteTiles.set(participant.identity, tile);
+    function attachRemoteTrack(track) {
+      if (track.kind === 'video') {
+        document.getElementById('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
+      } else if (track.kind === 'audio') {
+        const v = document.getElementById('remoteVideo');
+        if (!v.srcObject) v.srcObject = new MediaStream();
+        v.srcObject.addTrack(track.mediaStreamTrack);
       }
-      const element = track.attach();
-      element.classList.add(track.kind === 'audio' ? 'remote-audio' : 'remote-video');
-      tile.insertBefore(element, tile.firstChild);
       document.getElementById('videoWrap').style.display = 'block';
     }
 
-    function detachRemoteTrack(track, publication, participant) {
-      track.detach().forEach(element => element.remove());
-      const tile = remoteTiles.get(participant.identity);
-      if (tile && !tile.querySelector('video, audio')) {
-        tile.remove();
-        remoteTiles.delete(participant.identity);
-      }
-    }
-
     async function watch(roomId) {
-      if (currentRoomId && currentRoomId !== roomId) await leaveRoom();
-      cohostJoinFailed = false;
       watchMsg.innerText = 'Connecting...';
       const r = await fetch('/api/stream/join', {
         method: 'POST',
@@ -500,12 +265,11 @@
       if (room) await room.disconnect();
       room = new LivekitClient.Room();
       room.on('trackSubscribed', attachRemoteTrack);
-      room.on('trackUnsubscribed', detachRemoteTrack);
       await room.connect(d.url, d.token);
 
       room.remoteParticipants.forEach(p => {
         p.trackPublications.forEach(pub => {
-          if (pub.track) attachRemoteTrack(pub.track, pub, p);
+          if (pub.track) attachRemoteTrack(pub.track);
         });
       });
 
@@ -518,206 +282,8 @@
       sendHeartbeat();
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = setInterval(sendHeartbeat, 5000);
-      if (cohostTimer) clearInterval(cohostTimer);
-      checkCohostStatus();
-      cohostTimer = setInterval(checkCohostStatus, 3000);
 
       watchMsg.innerText = 'Connected. Waiting for video...';
-    }
-
-    async function requestCohost() {
-      const button = document.getElementById('requestCohostButton');
-      button.disabled = true;
-      cohostJoinFailed = false;
-      document.getElementById('cohostStatus').innerText = 'Sending request...';
-      try {
-        const response = await fetch('/api/stream/cohost/request', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ room: currentRoomId })
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          document.getElementById('cohostStatus').innerText = result.error || 'Could not request co-host access.';
-          button.disabled = false;
-          return;
-        }
-        cohostRequested = true;
-        await checkCohostStatus();
-      } catch {
-        document.getElementById('cohostStatus').innerText = 'Connection failed. Please try again.';
-        button.disabled = false;
-      }
-    }
-
-    async function checkCohostStatus() {
-      if (!currentRoomId || cohostJoining) return;
-      try {
-        const response = await fetch('/api/stream/cohost/status/' + encodeURIComponent(currentRoomId), {
-          headers: { authorization: 'Bearer ' + token }
-        });
-        const result = await response.json();
-        const button = document.getElementById('requestCohostButton');
-        const message = document.getElementById('cohostStatus');
-        if (!response.ok) {
-          message.innerText = result.error || 'Could not check co-host request status.';
-          return;
-        }
-        const { status } = result;
-        cohostRequested = ['pending', 'approved'].includes(status);
-        if (status === 'pending') {
-          button.disabled = true;
-          button.innerText = 'Request sent';
-          message.innerText = 'Waiting for the streamer to approve.';
-        } else if (status === 'approved') {
-          if (cohostRoom) {
-            button.style.display = 'none';
-            return;
-          } else if (cohostJoinFailed) {
-            button.disabled = false;
-            button.innerText = 'Retry joining stage';
-          } else {
-            button.disabled = true;
-            button.innerText = 'Joining stage...';
-            await joinCohost();
-          }
-        } else if (status === 'declined') {
-          button.disabled = false;
-          button.innerText = 'Request again';
-          message.innerText = 'The streamer declined this request.';
-        } else if (status === 'ended') {
-          button.disabled = true;
-          message.innerText = 'This stream has ended.';
-          if (cohostRoom) {
-            await cohostRoom.disconnect();
-            cohostRoom = null;
-            localCohostIdentity = '';
-            clearLocalCohostTile();
-            document.getElementById('toggleCohostMicButton').style.display = 'none';
-            document.getElementById('toggleCohostCameraButton').style.display = 'none';
-            document.getElementById('leaveCohostButton').style.display = 'none';
-          }
-        } else if (!cohostRoom) {
-          button.disabled = false;
-          button.innerText = 'Request to co-host';
-          message.innerText = '';
-        }
-      } catch {
-        document.getElementById('cohostStatus').innerText = 'Could not check co-host request status.';
-      }
-    }
-
-    async function joinCohost() {
-      cohostJoining = true;
-      const button = document.getElementById('requestCohostButton');
-      try {
-        const response = await fetch('/api/stream/cohost/join', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ room: currentRoomId })
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Could not join as co-host.');
-        localCohostIdentity = result.identity;
-        const existingSelfTile = remoteTiles.get(localCohostIdentity);
-        if (existingSelfTile) {
-          existingSelfTile.remove();
-          remoteTiles.delete(localCohostIdentity);
-        }
-        cohostRoom = new LivekitClient.Room();
-        cohostRoom.on('trackSubscribed', attachRemoteTrack);
-        cohostRoom.on('trackUnsubscribed', detachRemoteTrack);
-        cohostRoom.on('localTrackPublished', attachLocalCohostTrack);
-        cohostRoom.on('localTrackUnpublished', detachLocalCohostTrack);
-        await cohostRoom.connect(result.url, result.token);
-        await cohostRoom.localParticipant.setMicrophoneEnabled(true);
-        cohostMicEnabled = true;
-        try {
-          await cohostRoom.localParticipant.setCameraEnabled(true);
-          cohostCameraEnabled = true;
-          cohostRoom.localParticipant.videoTrackPublications.forEach(attachLocalCohostTrack);
-        } catch (cameraError) {
-          cohostCameraEnabled = false;
-          document.getElementById('cohostStatus').innerText = `Camera unavailable; joining audio-only. ${cameraError.message}`;
-        }
-        document.getElementById('toggleCohostMicButton').style.display = 'inline-block';
-        document.getElementById('toggleCohostCameraButton').style.display = 'inline-block';
-        document.getElementById('toggleCohostCameraButton').innerText = cohostCameraEnabled ? 'Turn camera off' : 'Turn camera on';
-        document.getElementById('leaveCohostButton').style.display = 'inline-block';
-        button.style.display = 'none';
-        if (cohostCameraEnabled) document.getElementById('cohostStatus').innerText = 'You are on stage with the streamer.';
-      } catch (error) {
-        if (cohostRoom) {
-          await cohostRoom.disconnect();
-          cohostRoom = null;
-        }
-        localCohostIdentity = '';
-        clearLocalCohostTile();
-        cohostJoinFailed = true;
-        button.disabled = false;
-        button.innerText = 'Retry joining stage';
-        document.getElementById('cohostStatus').innerText = error.message;
-      } finally {
-        cohostJoining = false;
-      }
-    }
-
-    async function leaveCohost() {
-      let leaveMessage = 'You left the stage.';
-      if (cohostRoom) {
-        await cohostRoom.disconnect();
-        cohostRoom = null;
-      }
-      localCohostIdentity = '';
-      clearLocalCohostTile();
-      if (currentRoomId && cohostRequested) {
-        try {
-          const response = await fetch('/api/stream/cohost/leave', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-            body: JSON.stringify({ room: currentRoomId })
-          });
-          if (!response.ok) {
-            const result = await response.json();
-            leaveMessage = result.error || 'You left locally, but the request could not be updated.';
-          }
-        } catch {
-          leaveMessage = 'You left locally, but the request could not be updated.';
-        }
-      }
-      cohostRequested = false;
-      document.getElementById('toggleCohostMicButton').style.display = 'none';
-      document.getElementById('toggleCohostCameraButton').style.display = 'none';
-      document.getElementById('leaveCohostButton').style.display = 'none';
-      const button = document.getElementById('requestCohostButton');
-      button.style.display = 'inline-block';
-      button.disabled = false;
-      button.innerText = 'Request to co-host';
-      document.getElementById('cohostStatus').innerText = leaveMessage;
-    }
-
-    async function toggleCohostMic() {
-      if (!cohostRoom) return;
-      const enabled = !cohostMicEnabled;
-      try {
-        await cohostRoom.localParticipant.setMicrophoneEnabled(enabled);
-        cohostMicEnabled = enabled;
-        document.getElementById('toggleCohostMicButton').innerText = enabled ? 'Mute mic' : 'Unmute mic';
-      } catch (error) {
-        document.getElementById('cohostStatus').innerText = `Could not change microphone: ${error.message}`;
-      }
-    }
-
-    async function toggleCohostCamera() {
-      if (!cohostRoom) return;
-      const enabled = !cohostCameraEnabled;
-      try {
-        await cohostRoom.localParticipant.setCameraEnabled(enabled);
-        cohostCameraEnabled = enabled;
-        document.getElementById('toggleCohostCameraButton').innerText = enabled ? 'Turn camera off' : 'Turn camera on';
-      } catch (error) {
-        document.getElementById('cohostStatus').innerText = `Could not change camera: ${error.message}`;
-      }
     }
 
     async function sendHeartbeat() {
@@ -750,11 +316,11 @@
       box.innerHTML = lines.map(x => {
         if (x.type === 'chat') {
           return `<div class="chat-msg">
-            ${x.m.avatar ? `<img class="avatar" src="${escapeHtml(x.m.avatar)}" alt="">` : ''}
-            <span><b>${escapeHtml(x.m.email.split('@')[0])}:</b> ${escapeHtml(x.m.text)}</span>
+            ${x.m.avatar ? `<img class="avatar" src="${x.m.avatar}">` : ''}
+            <span><b>${x.m.email.split('@')[0]}:</b> ${x.m.text}</span>
           </div>`;
         }
-        return `<div class="gift-msg">${escapeHtml(x.g.icon)} ${escapeHtml(x.g.fromEmail.split('@')[0])} sent ${escapeHtml(x.g.name)} 🪙${escapeHtml(x.g.price)}</div>`;
+        return `<div class="gift-msg">${x.g.icon} ${x.g.fromEmail.split('@')[0]} sent ${x.g.name} 🪙${x.g.price}</div>`;
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -763,64 +329,28 @@
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text || !currentRoomId) return;
-      const response = await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
+      await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
         body: JSON.stringify({ text })
       });
-      if (!response.ok) {
-        const result = await response.json();
-        watchMsg.innerText = result.error || 'Could not send message.';
-        return;
-      }
       input.value = '';
       loadChat();
     }
 
     async function leaveRoom() {
-      if (cohostTimer) { clearInterval(cohostTimer); cohostTimer = null; }
-      if (cohostRoom || cohostRequested) await leaveCohost();
       if (room) { await room.disconnect(); room = null; }
       currentRoomId = null;
       if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
       if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
       document.getElementById('videoWrap').style.display = 'none';
       document.getElementById('chatBox').style.display = 'none';
-      document.getElementById('remoteStage').innerHTML = '';
-      remoteTiles.clear();
-      localCohostIdentity = '';
-      localCohostTile = null;
-      const requestButton = document.getElementById('requestCohostButton');
-      requestButton.style.display = 'inline-block';
-      requestButton.disabled = false;
-      requestButton.innerText = 'Request to co-host';
-      cohostJoinFailed = false;
-      document.getElementById('cohostStatus').innerText = '';
+      document.getElementById('remoteVideo').srcObject = null;
       document.getElementById('viewerCount').innerText = '';
       watchMsg.innerText = '';
     }
 
     const urlRoom = new URLSearchParams(location.search).get('room');
-    document.getElementById('emojiPanel').innerHTML = EMOJIS.map(emoji =>
-      `<button class="emoji-btn" type="button" data-emoji="${emoji}" aria-label="Insert ${emoji}">${emoji}</button>`
-    ).join('');
-    document.getElementById('emojiPanel').addEventListener('click', event => {
-      const button = event.target.closest('button[data-emoji]');
-      if (button) insertEmoji(button.dataset.emoji);
-    });
-    document.getElementById('giftGrid').addEventListener('click', event => {
-      const button = event.target.closest('button[data-gift]');
-      if (button) selectGift(button.dataset.gift);
-    });
-    document.getElementById('giftOverlay').addEventListener('click', event => {
-      if (event.target === event.currentTarget) closeGifts();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') closeGifts();
-    });
-    document.getElementById('chatInput').addEventListener('keydown', event => {
-      if (event.key === 'Enter') sendChat();
-    });
     if (token) {
       showWatch();
       if (urlRoom) setTimeout(() => watch(urlRoom), 800);
