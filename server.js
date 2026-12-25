@@ -48,12 +48,23 @@ app.post('/api/login', (req, res) => {
   const u = db.findUserByEmail(email);
   if (!u || !bcrypt.compareSync(password, u.password)) return res.status(401).json({ error: 'invalid' });
   const token = jwt.sign({ id: u.id, email: u.email, role: u.role }, SECRET, { expiresIn: '7d' });
-  res.json({ token, role: u.role, approved: !!u.approved });
+  res.json({ token, role: u.role, approved: !!u.approved, avatar: u.avatar || '' });
+});
+
+app.post('/api/avatar', auth, (req, res) => {
+  const avatar = (req.body.avatar || '').slice(0, 5000);
+  db.updateUser(req.user.id, { avatar });
+  res.json({ ok: true });
+});
+
+app.get('/api/me', auth, (req, res) => {
+  const u = db.findUserById(req.user.id);
+  res.json({ email: u.email, role: u.role, avatar: u.avatar || '' });
 });
 
 app.get('/api/admin/users', auth, ownerOnly, (req, res) => {
   res.json(db.getUsers().map(u => ({
-    id: u.id, email: u.email, role: u.role, approved: u.approved
+    id: u.id, email: u.email, role: u.role, approved: u.approved, avatar: u.avatar || ''
   })));
 });
 app.post('/api/admin/approve/:id', auth, ownerOnly, (req, res) => {
@@ -103,7 +114,7 @@ app.post('/api/stream/stop', auth, (req, res) => {
 app.get('/api/streams/live', (req, res) => {
   const live = db.getLiveStreams().map(s => {
     const host = db.findUserById(s.user_id);
-    return { id: s.id, title: s.title, room: s.room, host: host ? host.email : 'unknown' };
+    return { id: s.id, title: s.title, room: s.room, host: host ? host.email : 'unknown', avatar: host ? (host.avatar || '') : '' };
   });
   res.json(live);
 });
@@ -119,7 +130,11 @@ app.post('/api/stream/join', auth, async (req, res) => {
 });
 
 app.get('/api/chat/:room', auth, (req, res) => {
-  res.json(db.getChat(req.params.room));
+  const data = db.getChat(req.params.room);
+  const users = db.getUsers();
+  const map = {};
+  users.forEach(u => { map[u.email] = u.avatar || ''; });
+  res.json(data.map(m => ({ ...m, avatar: map[m.email] || '' })));
 });
 app.post('/api/chat/:room', auth, (req, res) => {
   const text = (req.body.text || '').trim();
