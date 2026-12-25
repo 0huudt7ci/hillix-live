@@ -88,6 +88,21 @@
     .gift-btn:hover, .gift-btn.selected { background: #193322; border-color: #f59e0b; }
     .emoji-btn:hover { background: #193322; }
     :focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
+    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
+    .welcome-overlay.open { display: flex; }
+    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #3c7049; border-radius: 20px; background: linear-gradient(145deg, #163522, #0d1e13); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
+    .welcome-mark { margin-bottom: 10px; color: #86efac; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
+    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
+    .welcome-card p { margin-bottom: 22px; color: #b7d7bf; letter-spacing: .08em; }
+    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
+    .remote-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .remote-tile { position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid #31583c; border-radius: 10px; background: #030905; }
+    .remote-tile video { display: block; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
+    .remote-tile audio { display: none; }
+    .remote-name { position: absolute; right: 8px; bottom: 8px; left: 8px; padding: 4px 7px; overflow: hidden; border-radius: 6px; background: rgb(0 0 0 / 60%); color: #fff; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .cohost-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .cohost-controls button { margin: 0; }
+    .cohost-status { color: #b7d7bf; font-size: 13px; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
@@ -110,6 +125,15 @@
       <a href="/admin.html">Owner</a>
     </nav>
   </header>
+
+  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
+    <div class="welcome-card">
+      <div class="welcome-mark">HILLIX LIVE</div>
+      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
+      <p>THE ROOMS OF FANS</p>
+      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
+    </div>
+  </div>
 
   <main>
     <div id="loginBox" class="card">
@@ -140,7 +164,14 @@
           <div class="watch-left">
             <button class="gray" onclick="leaveRoom()">Stop Watching</button>
             <div id="viewerCount" class="viewer-count">👀 Viewers: ...</div>
-            <video id="remoteVideo" autoplay playsinline></video>
+            <div class="remote-stage" id="remoteStage"></div>
+            <div class="cohost-controls">
+              <button class="gray" id="requestCohostButton" type="button" onclick="requestCohost()">Request to co-host</button>
+              <button class="gray" id="toggleCohostMicButton" type="button" onclick="toggleCohostMic()" style="display:none">Mute mic</button>
+              <button class="gray" id="toggleCohostCameraButton" type="button" onclick="toggleCohostCamera()" style="display:none">Turn camera off</button>
+              <button class="gray" id="leaveCohostButton" type="button" onclick="leaveCohost()" style="display:none">Leave stage</button>
+              <span class="cohost-status" id="cohostStatus" role="status" aria-live="polite"></span>
+            </div>
           </div>
           <div class="chat-box" id="chatBox" style="display:none">
             <h3 style="margin-bottom:8px;">💬 Chat</h3>
@@ -187,12 +218,38 @@
     let pollTimer = null;
     let chatTimer = null;
     let heartbeatTimer = null;
+    let cohostTimer = null;
+    let cohostRoom = null;
+    let cohostRequested = false;
+    let cohostJoining = false;
+    let cohostJoinFailed = false;
+    let cohostMicEnabled = true;
+    let cohostCameraEnabled = true;
+    let localCohostIdentity = '';
+    let localCohostTile = null;
+    const remoteTiles = new Map();
     let giftTypes = [];
     let selectedGift = null;
     const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
+
+    function dismissWelcome() {
+      const overlay = document.getElementById('welcomeOverlay');
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      sessionStorage.setItem('hillix_welcome_seen', '1');
+    }
+
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    if (!sessionStorage.getItem('hillix_welcome_seen')) {
+      welcomeOverlay.classList.add('open');
+      welcomeOverlay.setAttribute('aria-hidden', 'false');
+    }
+    welcomeOverlay.addEventListener('click', event => {
+      if (event.target === event.currentTarget) dismissWelcome();
+    });
 
     async function login() {
       loginMsg.innerText = 'Logging in...';
@@ -237,6 +294,38 @@
       if (u.avatar) {
         document.getElementById('myAvatar').src = u.avatar;
         document.getElementById('myAvatar').style.display = 'block';
+      }
+    }
+
+    function attachLocalCohostTrack(publication) {
+      if (!publication?.track || publication.track.kind !== 'video') return;
+      const stage = document.getElementById('remoteStage');
+      if (!localCohostTile) {
+        localCohostTile = document.createElement('div');
+        localCohostTile.className = 'remote-tile';
+        const label = document.createElement('span');
+        label.className = 'remote-name';
+        label.textContent = 'You (co-host)';
+        localCohostTile.append(label);
+        stage.prepend(localCohostTile);
+      }
+      if (localCohostTile.querySelector('video')) return;
+      const element = publication.track.attach();
+      element.muted = true;
+      element.classList.add('remote-video');
+      localCohostTile.insertBefore(element, localCohostTile.firstChild);
+    }
+
+    function detachLocalCohostTrack(publication) {
+      if (publication?.track?.kind === 'video') {
+        publication.track.detach().forEach(element => element.remove());
+      }
+    }
+
+    function clearLocalCohostTile() {
+      if (localCohostTile) {
+        localCohostTile.remove();
+        localCohostTile = null;
       }
     }
 
@@ -363,18 +452,38 @@
          </div>`).join('');
     }
 
-    function attachRemoteTrack(track) {
-      if (track.kind === 'video') {
-        document.getElementById('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
-      } else if (track.kind === 'audio') {
-        const v = document.getElementById('remoteVideo');
-        if (!v.srcObject) v.srcObject = new MediaStream();
-        v.srcObject.addTrack(track.mediaStreamTrack);
+    function attachRemoteTrack(track, publication, participant) {
+      if (participant.identity === localCohostIdentity) return;
+      const stage = document.getElementById('remoteStage');
+      let tile = remoteTiles.get(participant.identity);
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.className = 'remote-tile';
+        const label = document.createElement('span');
+        label.className = 'remote-name';
+        label.textContent = participant.name || participant.identity;
+        tile.append(label);
+        stage.append(tile);
+        remoteTiles.set(participant.identity, tile);
       }
+      const element = track.attach();
+      element.classList.add(track.kind === 'audio' ? 'remote-audio' : 'remote-video');
+      tile.insertBefore(element, tile.firstChild);
       document.getElementById('videoWrap').style.display = 'block';
     }
 
+    function detachRemoteTrack(track, publication, participant) {
+      track.detach().forEach(element => element.remove());
+      const tile = remoteTiles.get(participant.identity);
+      if (tile && !tile.querySelector('video, audio')) {
+        tile.remove();
+        remoteTiles.delete(participant.identity);
+      }
+    }
+
     async function watch(roomId) {
+      if (currentRoomId && currentRoomId !== roomId) await leaveRoom();
+      cohostJoinFailed = false;
       watchMsg.innerText = 'Connecting...';
       const r = await fetch('/api/stream/join', {
         method: 'POST',
@@ -387,11 +496,12 @@
       if (room) await room.disconnect();
       room = new LivekitClient.Room();
       room.on('trackSubscribed', attachRemoteTrack);
+      room.on('trackUnsubscribed', detachRemoteTrack);
       await room.connect(d.url, d.token);
 
       room.remoteParticipants.forEach(p => {
         p.trackPublications.forEach(pub => {
-          if (pub.track) attachRemoteTrack(pub.track);
+          if (pub.track) attachRemoteTrack(pub.track, pub, p);
         });
       });
 
@@ -404,8 +514,206 @@
       sendHeartbeat();
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = setInterval(sendHeartbeat, 5000);
+      if (cohostTimer) clearInterval(cohostTimer);
+      checkCohostStatus();
+      cohostTimer = setInterval(checkCohostStatus, 3000);
 
       watchMsg.innerText = 'Connected. Waiting for video...';
+    }
+
+    async function requestCohost() {
+      const button = document.getElementById('requestCohostButton');
+      button.disabled = true;
+      cohostJoinFailed = false;
+      document.getElementById('cohostStatus').innerText = 'Sending request...';
+      try {
+        const response = await fetch('/api/stream/cohost/request', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ room: currentRoomId })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          document.getElementById('cohostStatus').innerText = result.error || 'Could not request co-host access.';
+          button.disabled = false;
+          return;
+        }
+        cohostRequested = true;
+        await checkCohostStatus();
+      } catch {
+        document.getElementById('cohostStatus').innerText = 'Connection failed. Please try again.';
+        button.disabled = false;
+      }
+    }
+
+    async function checkCohostStatus() {
+      if (!currentRoomId || cohostJoining) return;
+      try {
+        const response = await fetch('/api/stream/cohost/status/' + encodeURIComponent(currentRoomId), {
+          headers: { authorization: 'Bearer ' + token }
+        });
+        const result = await response.json();
+        const button = document.getElementById('requestCohostButton');
+        const message = document.getElementById('cohostStatus');
+        if (!response.ok) {
+          message.innerText = result.error || 'Could not check co-host request status.';
+          return;
+        }
+        const { status } = result;
+        cohostRequested = ['pending', 'approved'].includes(status);
+        if (status === 'pending') {
+          button.disabled = true;
+          button.innerText = 'Request sent';
+          message.innerText = 'Waiting for the streamer to approve.';
+        } else if (status === 'approved') {
+          if (cohostRoom) {
+            button.style.display = 'none';
+            return;
+          } else if (cohostJoinFailed) {
+            button.disabled = false;
+            button.innerText = 'Retry joining stage';
+          } else {
+            button.disabled = true;
+            button.innerText = 'Joining stage...';
+            await joinCohost();
+          }
+        } else if (status === 'declined') {
+          button.disabled = false;
+          button.innerText = 'Request again';
+          message.innerText = 'The streamer declined this request.';
+        } else if (status === 'ended') {
+          button.disabled = true;
+          message.innerText = 'This stream has ended.';
+          if (cohostRoom) {
+            await cohostRoom.disconnect();
+            cohostRoom = null;
+            localCohostIdentity = '';
+            clearLocalCohostTile();
+            document.getElementById('toggleCohostMicButton').style.display = 'none';
+            document.getElementById('toggleCohostCameraButton').style.display = 'none';
+            document.getElementById('leaveCohostButton').style.display = 'none';
+          }
+        } else if (!cohostRoom) {
+          button.disabled = false;
+          button.innerText = 'Request to co-host';
+          message.innerText = '';
+        }
+      } catch {
+        document.getElementById('cohostStatus').innerText = 'Could not check co-host request status.';
+      }
+    }
+
+    async function joinCohost() {
+      cohostJoining = true;
+      const button = document.getElementById('requestCohostButton');
+      try {
+        const response = await fetch('/api/stream/cohost/join', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ room: currentRoomId })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not join as co-host.');
+        localCohostIdentity = result.identity;
+        const existingSelfTile = remoteTiles.get(localCohostIdentity);
+        if (existingSelfTile) {
+          existingSelfTile.remove();
+          remoteTiles.delete(localCohostIdentity);
+        }
+        cohostRoom = new LivekitClient.Room();
+        cohostRoom.on('trackSubscribed', attachRemoteTrack);
+        cohostRoom.on('trackUnsubscribed', detachRemoteTrack);
+        cohostRoom.on('localTrackPublished', attachLocalCohostTrack);
+        cohostRoom.on('localTrackUnpublished', detachLocalCohostTrack);
+        await cohostRoom.connect(result.url, result.token);
+        await cohostRoom.localParticipant.setMicrophoneEnabled(true);
+        cohostMicEnabled = true;
+        try {
+          await cohostRoom.localParticipant.setCameraEnabled(true);
+          cohostCameraEnabled = true;
+          cohostRoom.localParticipant.videoTrackPublications.forEach(attachLocalCohostTrack);
+        } catch (cameraError) {
+          cohostCameraEnabled = false;
+          document.getElementById('cohostStatus').innerText = `Camera unavailable; joining audio-only. ${cameraError.message}`;
+        }
+        document.getElementById('toggleCohostMicButton').style.display = 'inline-block';
+        document.getElementById('toggleCohostCameraButton').style.display = 'inline-block';
+        document.getElementById('toggleCohostCameraButton').innerText = cohostCameraEnabled ? 'Turn camera off' : 'Turn camera on';
+        document.getElementById('leaveCohostButton').style.display = 'inline-block';
+        button.style.display = 'none';
+        if (cohostCameraEnabled) document.getElementById('cohostStatus').innerText = 'You are on stage with the streamer.';
+      } catch (error) {
+        if (cohostRoom) {
+          await cohostRoom.disconnect();
+          cohostRoom = null;
+        }
+        localCohostIdentity = '';
+        clearLocalCohostTile();
+        cohostJoinFailed = true;
+        button.disabled = false;
+        button.innerText = 'Retry joining stage';
+        document.getElementById('cohostStatus').innerText = error.message;
+      } finally {
+        cohostJoining = false;
+      }
+    }
+
+    async function leaveCohost() {
+      let leaveMessage = 'You left the stage.';
+      if (cohostRoom) {
+        await cohostRoom.disconnect();
+        cohostRoom = null;
+      }
+      localCohostIdentity = '';
+      clearLocalCohostTile();
+      if (currentRoomId && cohostRequested) {
+        try {
+          const response = await fetch('/api/stream/cohost/leave', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+            body: JSON.stringify({ room: currentRoomId })
+          });
+          if (!response.ok) {
+            const result = await response.json();
+            leaveMessage = result.error || 'You left locally, but the request could not be updated.';
+          }
+        } catch {
+          leaveMessage = 'You left locally, but the request could not be updated.';
+        }
+      }
+      cohostRequested = false;
+      document.getElementById('toggleCohostMicButton').style.display = 'none';
+      document.getElementById('toggleCohostCameraButton').style.display = 'none';
+      document.getElementById('leaveCohostButton').style.display = 'none';
+      const button = document.getElementById('requestCohostButton');
+      button.style.display = 'inline-block';
+      button.disabled = false;
+      button.innerText = 'Request to co-host';
+      document.getElementById('cohostStatus').innerText = leaveMessage;
+    }
+
+    async function toggleCohostMic() {
+      if (!cohostRoom) return;
+      const enabled = !cohostMicEnabled;
+      try {
+        await cohostRoom.localParticipant.setMicrophoneEnabled(enabled);
+        cohostMicEnabled = enabled;
+        document.getElementById('toggleCohostMicButton').innerText = enabled ? 'Mute mic' : 'Unmute mic';
+      } catch (error) {
+        document.getElementById('cohostStatus').innerText = `Could not change microphone: ${error.message}`;
+      }
+    }
+
+    async function toggleCohostCamera() {
+      if (!cohostRoom) return;
+      const enabled = !cohostCameraEnabled;
+      try {
+        await cohostRoom.localParticipant.setCameraEnabled(enabled);
+        cohostCameraEnabled = enabled;
+        document.getElementById('toggleCohostCameraButton').innerText = enabled ? 'Turn camera off' : 'Turn camera on';
+      } catch (error) {
+        document.getElementById('cohostStatus').innerText = `Could not change camera: ${error.message}`;
+      }
     }
 
     async function sendHeartbeat() {
@@ -466,13 +774,24 @@
     }
 
     async function leaveRoom() {
+      if (cohostTimer) { clearInterval(cohostTimer); cohostTimer = null; }
+      if (cohostRoom || cohostRequested) await leaveCohost();
       if (room) { await room.disconnect(); room = null; }
       currentRoomId = null;
       if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
       if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
       document.getElementById('videoWrap').style.display = 'none';
       document.getElementById('chatBox').style.display = 'none';
-      document.getElementById('remoteVideo').srcObject = null;
+      document.getElementById('remoteStage').innerHTML = '';
+      remoteTiles.clear();
+      localCohostIdentity = '';
+      localCohostTile = null;
+      const requestButton = document.getElementById('requestCohostButton');
+      requestButton.style.display = 'inline-block';
+      requestButton.disabled = false;
+      requestButton.innerText = 'Request to co-host';
+      cohostJoinFailed = false;
+      document.getElementById('cohostStatus').innerText = '';
       document.getElementById('viewerCount').innerText = '';
       watchMsg.innerText = '';
     }

@@ -40,6 +40,28 @@
     .chat-actions { display: flex; gap: 6px; }
     .chat-actions button { margin: 0; }
     .gift-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; color: #f59e0b; font-weight: 600; }
+    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
+    .welcome-overlay.open { display: flex; }
+    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
+    .welcome-mark { margin-bottom: 10px; color: #f9a8d4; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
+    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
+    .welcome-card p { margin-bottom: 22px; color: #e6bfd3; letter-spacing: .08em; }
+    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
+    .host-welcome { padding: 14px 16px; margin-bottom: 18px; border: 1px solid #71465f; border-radius: 12px; background: #351a2b; color: #f9a8d4; }
+    .host-welcome strong { display: block; margin-bottom: 4px; color: #fff1f7; }
+    .cohost-panel { padding: 14px; margin-top: 16px; background: #1b1018; border: 1px solid #49283a; border-radius: 12px; }
+    .cohost-panel h3 { margin-bottom: 8px; }
+    .cohost-requests { display: grid; gap: 8px; }
+    .cohost-request { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; background: #281522; border-radius: 8px; }
+    .cohost-request-actions { display: flex; gap: 6px; }
+    .cohost-request-actions button { margin: 0; padding: 7px 10px; }
+    .cohost-request-actions .approve { background: #cf347b; }
+    .cohost-request-actions .decline { background: #503145; }
+    .remote-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .remote-tile { position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid #613d52; border-radius: 10px; background: #120a10; }
+    .remote-tile video { display: block; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
+    .remote-tile audio { display: none; }
+    .remote-name { position: absolute; right: 8px; bottom: 8px; left: 8px; padding: 4px 7px; overflow: hidden; border-radius: 6px; background: rgb(0 0 0 / 60%); color: #fff; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
     body { background: #180b13; color: #f8eaf1; }
     header { background: #24101b; border-color: #4a2638; }
@@ -80,6 +102,15 @@
     </nav>
   </header>
 
+  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
+    <div class="welcome-card">
+      <div class="welcome-mark">HILLIX LIVE</div>
+      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
+      <p>THE ROOMS OF FANS</p>
+      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
+    </div>
+  </div>
+
   <main>
     <div id="loginBox" class="card">
       <h3>Login as Host</h3>
@@ -101,6 +132,10 @@
         <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
       </div>
 
+      <div class="host-welcome" id="preStreamWelcome">
+        <strong>WELCOME TO HILLIX LIVE</strong>
+        THE ROOMS OF FANS
+      </div>
       <h3>Start Your Stream</h3>
       <input id="title" placeholder="Stream title">
       <div>
@@ -111,6 +146,11 @@
       <div class="host-layout">
         <div class="host-left">
           <video id="localVideo" autoplay muted playsinline></video>
+          <div class="cohost-panel" id="cohostPanel" style="display:none">
+            <h3>Co-host requests</h3>
+            <div class="cohost-requests" id="cohostRequests">Waiting for requests...</div>
+            <div class="remote-stage" id="remoteStage"></div>
+          </div>
         </div>
         <div class="chat-box" id="chatBox" style="display:none">
           <h3 style="margin-bottom:8px;">💬 Chat</h3>
@@ -132,6 +172,8 @@
     let room = null;
     let currentRoomId = null;
     let chatTimer = null;
+    let cohostTimer = null;
+    const remoteTiles = new Map();
     let lastGiftCount = null;
     const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -179,6 +221,33 @@
       }
     }
 
+    function attachRemoteTrack(track, publication, participant) {
+      const stage = document.getElementById('remoteStage');
+      let tile = remoteTiles.get(participant.identity);
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.className = 'remote-tile';
+        const label = document.createElement('span');
+        label.className = 'remote-name';
+        label.textContent = participant.name || participant.identity;
+        tile.append(label);
+        stage.append(tile);
+        remoteTiles.set(participant.identity, tile);
+      }
+      const element = track.attach();
+      element.classList.add(track.kind === 'audio' ? 'remote-audio' : 'remote-video');
+      tile.insertBefore(element, tile.firstChild);
+    }
+
+    function detachRemoteTrack(track, publication, participant) {
+      track.detach().forEach(element => element.remove());
+      const tile = remoteTiles.get(participant.identity);
+      if (tile && !tile.querySelector('video, audio')) {
+        tile.remove();
+        remoteTiles.delete(participant.identity);
+      }
+    }
+
     async function uploadAvatar(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -217,17 +286,29 @@
 
         room = new LivekitClient.Room();
         room.on('localTrackPublished', attachLocalVideo);
+        room.on('trackSubscribed', attachRemoteTrack);
+        room.on('trackUnsubscribed', detachRemoteTrack);
         await room.connect(d.url, d.token);
         await room.localParticipant.setCameraEnabled(true);
         await room.localParticipant.setMicrophoneEnabled(true);
         room.localParticipant.videoTrackPublications.forEach(attachLocalVideo);
+        room.remoteParticipants.forEach(participant => {
+          participant.trackPublications.forEach(publication => {
+            if (publication.track) attachRemoteTrack(publication.track, publication, participant);
+          });
+        });
 
         currentRoomId = d.room;
         localStorage.setItem('hillix_room', d.room);
+        document.getElementById('preStreamWelcome').style.display = 'none';
+        document.getElementById('cohostPanel').style.display = 'block';
         document.getElementById('chatBox').style.display = 'flex';
         loadChat();
+        loadCohostRequests();
         if (chatTimer) clearInterval(chatTimer);
         chatTimer = setInterval(loadChat, 2000);
+        if (cohostTimer) clearInterval(cohostTimer);
+        cohostTimer = setInterval(loadCohostRequests, 3000);
 
         hostMsg.innerText = 'You are LIVE! Room: ' + d.room;
       } catch (e) {
@@ -259,6 +340,53 @@
         : `<div class="gift-msg">${escapeHtml(x.g.icon)} ${escapeHtml(x.g.fromEmail.split('@')[0])} sent ${escapeHtml(x.g.name)} 🪙${escapeHtml(x.g.price)}</div>`
       ).join('');
       box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadCohostRequests() {
+      if (!currentRoomId) return;
+      const list = document.getElementById('cohostRequests');
+      try {
+        const response = await fetch('/api/stream/cohost/requests/' + encodeURIComponent(currentRoomId), {
+          headers: { authorization: 'Bearer ' + token }
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          list.innerText = data.error || 'Could not load co-host requests.';
+          return;
+        }
+        if (!data.length) {
+          list.innerText = 'No co-host requests yet.';
+          return;
+        }
+        list.innerHTML = data.map(request => `
+          <div class="cohost-request">
+            <span>${escapeHtml(request.email)}</span>
+            <div class="cohost-request-actions">
+              <button class="approve" type="button" data-action="approve" data-user="${escapeHtml(request.userId)}">Approve</button>
+              <button class="decline" type="button" data-action="decline" data-user="${escapeHtml(request.userId)}">Decline</button>
+            </div>
+          </div>`).join('');
+      } catch {
+        list.innerText = 'Could not load co-host requests. Check your connection.';
+      }
+    }
+
+    async function updateCohostRequest(userId, action) {
+      try {
+        const response = await fetch('/api/stream/cohost/' + action, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ room: currentRoomId, userId })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          hostMsg.innerText = result.error || 'Could not update co-host request.';
+          return;
+        }
+        await loadCohostRequests();
+      } catch {
+        hostMsg.innerText = 'Could not update co-host request. Check your connection.';
+      }
     }
 
     async function sendChat() {
@@ -305,9 +433,36 @@
       }
       currentRoomId = null;
       if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+      if (cohostTimer) { clearInterval(cohostTimer); cohostTimer = null; }
       document.getElementById('chatBox').style.display = 'none';
+      document.getElementById('cohostPanel').style.display = 'none';
+      document.getElementById('preStreamWelcome').style.display = 'block';
+      document.getElementById('remoteStage').innerHTML = '';
+      remoteTiles.clear();
+      document.getElementById('localVideo').srcObject = null;
       hostMsg.innerText = 'Stopped.';
     }
+
+    function dismissWelcome() {
+      const overlay = document.getElementById('welcomeOverlay');
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      sessionStorage.setItem('hillix_welcome_seen', '1');
+    }
+
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    if (!sessionStorage.getItem('hillix_welcome_seen')) {
+      welcomeOverlay.classList.add('open');
+      welcomeOverlay.setAttribute('aria-hidden', 'false');
+    }
+    welcomeOverlay.addEventListener('click', event => {
+      if (event.target === event.currentTarget) dismissWelcome();
+    });
+
+    document.getElementById('cohostRequests').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action][data-user]');
+      if (button) updateCohostRequest(button.dataset.user, button.dataset.action);
+    });
 
     document.getElementById('emojiPanel').innerHTML = EMOJIS.map(emoji =>
       `<button class="emoji-btn" type="button" data-emoji="${emoji}" aria-label="Insert ${emoji}">${emoji}</button>`

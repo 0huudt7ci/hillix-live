@@ -25,8 +25,13 @@ if (!db.findUserByEmail(process.env.OWNER_EMAIL)) {
 const auth = (req, res, next) => {
   const t = req.headers.authorization?.split(' ')[1];
   if (!t) return res.status(401).json({ error: 'no token' });
-  try { req.user = jwt.verify(t, SECRET); next(); }
-  catch { res.status(401).json({ error: 'bad token' }); }
+  let claims;
+  try { claims = jwt.verify(t, SECRET); }
+  catch { return res.status(401).json({ error: 'bad token' }); }
+  const user = db.findUserById(claims.id);
+  if (!user) return res.status(401).json({ error: 'account no longer exists' });
+  req.user = { id: user.id, email: user.email, role: user.role };
+  next();
 };
 const ownerOnly = (req, res, next) =>
   req.user.role === 'owner' ? next() : res.status(403).json({ error: 'owner only' });
@@ -129,6 +134,97 @@ app.post('/api/stream/join', auth, async (req, res) => {
   });
   at.addGrant({ roomJoin: true, room: s.room, canPublish: false, canSubscribe: true });
   res.json({ token: await at.toJwt(), url: process.env.LIVEKIT_URL });
+});
+
+app.post('/api/stream/cohost/request', auth, (req, res) => {
+  const { room } = req.body;
+  const stream = db.findLiveByRoom(room);
+  if (!stream) return res.status(404).json({ error: 'stream not live' });
+  if (stream.user_id === req.user.id) return res.status(400).json({ error: 'you are already hosting this stream' });
+  const request = db.requestCohost(room, req.user.id);
+  res.json({ status: request.status });
+});
+
+app.get('/api/stream/cohost/status/:room', auth, (req, res) => {
+  const request = db.getCohostRequest(req.params.room, req.user.id);
+  if (!db.findLiveByRoom(req.params.room)) return res.json({ status: 'ended' });
+  res.json({ status: request?.status || 'none' });
+});
+
+app.get('/api/stream/cohost/requests/:room', auth, (req, res) => {
+  const stream = db.findLiveByRoom(req.params.room);
+  if (!stream) return res.status(404).json({ error: 'stream not live' });
+  if (stream.user_id !== req.user.id && req.user.role !== 'owner') {
+    return res.status(403).json({ error: 'stream host only' });
+  }
+  const requests = db.getCohostRequests(stream.room).map(request => {
+    const user = db.findUserById(request.user_id);
+    return {
+      userId: request.user_id,
+      email: user ? user.email : 'Unknown viewer',
+      avatar: user ? (user.avatar || '') : '',
+      requestedAt: request.requested_at
+    };
+  });
+  res.json(requests);
+});
+
+app.post('/api/stream/cohost/approve', auth, (req, res) => {
+  const { room, userId } = req.body;
+  const stream = db.findLiveByRoom(room);
+  if (!stream) return res.status(404).json({ error: 'stream not live' });
+  if (stream.user_id !== req.user.id && req.user.role !== 'owner') {
+    return res.status(403).json({ error: 'stream host only' });
+  }
+  const id = Number(userId);
+  const request = db.getCohostRequest(stream.room, id);
+  if (!Number.isSafeInteger(id) || !request || request.status !== 'pending') {
+    return res.status(404).json({ error: 'co-host request not found' });
+  }
+  db.setCohostStatus(stream.room, id, 'approved');
+  res.json({ ok: true });
+});
+
+app.post('/api/stream/cohost/decline', auth, (req, res) => {
+  const { room, userId } = req.body;
+  const stream = db.findLiveByRoom(room);
+  if (!stream) return res.status(404).json({ error: 'stream not live' });
+  if (stream.user_id !== req.user.id && req.user.role !== 'owner') {
+    return res.status(403).json({ error: 'stream host only' });
+  }
+  const id = Number(userId);
+  const request = db.getCohostRequest(stream.room, id);
+  if (!Number.isSafeInteger(id) || !request || request.status !== 'pending') {
+    return res.status(404).json({ error: 'co-host request not found' });
+  }
+  db.setCohostStatus(stream.room, id, 'declined');
+  res.json({ ok: true });
+});
+
+app.post('/api/stream/cohost/join', auth, async (req, res) => {
+  const { room } = req.body;
+  const stream = db.findLiveByRoom(room);
+  if (!stream) return res.status(404).json({ error: 'stream not live' });
+  const request = db.getCohostRequest(stream.room, req.user.id);
+  if (!request || request.status !== 'approved') {
+    return res.status(403).json({ error: 'your co-host request has not been approved' });
+  }
+  const identity = `hillix-cohost-${req.user.id}`;
+  const at = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET, {
+    identity,
+    name: req.user.email
+  });
+  at.addGrant({ roomJoin: true, room: stream.room, canPublish: true, canSubscribe: false });
+  res.json({ token: await at.toJwt(), url: process.env.LIVEKIT_URL, identity });
+});
+
+app.post('/api/stream/cohost/leave', auth, (req, res) => {
+  const request = db.getCohostRequest(req.body.room, req.user.id);
+  if (!request || !['pending', 'approved'].includes(request.status)) {
+    return res.status(404).json({ error: 'you have no active co-host request' });
+  }
+  db.setCohostStatus(req.body.room, req.user.id, 'left');
+  res.json({ ok: true });
 });
 
 app.get('/api/chat/:room', auth, (req, res) => {

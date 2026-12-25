@@ -42,6 +42,13 @@
     th { color: #d6afc4; }
     a.watch { color: #f9a8d4; }
     :focus-visible { outline: 2px solid #f472b6; outline-offset: 2px; }
+    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
+    .welcome-overlay.open { display: flex; }
+    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
+    .welcome-mark { margin-bottom: 10px; color: #f9a8d4; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
+    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
+    .welcome-card p { margin-bottom: 22px; color: #e6bfd3; letter-spacing: .08em; }
+    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
@@ -66,6 +73,15 @@
     </nav>
   </header>
 
+  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
+    <div class="welcome-card">
+      <div class="welcome-mark">HILLIX LIVE</div>
+      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
+      <p>THE ROOMS OF FANS</p>
+      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
+    </div>
+  </div>
+
   <main>
     <div id="login" class="card">
       <h3>Owner Login</h3>
@@ -89,6 +105,22 @@
 
   <script>
     let token = localStorage.getItem('hillix_token') || '';
+    function dismissWelcome() {
+      const overlay = document.getElementById('welcomeOverlay');
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      sessionStorage.setItem('hillix_welcome_seen', '1');
+    }
+
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    if (!sessionStorage.getItem('hillix_welcome_seen')) {
+      welcomeOverlay.classList.add('open');
+      welcomeOverlay.setAttribute('aria-hidden', 'false');
+    }
+    welcomeOverlay.addEventListener('click', event => {
+      if (event.target === event.currentTarget) dismissWelcome();
+    });
+
     if (token) checkToken();
 
     function logout() {

@@ -2,13 +2,14 @@ import fs from 'fs';
 
 const FILE = 'hillix-data.json';
 if (!fs.existsSync(FILE)) {
-  fs.writeFileSync(FILE, JSON.stringify({ users: [], streams: [], chats: {}, gifts: [] }, null, 2));
+  fs.writeFileSync(FILE, JSON.stringify({ users: [], streams: [], chats: {}, gifts: [], cohostRequests: [] }, null, 2));
 }
 
 function read() {
   const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   if (!data.chats) data.chats = {};
   if (!data.gifts) data.gifts = [];
+  if (!data.cohostRequests) data.cohostRequests = [];
   return data;
 }
 function write(data) {
@@ -34,6 +35,7 @@ const db = {
   deleteUser: (id) => {
     const data = read();
     data.users = data.users.filter(u => u.id !== id);
+    data.cohostRequests = data.cohostRequests.filter(request => request.user_id !== id);
     write(data);
   },
   getUsers: () => read().users,
@@ -45,14 +47,50 @@ const db = {
   },
   stopStream: (room, userId, force = false) => {
     const data = read();
+    let stopped = false;
     data.streams.forEach(s => {
-      if (s.room === room && (force || s.user_id === userId)) s.is_live = 0;
+      if (s.room === room && (force || s.user_id === userId)) {
+        s.is_live = 0;
+        stopped = true;
+      }
     });
+    if (stopped) {
+      data.cohostRequests.forEach(request => {
+        if (request.room === room && ['pending', 'approved'].includes(request.status)) request.status = 'ended';
+      });
+    }
     write(data);
   },
   getLiveStreams: () => read().streams.filter(s => s.is_live === 1),
   getAllStreams: () => read().streams,
   findLiveByRoom: (room) => read().streams.find(s => s.room === room && s.is_live === 1),
+  getCohostRequest: (room, userId) =>
+    read().cohostRequests.find(request => request.room === room && request.user_id === userId),
+  getCohostRequests: (room) =>
+    read().cohostRequests.filter(request => request.room === room && request.status === 'pending'),
+  requestCohost: (room, userId) => {
+    const data = read();
+    let request = data.cohostRequests.find(item => item.room === room && item.user_id === userId);
+    if (request && ['pending', 'approved'].includes(request.status)) return request;
+    if (request) {
+      request.status = 'pending';
+      request.requested_at = Date.now();
+    } else {
+      request = { room, user_id: userId, status: 'pending', requested_at: Date.now() };
+      data.cohostRequests.push(request);
+    }
+    write(data);
+    return request;
+  },
+  setCohostStatus: (room, userId, status) => {
+    const data = read();
+    const request = data.cohostRequests.find(item => item.room === room && item.user_id === userId);
+    if (!request) return null;
+    request.status = status;
+    request.updated_at = Date.now();
+    write(data);
+    return request;
+  },
 
   getChat: (room) => {
     const data = read();
