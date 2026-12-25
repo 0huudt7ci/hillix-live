@@ -2,16 +2,35 @@
   <title id="title">HILLIX LIVE</title>
   <desc id="desc">HILLIX LIVE logo</desc>
   <defs>
-    <linearGradient id="logoBg" x1="30" y1="15" x2="150" y2="165" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#ff58a7"/>
-      <stop offset=".55" stop-color="#c72bd4"/>
-      <stop offset="1" stop-color="#6b4cff"/>
+    <linearGradient id="logoBg" x1="20" y1="12" x2="160" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#086ce1"/>
+      <stop offset=".48" stop-color="#0b3e8f"/>
+      <stop offset="1" stop-color="#08295f"/>
+    </linearGradient>
+    <linearGradient id="metalBronze" x1="194" y1="50" x2="540" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f0c98f"/>
+      <stop offset=".18" stop-color="#9a5d31"/>
+      <stop offset=".42" stop-color="#d7a66d"/>
+      <stop offset=".68" stop-color="#70401f"/>
+      <stop offset=".82" stop-color="#ba7d49"/>
+      <stop offset="1" stop-color="#efc990"/>
+    </linearGradient>
+    <linearGradient id="royalGold" x1="540" y1="48" x2="692" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff4a6"/>
+      <stop offset=".25" stop-color="#ffd43b"/>
+      <stop offset=".55" stop-color="#a96a1d"/>
+      <stop offset=".78" stop-color="#f1b82f"/>
+      <stop offset="1" stop-color="#fff1a0"/>
     </linearGradient>
   </defs>
   <rect x="10" y="10" width="160" height="160" rx="40" fill="url(#logoBg)"/>
-  <path d="M48 51c0-6 5-11 11-11h6c6 0 11 5 11 11v78c0 6-5 11-11 11h-6c-6 0-11-5-11-11V51zm69 0c0-6 5-11 11-11h6c6 0 11 5 11 11v78c0 6-5 11-11 11h-6c-6 0-11-5-11-11V51z" fill="#fff"/>
-  <rect x="69" y="77" width="44" height="25" rx="12" fill="#fff"/>
-  <circle cx="139" cy="43" r="15" fill="#61f48a" stroke="#fff" stroke-width="4"/>
-  <text x="194" y="118" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">HILLIX</text>
-  <text x="540" y="118" fill="#f472b6" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="-2">LIVE</text>
+  <circle cx="90" cy="88" r="46" fill="#ffe45f" opacity=".28"/>
+  <path d="M48 61c0-6 5-11 11-11h6c6 0 11 5 11 11v68c0 6-5 11-11 11h-6c-6 0-11-5-11-11V61zm69 0c0-6 5-11 11-11h6c6 0 11 5 11 11v68c0 6-5 11-11 11h-6c-6 0-11-5-11-11V61z" fill="url(#metalBronze)" stroke="#ffe7aa" stroke-width="3"/>
+  <rect x="69" y="87" width="44" height="25" rx="12" fill="url(#metalBronze)" stroke="#ffe7aa" stroke-width="3"/>
+  <circle cx="139" cy="53" r="15" fill="#ffe45f" stroke="#fff2a4" stroke-width="4"/>
+  <circle cx="139" cy="53" r="7" fill="#0b3e8f"/>
+  <path d="M42 40l11-27 26 18 31-38 31 38 26-18 11 27z" fill="url(#royalGold)" stroke="#fff1a0" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="42" y="38" width="136" height="15" rx="7" fill="url(#royalGold)" stroke="#fff1a0" stroke-width="3"/>
+  <text x="194" y="118" fill="url(#metalBronze)" stroke="#5d351b" stroke-width=".7" paint-order="stroke" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">HILLIX</text>
+  <text x="540" y="118" fill="url(#royalGold)" stroke="#70401f" stroke-width=".7" paint-order="stroke" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="-2">LIVE</text>
 </svg>
