@@ -14,7 +14,7 @@
     body { font-family: system-ui, -apple-system, sans-serif; background: #180b13; color: #f8eaf1; min-height: 100vh; }
     header { background: #24101b; border-bottom: 1px solid #4a2638; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
     .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-logo { display: block; height: 42px; width: auto; filter: drop-shadow(0 4px 12px rgb(199 43 212 / 18%)); }
+    .brand-logo { display: block; height: 42px; width: auto; }
     nav a { color: #d6afc4; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
     nav a:hover { color: #fff1f7; }
     main { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
@@ -52,10 +52,9 @@
     .gift-btn { background: #2a1522; border: 1px solid #613d52; padding: 8px 4px; border-radius: 8px; cursor: pointer; text-align: center; color: #f8eaf1; font-size: 12px; margin: 0; }
     .gift-btn:hover { border-color: #f59e0b; }
     .gift-btn .ic { font-size: 22px; display: block; }
-    :focus-visible { outline: 2px solid #f472b6; outline-offset: 2px; }
     .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
     .welcome-overlay.open { display: flex; }
-    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
+    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); text-align: center; }
     .welcome-mark { margin-bottom: 10px; color: #f9a8d4; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
     .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
     .welcome-card p { margin-bottom: 22px; color: #e6bfd3; letter-spacing: .08em; }
@@ -83,10 +82,10 @@
     </nav>
   </header>
 
-  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
+  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="welcome-card">
       <div class="welcome-mark">HILLIX LIVE</div>
-      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
+      <h1>WELCOME TO HILLIX LIVE</h1>
       <p>THE ROOMS OF FANS</p>
       <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
     </div>
@@ -357,4 +356,39 @@
         }
         return `<div class="gift-msg">${x.g.icon} ${x.g.fromEmail.split('@')[0]} sent ${x.g.name} 🪙${x.g.price}</div>`;
       }).join('');
-      box.scrollTop
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !currentRoomId) return;
+      await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ text })
+      });
+      input.value = '';
+      loadChat();
+    }
+
+    async function leaveRoom() {
+      if (room) { await room.disconnect(); room = null; }
+      currentRoomId = null;
+      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      document.getElementById('videoWrap').style.display = 'none';
+      document.getElementById('chatBox').style.display = 'none';
+      document.getElementById('remoteVideo').srcObject = null;
+      document.getElementById('viewerCount').innerText = '';
+      watchMsg.innerText = '';
+    }
+
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (token) {
+      showWatch();
+      if (urlRoom) setTimeout(() => watch(urlRoom), 800);
+    }
+  </script>
+</body>
+</html>
