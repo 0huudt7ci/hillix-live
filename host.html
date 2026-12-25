@@ -26,8 +26,12 @@
     .host-left { flex: 1; min-width: 300px; }
     .chat-box { width: 280px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
     .chat-messages { flex: 1; max-height: 380px; overflow-y: auto; margin-bottom: 8px; font-size: 14px; }
-    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; }
+    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 6px; }
     .chat-msg b { color: #60a5fa; }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+    .avatar-lg { width: 44px; height: 44px; }
+    .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .profile-bar span { color: #94a3b8; font-size: 14px; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
@@ -64,6 +68,13 @@
     </div>
 
     <div id="hostBox" class="card" style="display:none">
+      <div class="profile-bar">
+        <img id="myAvatar" class="avatar avatar-lg" src="" style="display:none">
+        <span id="myEmail"></span>
+        <button class="gray" onclick="document.getElementById('avatarFile').click()">Change Avatar</button>
+        <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+      </div>
+
       <h3>Start Your Stream</h3>
       <input id="title" placeholder="Stream title">
       <div>
@@ -116,8 +127,39 @@
       localStorage.setItem('hillix_token', token);
       loginBox.style.display = 'none';
       hostBox.style.display = 'block';
+      await loadMe();
       if (d.role !== 'host' && d.role !== 'owner') hostMsg.innerText = 'You are not a host.';
       if (!d.approved) hostMsg.innerText = 'Waiting for owner approval.';
+    }
+
+    async function loadMe() {
+      const r = await fetch('/api/me', { headers: { authorization: 'Bearer ' + token } });
+      if (!r.ok) return;
+      const u = await r.json();
+      document.getElementById('myEmail').innerText = u.email;
+      if (u.avatar) {
+        document.getElementById('myAvatar').src = u.avatar;
+        document.getElementById('myAvatar').style.display = 'block';
+      }
+    }
+
+    async function uploadAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 500000) { alert('Image too big — max 500 KB'); return; }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        await fetch('/api/avatar', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ avatar: dataUrl })
+        });
+        document.getElementById('myAvatar').src = dataUrl;
+        document.getElementById('myAvatar').style.display = 'block';
+        loadChat();
+      };
+      reader.readAsDataURL(file);
     }
 
     function attachLocalVideo(pub) {
@@ -165,7 +207,10 @@
       const msgs = await r.json();
       const box = document.getElementById('chatMessages');
       box.innerHTML = msgs.map(m =>
-        `<div class="chat-msg"><b>${m.email.split('@')[0]}:</b> ${m.text}</div>`).join('');
+        `<div class="chat-msg">
+           ${m.avatar ? `<img class="avatar" src="${m.avatar}">` : ''}
+           <span><b>${m.email.split('@')[0]}:</b> ${m.text}</span>
+         </div>`).join('');
       box.scrollTop = box.scrollHeight;
     }
 
