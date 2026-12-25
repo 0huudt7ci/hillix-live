@@ -19,7 +19,7 @@ const db = {
   findUserById: (id) => read().users.find(u => u.id === id),
   addUser: (user) => {
     const data = read();
-    const newUser = { id: Date.now(), approved: 0, role: 'viewer', ...user };
+    const newUser = { id: Date.now(), approved: 0, role: 'viewer', avatar: '', ...user };
     data.users.push(newUser);
     write(data);
     return newUser;
