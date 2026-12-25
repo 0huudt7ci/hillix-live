@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html>
 <head>
@@ -29,9 +30,13 @@
     .watch-left { flex: 1; min-width: 300px; }
     .chat-box { width: 280px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
     .chat-messages { flex: 1; max-height: 380px; overflow-y: auto; margin-bottom: 8px; font-size: 14px; }
-    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; }
+    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 6px; }
     .chat-msg b { color: #60a5fa; }
     .viewer-count { color: #94a3b8; margin-top: 8px; font-size: 14px; }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+    .avatar-lg { width: 44px; height: 44px; }
+    .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .profile-bar span { color: #94a3b8; font-size: 14px; }
 
     @media (max-width: 700px) {
       header { padding: 12px 14px; }
@@ -68,6 +73,13 @@
     </div>
 
     <div id="watchBox" class="card" style="display:none">
+      <div class="profile-bar">
+        <img id="myAvatar" class="avatar avatar-lg" src="" style="display:none">
+        <span id="myEmail"></span>
+        <button class="gray" onclick="document.getElementById('avatarFile').click()">Change Avatar</button>
+        <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+      </div>
+
       <h2>🔴 Live Now</h2>
       <div id="liveList">Loading...</div>
 
@@ -124,11 +136,43 @@
       loginMsg.innerText = 'Registered! Now click Login.';
     }
 
-    function showWatch() {
+    async function showWatch() {
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('watchBox').style.display = 'block';
+      await loadMe();
       loadLive();
       if (!pollTimer) pollTimer = setInterval(loadLive, 5000);
+    }
+
+    async function loadMe() {
+      const r = await fetch('/api/me', { headers: { authorization: 'Bearer ' + token } });
+      if (!r.ok) return;
+      const u = await r.json();
+      document.getElementById('myEmail').innerText = u.email;
+      if (u.avatar) {
+        document.getElementById('myAvatar').src = u.avatar;
+        document.getElementById('myAvatar').style.display = 'block';
+      }
+    }
+
+    async function uploadAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 500000) { alert('Image too big — max 500 KB'); return; }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        await fetch('/api/avatar', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ avatar: dataUrl })
+        });
+        document.getElementById('myAvatar').src = dataUrl;
+        document.getElementById('myAvatar').style.display = 'block';
+        loadChat();
+        loadLive();
+      };
+      reader.readAsDataURL(file);
     }
 
     async function loadLive() {
@@ -138,7 +182,10 @@
       if (!list.length) { el.innerHTML = '<p style="color:#64748b">No live streams right now.</p>'; return; }
       el.innerHTML = list.map(s =>
         `<div class="live-item">
-           <span><span class="badge">LIVE</span><b>${s.title}</b> — ${s.host}</span>
+           <span>
+             ${s.avatar ? `<img class="avatar" src="${s.avatar}">` : ''}
+             <span class="badge">LIVE</span><b>${s.title}</b> — ${s.host}
+           </span>
            <button onclick="watch('${s.room}')">Watch</button>
          </div>`).join('');
     }
@@ -208,7 +255,10 @@
       const msgs = await r.json();
       const box = document.getElementById('chatMessages');
       box.innerHTML = msgs.map(m =>
-        `<div class="chat-msg"><b>${m.email.split('@')[0]}:</b> ${m.text}</div>`).join('');
+        `<div class="chat-msg">
+           ${m.avatar ? `<img class="avatar" src="${m.avatar}">` : ''}
+           <span><b>${m.email.split('@')[0]}:</b> ${m.text}</span>
+         </div>`).join('');
       box.scrollTop = box.scrollHeight;
     }
 
