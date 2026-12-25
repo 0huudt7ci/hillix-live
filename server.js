@@ -16,7 +16,8 @@ if (!db.findUserByEmail(process.env.OWNER_EMAIL)) {
     email: process.env.OWNER_EMAIL,
     password: bcrypt.hashSync(process.env.OWNER_PASSWORD, 10),
     role: 'owner',
-    approved: 1
+    approved: 1,
+    coins: 100000
   });
   console.log('Owner account created:', process.env.OWNER_EMAIL);
 }
@@ -38,7 +39,8 @@ app.post('/api/register', (req, res) => {
     email,
     password: bcrypt.hashSync(password, 10),
     role: wantHost ? 'host' : 'viewer',
-    approved: 0
+    approved: 0,
+    coins: 1000
   });
   res.json({ id: u.id, status: wantHost ? 'pending approval' : 'ok' });
 });
@@ -48,7 +50,7 @@ app.post('/api/login', (req, res) => {
   const u = db.findUserByEmail(email);
   if (!u || !bcrypt.compareSync(password, u.password)) return res.status(401).json({ error: 'invalid' });
   const token = jwt.sign({ id: u.id, email: u.email, role: u.role }, SECRET, { expiresIn: '7d' });
-  res.json({ token, role: u.role, approved: !!u.approved, avatar: u.avatar || '' });
+  res.json({ token, role: u.role, approved: !!u.approved, avatar: u.avatar || '', coins: u.coins || 0 });
 });
 
 app.post('/api/avatar', auth, (req, res) => {
@@ -59,12 +61,12 @@ app.post('/api/avatar', auth, (req, res) => {
 
 app.get('/api/me', auth, (req, res) => {
   const u = db.findUserById(req.user.id);
-  res.json({ email: u.email, role: u.role, avatar: u.avatar || '' });
+  res.json({ email: u.email, role: u.role, avatar: u.avatar || '', coins: u.coins || 0 });
 });
 
 app.get('/api/admin/users', auth, ownerOnly, (req, res) => {
   res.json(db.getUsers().map(u => ({
-    id: u.id, email: u.email, role: u.role, approved: u.approved, avatar: u.avatar || ''
+    id: u.id, email: u.email, role: u.role, approved: u.approved, avatar: u.avatar || '', coins: u.coins || 0
   })));
 });
 app.post('/api/admin/approve/:id', auth, ownerOnly, (req, res) => {
@@ -140,6 +142,55 @@ app.post('/api/chat/:room', auth, (req, res) => {
   const text = (req.body.text || '').trim();
   if (!text) return res.status(400).json({ error: 'empty' });
   res.json(db.addChat(req.params.room, req.user.email, text));
+});
+
+// --- GIFTS ---
+const GIFT_TYPES = [
+  { id: 'rose',   name: 'Rose',   icon: '🌹', price: 10 },
+  { id: 'heart',  name: 'Heart',  icon: '❤️', price: 20 },
+  { id: 'fire',   name: 'Fire',   icon: '🔥', price: 50 },
+  { id: 'rocket', name: 'Rocket', icon: '🚀', price: 100 },
+  { id: 'crown',  name: 'Crown',  icon: '👑', price: 500 }
+];
+
+app.get('/api/gift/types', (req, res) => res.json(GIFT_TYPES));
+
+app.post('/api/gift/send', auth, (req, res) => {
+  const { room, giftId } = req.body;
+  const gift = GIFT_TYPES.find(g => g.id === giftId);
+  if (!gift) return res.status(400).json({ error: 'unknown gift' });
+  const s = db.findLiveByRoom(room);
+  if (!s) return res.status(404).json({ error: 'stream not live' });
+
+  const sender = db.findUserById(req.user.id);
+  const host = db.findUserById(s.user_id);
+  if (!sender) return res.status(400).json({ error: 'no user' });
+  if ((sender.coins || 0) < gift.price) return res.status(400).json({ error: 'not enough coins' });
+
+  db.updateUser(sender.id, { coins: (sender.coins || 0) - gift.price });
+  if (host && host.id !== sender.id) {
+    db.updateUser(host.id, { coins: (host.coins || 0) + gift.price });
+  }
+
+  db.addGift({
+    room,
+    fromEmail: sender.email,
+    toEmail: host ? host.email : 'unknown',
+    gift: gift.id,
+    icon: gift.icon,
+    name: gift.name,
+    price: gift.price
+  });
+
+  res.json({ ok: true, coinsLeft: (sender.coins || 0) - gift.price });
+});
+
+app.get('/api/gift/list/:room', auth, (req, res) => {
+  res.json(db.getGifts(req.params.room));
+});
+
+app.get('/api/admin/gifts', auth, ownerOnly, (req, res) => {
+  res.json(db.getAllGifts());
 });
 
 const viewers = {};
