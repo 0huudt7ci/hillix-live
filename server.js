@@ -148,8 +148,13 @@ app.post('/api/chat/:room', auth, (req, res) => {
 const GIFT_TYPES = [
   { id: 'rose',   name: 'Rose',   icon: '🌹', price: 10 },
   { id: 'heart',  name: 'Heart',  icon: '❤️', price: 20 },
+  { id: 'clap',   name: 'Clap',   icon: '👏', price: 30 },
+  { id: 'coffee', name: 'Coffee', icon: '☕', price: 50 },
   { id: 'fire',   name: 'Fire',   icon: '🔥', price: 50 },
+  { id: 'star',   name: 'Star',   icon: '⭐', price: 75 },
   { id: 'rocket', name: 'Rocket', icon: '🚀', price: 100 },
+  { id: 'party',  name: 'Party',  icon: '🎉', price: 150 },
+  { id: 'diamond',name: 'Diamond',icon: '💎', price: 250 },
   { id: 'crown',  name: 'Crown',  icon: '👑', price: 500 }
 ];
 
