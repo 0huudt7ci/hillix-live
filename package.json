@@ -1,13 +1,20 @@
+
 {
   "name": "hillix-live",
   "version": "1.0.0",
-  "type": "module",
-  "scripts": { "start": "node server.js" },
+  "description": "HILLIX LIVE public streaming platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
-    "express": "^4.19.2",
-    "bcryptjs": "^2.4.3",
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "livekit-server-sdk": "^2.5.0",
-    "dotenv": "^16.4.5"
+    "livekit-server-sdk": "^2.13.3"
   }
 }
