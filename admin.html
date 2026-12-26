@@ -1,232 +1,550 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b3e8f">
-  <meta name="description" content="HILLIX LIVE Owner Dashboard — approve hosts, see all streams, stop live streams, view gift history.">
-  <link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
-  <link rel="apple-touch-icon" href="/assets/hillix-live-icon.svg">
-  <title>HILLIX LIVE — Owner Dashboard</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #180b13; color: #f8eaf1; min-height: 100vh; }
-    header { background: #24101b; border-bottom: 1px solid #4a2638; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-logo { display: block; height: 42px; width: auto; filter: drop-shadow(0 4px 12px rgb(199 43 212 / 18%)); }
-    nav a { color: #d6afc4; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
-    nav a:hover { color: #fff1f7; }
-    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
-    h1 { font-size: 22px; margin-bottom: 16px; }
-    .card { background: #2a1522; border: 1px solid #4c2b3c; padding: 22px; border-radius: 14px; margin-bottom: 22px; overflow-x: auto; }
-    h2, h3 { margin-bottom: 14px; }
-    input { padding: 10px 12px; border-radius: 8px; border: 1px solid #613d52; background: #1a0d15; color: #fff1f7; margin-right: 8px; margin-bottom: 8px; }
-    button { background: #cf347b; color: #fff; border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 6px; }
-    button:hover { background: #b92768; }
-    button.red { background: #dc2626; }
-    button.red:hover { background: #b91c1c; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    td, th { padding: 10px; border-bottom: 1px solid #49283a; text-align: left; font-size: 14px; }
-    th { color: #d6afc4; font-weight: 600; }
-    .live { color: #22c55e; font-weight: 800; }
-    .coins { color: #f59e0b; font-weight: 700; }
-    a.watch { color: #f9a8d4; text-decoration: none; margin-right: 10px; font-weight: 600; }
-    .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; }
-    :focus-visible { outline: 2px solid #f472b6; outline-offset: 2px; }
-    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
-    .welcome-overlay.open { display: flex; }
-    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
-    .welcome-mark { margin-bottom: 10px; color: #f9a8d4; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
-    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
-    .welcome-card p { margin-bottom: 22px; color: #e6bfd3; letter-spacing: .08em; }
-    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HILLIX LIVE | Owner Dashboard</title>
 
-    @media (max-width: 700px) {
-      header { padding: 12px 14px; }
-      .brand-logo { height: 36px; }
-      nav a { margin-left: 10px; font-size: 13px; }
-      main { padding: 16px 12px; }
-      .card { padding: 16px; }
-      td, th { font-size: 12px; padding: 8px 6px; }
-      input { width: 100%; margin-right: 0; }
-      button { padding: 8px 12px; font-size: 13px; }
-    }
-  </style>
-  <link rel="stylesheet" href="/assets/app-theme.css">
+<style>
+:root{
+  --bg:#100b14;
+  --panel:#1c1221;
+  --pink:#ff2d8d;
+  --pink2:#ff69b4;
+  --text:#fff;
+  --muted:#bbaabd;
+  --border:#39243e;
+  --green:#31e89b;
+  --red:#ff4667;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#190e1d;
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.logo{
+  font-size:23px;
+  font-weight:bold;
+  color:var(--pink);
+}
+.logo span{color:white}
+main{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:18px;
+}
+h2,h3{margin-top:0}
+input,button{
+  padding:12px;
+  margin:5px 0;
+  border-radius:9px;
+  border:1px solid var(--border);
+  font-size:14px;
+}
+input{
+  width:100%;
+  background:#100b14;
+  color:white;
+}
+button{
+  background:var(--pink);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  border:none;
+}
+button.secondary{background:#38233f}
+button.danger{background:var(--red)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{color:var(--muted);font-size:14px}
+.status.error{color:var(--red)}
+.status.success{color:var(--green)}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.stat{
+  background:#100b14;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:15px;
+}
+.stat strong{
+  display:block;
+  font-size:25px;
+  color:var(--pink2);
+  margin-top:8px;
+}
+.table-wrap{overflow-x:auto}
+table{
+  border-collapse:collapse;
+  width:100%;
+  min-width:650px;
+}
+th,td{
+  text-align:left;
+  padding:12px 9px;
+  border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+th{color:var(--pink2)}
+td button{
+  padding:8px 10px;
+  margin:3px;
+}
+.actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.actions button{flex:1}
+.hidden{display:none!important}
+@media(max-width:600px){
+  main{padding:12px}
+  .stats{grid-template-columns:1fr}
+}
+</style>
 </head>
+
 <body>
-  <header>
-    <div class="brand" aria-label="HILLIX LIVE Owner"><img class="brand-logo" src="/assets/hillix-live-logo.svg" alt="HILLIX LIVE"></div>
-    <nav>
-      <a href="/">Watch</a>
-      <a href="/host.html">Go Live</a>
-      <a href="/admin.html">Owner</a>
-      <a href="#" onclick="logout()">Logout</a>
-    </nav>
-  </header>
 
-  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
-    <div class="welcome-card">
-      <div class="welcome-mark">HILLIX LIVE</div>
-      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
-      <p>THE ROOMS OF FANS</p>
-      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
-    </div>
-  </div>
+<header>
+  <div class="logo">HILLIX <span>LIVE OWNER</span></div>
+  <div id="adminEmail">Admin Dashboard</div>
+</header>
 
-  <main>
-    <h1>HILLIX LIVE — Owner Dashboard</h1>
+<main>
 
-    <div id="login" class="card">
-      <h3>Owner Login</h3>
-      <input id="e" placeholder="owner email">
-      <input id="p" type="password" placeholder="password">
-      <button onclick="login()">Login</button>
-      <div id="loginMsg" style="color:#f87171; margin-top:8px;"></div>
-    </div>
+<section class="panel" id="loginPanel">
+  <h2>Owner Login</h2>
+  <p class="status">Only the HILLIX LIVE owner account can access this dashboard.</p>
 
-    <div id="panel" style="display:none">
-      <div class="card">
-        <h2>👥 Users (Approve hosts before they can go live)</h2>
-        <table id="users"></table>
+  <input id="email" type="email" placeholder="Owner email">
+  <input id="password" type="password" placeholder="Owner password">
+
+  <button id="loginBtn">Login as Owner</button>
+  <p id="loginStatus" class="status"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+
+  <section class="panel">
+    <h2>Dashboard Overview</h2>
+
+    <div class="stats">
+      <div class="stat">
+        Users
+        <strong id="userCount">0</strong>
       </div>
-      <div class="card">
-        <h2>📡 All Streams</h2>
-        <table id="streams"></table>
+      <div class="stat">
+        Live Streams
+        <strong id="streamCount">0</strong>
       </div>
-      <div class="card">
-        <h2>🎁 Gift History</h2>
-        <table id="gifts"></table>
+      <div class="stat">
+        Hosts
+        <strong id="hostCount">0</strong>
       </div>
     </div>
-  </main>
 
-  <script>
-    let token = localStorage.getItem('hillix_token') || '';
+    <div class="actions" style="margin-top:15px">
+      <button id="refreshBtn">Refresh Dashboard</button>
+      <button id="logoutBtn" class="danger">Logout</button>
+    </div>
 
-    function dismissWelcome() {
-      const overlay = document.getElementById('welcomeOverlay');
-      overlay.classList.remove('open');
-      overlay.setAttribute('aria-hidden', 'true');
-      sessionStorage.setItem('hillix_welcome_seen', '1');
-    }
-    const welcomeOverlay = document.getElementById('welcomeOverlay');
-    if (!sessionStorage.getItem('hillix_welcome_seen')) {
-      welcomeOverlay.classList.add('open');
-      welcomeOverlay.setAttribute('aria-hidden', 'false');
-    }
-    welcomeOverlay.addEventListener('click', event => {
-      if (event.target === event.currentTarget) dismissWelcome();
+    <p id="dashboardStatus" class="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>User Management</h2>
+    <p class="status">Approve hosts, revoke host access, or remove user accounts.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Host Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="usersTable">
+          <tr><td colspan="5">Loading users...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Live Stream Management</h2>
+    <p class="status">Monitor live rooms and stop streams if necessary.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Stream Title</th>
+            <th>Host</th>
+            <th>Room</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="streamsTable">
+          <tr><td colspan="5">Loading streams...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</section>
+
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  let token = localStorage.getItem("hillix_token") || "";
+  let currentAdmin = null;
+  let refreshing = false;
+
+  function status(id,message,type=""){
+    const el = $(id);
+    el.textContent = message;
+    el.className = "status " + type;
+  }
+
+  async function api(path,options={}){
+    const headers = {
+      "Content-Type":"application/json",
+      ...(options.headers || {})
+    };
+
+    if(token) headers.Authorization = "Bearer " + token;
+
+    const response = await fetch(path,{
+      ...options,
+      headers
     });
 
-    if (token) checkToken();
+    let data={};
+    try{data=await response.json()}catch(_){}
 
-    function logout() {
-      localStorage.removeItem('hillix_token');
-      location.reload();
+    if(!response.ok){
+      throw new Error(data.message || data.error || "Request failed: "+response.status);
     }
 
-    async function checkToken() {
-      try {
-        const d = await api('/api/admin/users');
-        if (!Array.isArray(d)) throw new Error('bad token');
-        showPanel();
-      } catch {
-        localStorage.removeItem('hillix_token');
-        token = '';
+    return data;
+  }
+
+  function showLogin(){
+    $("loginPanel").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    $("adminEmail").textContent="Owner Login";
+  }
+
+  function showDashboard(){
+    $("loginPanel").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("adminEmail").textContent=currentAdmin?.email || "Owner Dashboard";
+  }
+
+  function normalizeArray(data,key){
+    if(Array.isArray(data)) return data;
+    if(data && Array.isArray(data[key])) return data[key];
+    return [];
+  }
+
+  function makeCell(value){
+    const td=document.createElement("td");
+    td.textContent=value==null ? "" : String(value);
+    return td;
+  }
+
+  function makeButton(label,className,handler){
+    const btn=document.createElement("button");
+    btn.textContent=label;
+    if(className) btn.className=className;
+    btn.addEventListener("click",handler);
+    return btn;
+  }
+
+  function userId(user){
+    return user.id ?? user.userId ?? user._id ?? "";
+  }
+
+  function userIsHost(user){
+    return user.isHost===true ||
+      user.host===true ||
+      user.role==="host" ||
+      user.role==="admin" ||
+      user.role==="owner";
+  }
+
+  function userApproved(user){
+    return user.hostApproved===true ||
+      user.approvedHost===true ||
+      user.isApprovedHost===true ||
+      user.approved===true;
+  }
+
+  function renderUsers(users){
+    const tbody=$("usersTable");
+    tbody.replaceChildren();
+
+    if(!users.length){
+      const tr=document.createElement("tr");
+      const td=makeCell("No users found.");
+      td.colSpan=5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    users.forEach(user=>{
+      const tr=document.createElement("tr");
+
+      tr.appendChild(makeCell(user.name || user.username || "User"));
+      tr.appendChild(makeCell(user.email || ""));
+      tr.appendChild(makeCell(user.role || (userIsHost(user)?"Host":"User")));
+
+      const approved=userApproved(user);
+      tr.appendChild(makeCell(approved ? "Approved" : (userIsHost(user)?"Pending":"Not a host")));
+
+      const actions=makeCell("");
+      const id=userId(user);
+
+      if(!id){
+        actions.textContent="Missing user ID";
+      }else{
+        if(!approved){
+          actions.appendChild(makeButton("Approve Host","",()=>userAction("approve",id)));
+        }
+
+        if(approved){
+          actions.appendChild(makeButton("Revoke Host","secondary",()=>userAction("revoke",id)));
+        }
+
+        actions.appendChild(makeButton("Delete User","danger",()=>userAction("delete",id)));
       }
+
+      tr.appendChild(actions);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderStreams(streams){
+    const tbody=$("streamsTable");
+    tbody.replaceChildren();
+
+    if(!streams.length){
+      const tr=document.createElement("tr");
+      const td=makeCell("No live streams.");
+      td.colSpan=5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
     }
 
-    async function login() {
-      const r = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email: document.getElementById('e').value, password: document.getElementById('p').value })
+    streams.forEach(stream=>{
+      const tr=document.createElement("tr");
+
+      tr.appendChild(makeCell(stream.title || "Live Stream"));
+      tr.appendChild(makeCell(stream.hostName || stream.username || stream.email || stream.hostId || "Host"));
+      tr.appendChild(makeCell(stream.room || stream.roomName || ""));
+      tr.appendChild(makeCell(stream.live===false || stream.status==="stopped" ? "Stopped":"Live"));
+
+      const actions=makeCell("");
+      const room=stream.room || stream.roomName || "";
+
+      if(room){
+        actions.appendChild(makeButton("Stop Stream","danger",()=>stopStream(room)));
+      }else{
+        actions.textContent="No room ID";
+      }
+
+      tr.appendChild(actions);
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function loadUsers(){
+    const data=await api("/api/admin/users");
+    const users=normalizeArray(data,"users");
+
+    $("userCount").textContent=users.length;
+    $("hostCount").textContent=users.filter(userIsHost).length;
+
+    renderUsers(users);
+  }
+
+  async function loadStreams(){
+    const data=await api("/api/admin/streams");
+    const streams=normalizeArray(data,"streams");
+
+    $("streamCount").textContent=streams.filter(s=>s.live!==false && s.status!=="stopped").length;
+
+    renderStreams(streams);
+  }
+
+  async function refreshDashboard(){
+    if(refreshing) return;
+
+    refreshing=true;
+    $("refreshBtn").disabled=true;
+    status("dashboardStatus","Refreshing dashboard...");
+
+    try{
+      await Promise.all([loadUsers(),loadStreams()]);
+      status("dashboardStatus","Dashboard updated.","success");
+    }catch(err){
+      status("dashboardStatus",err.message,"error");
+    }finally{
+      refreshing=false;
+      $("refreshBtn").disabled=false;
+    }
+  }
+
+  async function userAction(action,id){
+    const labels={
+      approve:"Approve host access for this user?",
+      revoke:"Revoke host access for this user?",
+      delete:"Permanently delete this user?"
+    };
+
+    if(!confirm(labels[action] || "Continue?")) return;
+
+    try{
+      await api("/api/admin/users/"+action,{
+        method:"POST",
+        body:JSON.stringify({userId:id,id})
       });
-      const d = await r.json();
-      if (d.role !== 'owner') {
-        document.getElementById('loginMsg').innerText = 'Not an owner account';
-        return;
-      }
-      token = d.token;
-      localStorage.setItem('hillix_token', token);
-      showPanel();
+
+      status("dashboardStatus","User action completed.","success");
+      await refreshDashboard();
+    }catch(err){
+      status("dashboardStatus",err.message,"error");
+    }
+  }
+
+  async function stopStream(room){
+    if(!confirm("Stop this live stream?")) return;
+
+    try{
+      await api("/api/admin/streams/stop",{
+        method:"POST",
+        body:JSON.stringify({room})
+      });
+
+      status("dashboardStatus","Stream stopped.","success");
+      await refreshDashboard();
+    }catch(err){
+      status("dashboardStatus",err.message,"error");
+    }
+  }
+
+  async function login(){
+    const email=$("email").value.trim();
+    const password=$("password").value;
+
+    if(!email || !password){
+      status("loginStatus","Enter owner email and password.","error");
+      return;
     }
 
-    function showPanel() {
-      document.getElementById('login').style.display = 'none';
-      document.getElementById('panel').style.display = 'block';
-      load();
+    status("loginStatus","Signing in...");
+
+    try{
+      const result=await api("/api/login",{
+        method:"POST",
+        body:JSON.stringify({email,password})
+      });
+
+      token=result.token;
+      localStorage.setItem("hillix_token",token);
+
+      const me=await api("/api/me");
+      currentAdmin=me.user || me;
+
+      // Confirm owner permissions using an admin-only endpoint.
+      await api("/api/admin/users");
+
+      showDashboard();
+      await refreshDashboard();
+    }catch(err){
+      token="";
+      localStorage.removeItem("hillix_token");
+      showLogin();
+      status("loginStatus","Owner login failed: "+err.message,"error");
+    }
+  }
+
+  async function checkExistingToken(){
+    if(!token){
+      showLogin();
+      return;
     }
 
-    async function api(url, opt = {}) {
-      opt.headers = { ...(opt.headers || {}), authorization: 'Bearer ' + token };
-      return (await fetch(url, opt)).json();
-    }
+    try{
+      const me=await api("/api/me");
+      currentAdmin=me.user || me;
 
-    async function load() {
-      const users = await api('/api/admin/users');
-      if (Array.isArray(users)) {
-        document.getElementById('users').innerHTML =
-          '<tr><th></th><th>Email</th><th>Role</th><th>Approved</th><th>Coins</th><th>Actions</th></tr>' +
-          users.map(u => `<tr>
-            <td>${u.avatar ? `<img class="avatar" src="${u.avatar}">` : '👤'}</td>
-            <td>${u.email}</td>
-            <td>${u.role}</td>
-            <td>${u.approved ? '✅ yes' : '⏳ no'}</td>
-            <td class="coins">🪙 ${u.coins || 0}</td>
-            <td>${u.role === 'owner' ? '—' : `
-              ${u.approved
-                ? `<button onclick="revoke(${u.id})">Revoke</button>`
-                : `<button onclick="approve(${u.id})">Approve</button>`}
-              <button class="red" onclick="deleteUser(${u.id})">Delete</button>
-            `}</td>
-          </tr>`).join('');
-      }
+      // This endpoint should reject non-owner accounts.
+      await api("/api/admin/users");
 
-      const streams = await api('/api/admin/streams');
-      if (Array.isArray(streams)) {
-        document.getElementById('streams').innerHTML =
-          '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Viewers</th><th>Actions</th></tr>' +
-          streams.map(s => `<tr>
-            <td>${s.email}</td>
-            <td>${s.title}</td>
-            <td>${s.room}</td>
-            <td class="${s.is_live ? 'live' : ''}">${s.is_live ? '🔴 LIVE' : 'off'}</td>
-            <td>${s.is_live ? `<span class="viewer-pill">👁️ ${s.viewers} watching</span>` : '—'}</td>
-            <td>${s.is_live
-              ? `<a class="watch" href="/?room=${s.room}">watch</a>
-                 <button class="red" onclick="forceStop('${s.room}')">Stop</button>`
-              : ''}</td>
-          </tr>`).join('');
-      }
+      showDashboard();
+      await refreshDashboard();
+    }catch(_){
+      token="";
+      localStorage.removeItem("hillix_token");
+      showLogin();
+    }
+  }
 
-      const gifts = await api('/api/admin/gifts');
-      if (Array.isArray(gifts)) {
-        const sorted = [...gifts].sort((a, b) => (b.time || 0) - (a.time || 0));
-        document.getElementById('gifts').innerHTML =
-          '<tr><th>Time</th><th>From</th><th>To</th><th>Gift</th><th>Coins</th></tr>' +
-          (sorted.length ? sorted.map(g => `<tr>
-            <td>${new Date(g.time).toLocaleString()}</td>
-            <td>${g.fromEmail}</td>
-            <td>${g.toEmail}</td>
-            <td>${g.icon} ${g.name}</td>
-            <td class="coins">🪙 ${g.price}</td>
-          </tr>`).join('') : '<tr><td colspan="5" style="color:#a87892">No gifts yet.</td></tr>');
-      }
-    }
+  function logout(){
+    token="";
+    currentAdmin=null;
+    localStorage.removeItem("hillix_token");
+    showLogin();
+    status("loginStatus","Logged out.");
+  }
 
-    async function approve(id) { await api('/api/admin/approve/' + id, { method: 'POST' }); load(); }
-    async function revoke(id) { await api('/api/admin/revoke/' + id, { method: 'POST' }); load(); }
-    async function deleteUser(id) {
-      if (!confirm('Delete this user permanently?')) return;
-      await api('/api/admin/user/' + id, { method: 'DELETE' });
-      load();
-    }
-    async function forceStop(room) {
-      await api('/api/admin/force-stop/' + encodeURIComponent(room), { method: 'POST' });
-      load();
-    }
-  </script>
+  $("loginBtn").addEventListener("click",login);
+  $("refreshBtn").addEventListener("click",refreshDashboard);
+  $("logoutBtn").addEventListener("click",logout);
+
+  $("password").addEventListener("keydown",e=>{
+    if(e.key==="Enter") login();
+  });
+
+  checkExistingToken();
+})();
+</script>
+
 </body>
 </html>
