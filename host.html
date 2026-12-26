@@ -147,6 +147,7 @@
         <button onclick="goLive()">Go Live</button>
         <button class="gray" onclick="stopLive()">Stop</button>
       </div>
+      <div id="hostViewerCount" class="viewer-count" role="status" aria-live="polite" style="display:none">👁️ 0 watching</div>
       <div id="hostMsg" class="msg"></div>
       <div class="host-layout">
         <div class="host-left">
@@ -178,6 +179,7 @@
     let currentRoomId = null;
     let chatTimer = null;
     let cohostTimer = null;
+    let viewerTimer = null;
     const remoteTiles = new Map();
     let lastGiftCount = null;
     const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
@@ -305,6 +307,11 @@
 
         currentRoomId = d.room;
         localStorage.setItem('hillix_room', d.room);
+        const viewerCount = document.getElementById('hostViewerCount');
+        viewerCount.style.display = 'inline-flex';
+        loadViewerCount();
+        if (viewerTimer) clearInterval(viewerTimer);
+        viewerTimer = setInterval(loadViewerCount, 5000);
         document.getElementById('preStreamWelcome').style.display = 'none';
         document.getElementById('cohostPanel').style.display = 'block';
         document.getElementById('chatBox').style.display = 'flex';
@@ -319,6 +326,14 @@
       } catch (e) {
         hostMsg.innerText = 'Error: ' + e.message;
       }
+    }
+
+    async function loadViewerCount() {
+      if (!currentRoomId) return;
+      const response = await fetch('/api/viewers/' + encodeURIComponent(currentRoomId));
+      if (!response.ok) return;
+      const { count } = await response.json();
+      document.getElementById('hostViewerCount').innerText = '👁️ ' + count + ' watching';
     }
 
     async function loadChat() {
@@ -439,6 +454,9 @@
       currentRoomId = null;
       if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
       if (cohostTimer) { clearInterval(cohostTimer); cohostTimer = null; }
+      if (viewerTimer) { clearInterval(viewerTimer); viewerTimer = null; }
+      document.getElementById('hostViewerCount').style.display = 'none';
+      document.getElementById('hostViewerCount').innerText = '👁️ 0 watching';
       document.getElementById('chatBox').style.display = 'none';
       document.getElementById('cohostPanel').style.display = 'none';
       document.getElementById('preStreamWelcome').style.display = 'block';

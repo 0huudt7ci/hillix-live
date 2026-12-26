@@ -187,12 +187,13 @@
       const streams = await api('/api/admin/streams');
       if (Array.isArray(streams)) {
         document.getElementById('streams').innerHTML =
-          '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Actions</th></tr>' +
+          '<tr><th>Host</th><th>Title</th><th>Room</th><th>Status</th><th>Viewers</th><th>Actions</th></tr>' +
           streams.map(s => `<tr>
             <td>${s.email}</td>
             <td>${s.title}</td>
             <td>${s.room}</td>
             <td class="${s.is_live ? 'live' : ''}">${s.is_live ? '🔴 LIVE' : 'off'}</td>
+            <td>${s.is_live ? `<span class="viewer-pill">👁️ ${s.viewers} watching</span>` : '—'}</td>
             <td>${s.is_live
               ? `<a class="watch" href="/?room=${s.room}">watch</a>
                  <button class="red" onclick="forceStop('${s.room}')">Stop</button>`

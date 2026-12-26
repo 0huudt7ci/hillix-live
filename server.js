@@ -89,7 +89,7 @@ app.delete('/api/admin/user/:id', auth, ownerOnly, (req, res) => {
 app.get('/api/admin/streams', auth, ownerOnly, (req, res) => {
   const streams = db.getAllStreams().map(s => {
     const host = db.findUserById(s.user_id);
-    return { ...s, email: host ? host.email : 'unknown' };
+    return { ...s, email: host ? host.email : 'unknown', viewers: s.is_live ? getViewerCount(s.room) : 0 };
   });
   res.json(streams);
 });
@@ -121,7 +121,14 @@ app.post('/api/stream/stop', auth, (req, res) => {
 app.get('/api/streams/live', (req, res) => {
   const live = db.getLiveStreams().map(s => {
     const host = db.findUserById(s.user_id);
-    return { id: s.id, title: s.title, room: s.room, host: host ? host.email : 'unknown', avatar: host ? (host.avatar || '') : '' };
+    return {
+      id: s.id,
+      title: s.title,
+      room: s.room,
+      host: host ? host.email : 'unknown',
+      avatar: host ? (host.avatar || '') : '',
+      viewers: getViewerCount(s.room)
+    };
   });
   res.json(live);
 });
@@ -295,19 +302,33 @@ app.get('/api/admin/gifts', auth, ownerOnly, (req, res) => {
 });
 
 const viewers = {};
+const VIEWER_HEARTBEAT_TTL_MS = 15000;
+
+function getViewerCount(room) {
+  const list = viewers[room];
+  if (!list) return 0;
+  const now = Date.now();
+  for (const [userId, lastSeen] of Object.entries(list)) {
+    if (now - lastSeen >= VIEWER_HEARTBEAT_TTL_MS) delete list[userId];
+  }
+  const count = Object.keys(list).length;
+  if (count === 0) delete viewers[room];
+  return count;
+}
+
 app.post('/api/viewer/heartbeat', auth, (req, res) => {
   const room = req.body.room;
-  if (!room) return res.json({ ok: false });
+  if (typeof room !== 'string' || !db.findLiveByRoom(room)) {
+    return res.status(404).json({ error: 'stream not live' });
+  }
   if (!viewers[room]) viewers[room] = {};
   viewers[room][req.user.id] = Date.now();
   res.json({ ok: true });
 });
 app.get('/api/viewers/:room', (req, res) => {
   const room = req.params.room;
-  const list = viewers[room] || {};
-  const now = Date.now();
-  const active = Object.values(list).filter(t => now - t < 15000).length;
-  res.json({ count: active });
+  if (!db.findLiveByRoom(room)) return res.status(404).json({ error: 'stream not live' });
+  res.json({ count: getViewerCount(room) });
 });
 
 app.listen(process.env.PORT || 3000, () => console.log('HILLIX LIVE running on http://localhost:3000'));

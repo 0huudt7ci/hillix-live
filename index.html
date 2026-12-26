@@ -122,7 +122,7 @@
         <div class="watch-layout">
           <div class="watch-left">
             <button class="gray" onclick="leaveRoom()">Stop Watching</button>
-            <div id="viewerCount" class="viewer-count">👀 Viewers: ...</div>
+            <div id="viewerCount" class="viewer-count" role="status" aria-live="polite">👀 Viewers: ...</div>
             <video id="remoteVideo" autoplay playsinline></video>
           </div>
           <div class="chat-box" id="chatBox" style="display:none">
@@ -271,6 +271,7 @@
            <span>
              ${s.avatar ? `<img class="avatar" src="${s.avatar}">` : ''}
              <span class="badge">LIVE</span><b>${s.title}</b> — ${s.host}
+             <span class="viewer-pill" role="status" aria-live="polite" aria-label="${s.viewers} ${s.viewers === 1 ? 'person' : 'people'} watching">👁️ ${s.viewers} watching</span>
            </span>
            <button onclick="watch('${s.room}')">Watch</button>
          </div>`).join('');
@@ -323,14 +324,16 @@
 
     async function sendHeartbeat() {
       if (!currentRoomId || !token) return;
-      await fetch('/api/viewer/heartbeat', {
+      const heartbeat = await fetch('/api/viewer/heartbeat', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
         body: JSON.stringify({ room: currentRoomId })
       });
+      if (!heartbeat.ok) return;
       const r = await fetch('/api/viewers/' + encodeURIComponent(currentRoomId));
+      if (!r.ok) return;
       const d = await r.json();
-      document.getElementById('viewerCount').innerText = '👀 Viewers: ' + d.count;
+      document.getElementById('viewerCount').innerText = '👁️ ' + d.count + ' watching';
     }
 
     async function loadChat() {
