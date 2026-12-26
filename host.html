@@ -1,502 +1,745 @@
-<!doctype html>
-<html>
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b3e8f">
-  <link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
-  <link rel="apple-touch-icon" href="/assets/hillix-live-icon.svg">
-  <title>HILLIX LIVE — Go Live</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #070a10; color: #e7ecf3; min-height: 100vh; }
-    header { background: #0d1320; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-logo { display: block; height: 42px; width: auto; filter: drop-shadow(0 4px 12px rgb(199 43 212 / 18%)); }
-    .brand .dot { display: none; }
-    nav a { color: #94a3b8; text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 14px; }
-    nav a:hover { color: #fff; }
-    main { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
-    .card { background: #0f172a; border: 1px solid #1e293b; padding: 22px; border-radius: 14px; margin-bottom: 22px; }
-    h2, h3 { margin-bottom: 14px; }
-    input { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: #fff; margin-right: 8px; margin-bottom: 8px; }
-    button { background: #dc2626; color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 8px; }
-    button:hover { background: #b91c1c; }
-    button.gray { background: #334155; }
-    button.gray:hover { background: #475569; }
-    video { width: 100%; max-width: 680px; background: #000; border-radius: 12px; margin-top: 12px; }
-    .msg { color: #f87171; margin-top: 8px; min-height: 20px; font-size: 14px; }
-    .host-layout { display: flex; gap: 16px; flex-wrap: wrap; }
-    .host-left { flex: 1; min-width: 300px; }
-    .chat-box { width: 280px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
-    .chat-messages { flex: 1; max-height: 380px; overflow-y: auto; margin-bottom: 8px; font-size: 14px; }
-    .chat-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 6px; }
-    .chat-msg b { color: #60a5fa; }
-    .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
-    .avatar-lg { width: 44px; height: 44px; }
-    .profile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-    .profile-bar span { color: #94a3b8; font-size: 14px; }
-    .profile-bar .coins { color: #f59e0b; font-weight: 700; }
-    .emoji-panel { display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 8px; margin-bottom: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; }
-    .emoji-panel.open { display: grid; }
-    .emoji-btn { background: transparent; padding: 5px; margin: 0; font-size: 20px; }
-    .emoji-btn:hover { background: #1e293b; }
-    .chat-actions { display: flex; gap: 6px; }
-    .chat-actions button { margin: 0; }
-    .gift-msg { padding: 6px 0; border-bottom: 1px solid #1e293b; color: #f59e0b; font-weight: 600; }
-    .welcome-overlay { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 72%); }
-    .welcome-overlay.open { display: flex; }
-    .welcome-card { width: min(460px, 100%); padding: 34px 28px; border: 1px solid #71465f; border-radius: 20px; background: linear-gradient(145deg, #3a1c30, #1d1019); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; }
-    .welcome-mark { margin-bottom: 10px; color: #f9a8d4; font-size: 13px; font-weight: 800; letter-spacing: .18em; }
-    .welcome-card h1 { margin-bottom: 8px; font-size: clamp(24px, 6vw, 34px); }
-    .welcome-card p { margin-bottom: 22px; color: #e6bfd3; letter-spacing: .08em; }
-    .welcome-card button { margin: 0; padding: 12px 24px; border-radius: 10px; }
-    .host-welcome { padding: 14px 16px; margin-bottom: 18px; border: 1px solid #71465f; border-radius: 12px; background: #351a2b; color: #f9a8d4; }
-    .host-welcome strong { display: block; margin-bottom: 4px; color: #fff1f7; }
-    .cohost-panel { padding: 14px; margin-top: 16px; background: #1b1018; border: 1px solid #49283a; border-radius: 12px; }
-    .cohost-panel h3 { margin-bottom: 8px; }
-    .cohost-requests { display: grid; gap: 8px; }
-    .cohost-request { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; background: #281522; border-radius: 8px; }
-    .cohost-request-actions { display: flex; gap: 6px; }
-    .cohost-request-actions button { margin: 0; padding: 7px 10px; }
-    .cohost-request-actions .approve { background: #cf347b; }
-    .cohost-request-actions .decline { background: #503145; }
-    .remote-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
-    .remote-tile { position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid #613d52; border-radius: 10px; background: #120a10; }
-    .remote-tile video { display: block; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
-    .remote-tile audio { display: none; }
-    .remote-name { position: absolute; right: 8px; bottom: 8px; left: 8px; padding: 4px 7px; overflow: hidden; border-radius: 6px; background: rgb(0 0 0 / 60%); color: #fff; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HILLIX LIVE | Go Live</title>
 
-    body { background: #180b13; color: #f8eaf1; }
-    header { background: #24101b; border-color: #4a2638; }
-    .brand .dot { background: #f472b6; box-shadow: 0 0 12px #f472b6; }
-    nav a { color: #d6afc4; }
-    nav a:hover { color: #fff1f7; }
-    .card { background: #2a1522; border-color: #4c2b3c; }
-    input { background: #1a0d15; border-color: #613d52; color: #fff1f7; }
-    button { background: #cf347b; }
-    button:hover { background: #b92768; }
-    button.gray { background: #503145; }
-    button.gray:hover { background: #68405a; }
-    .chat-box, .emoji-panel { background: #1b1018; border-color: #49283a; }
-    .chat-msg { border-color: #49283a; }
-    .chat-msg b { color: #f9a8d4; }
-    .emoji-btn:hover { background: #382032; }
-    :focus-visible { outline: 2px solid #f472b6; outline-offset: 2px; }
+<script src="https://unpkg.com/livekit-client/dist/livekit-client.umd.min.js"></script>
 
-    @media (max-width: 700px) {
-      header { padding: 12px 14px; }
-      .brand-logo { height: 36px; }
-      nav a { margin-left: 10px; font-size: 13px; }
-      main { padding: 16px 12px; }
-      .card { padding: 16px; }
-      .host-layout { flex-direction: column; }
-      .chat-box { width: 100%; max-height: 300px; }
-      video { max-width: 100%; }
-    }
-  </style>
-  <link rel="stylesheet" href="/assets/app-theme.css">
+<style>
+:root {
+  --bg:#100b14;
+  --panel:#1c1221;
+  --pink:#ff2d8d;
+  --pink2:#ff69b4;
+  --text:#fff;
+  --muted:#bbaabd;
+  --border:#39243e;
+  --green:#31e89b;
+  --red:#ff4667;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#190e1d;
+  padding:15px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.logo{
+  font-size:23px;
+  font-weight:bold;
+  color:var(--pink);
+}
+.logo span{color:white}
+main{
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:18px;
+  margin-bottom:18px;
+}
+h2,h3{margin-top:0}
+input,button{
+  width:100%;
+  padding:12px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  margin:6px 0;
+  font-size:15px;
+}
+input{
+  background:#100b14;
+  color:white;
+}
+button{
+  background:var(--pink);
+  color:white;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
+button.secondary{background:#38233f}
+button.danger{background:var(--red)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.video-wrap{
+  background:#000;
+  border-radius:12px;
+  overflow:hidden;
+  position:relative;
+  aspect-ratio:16/9;
+}
+video{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#000;
+}
+.status{
+  color:var(--muted);
+  font-size:14px;
+  margin:8px 0;
+}
+.status.live{color:var(--green)}
+.status.error{color:var(--red)}
+.grid{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:18px;
+}
+.chatbox{
+  height:260px;
+  overflow-y:auto;
+  background:#100b14;
+  padding:10px;
+  border-radius:9px;
+  margin-bottom:8px;
+}
+.chatline{
+  margin-bottom:9px;
+  overflow-wrap:anywhere;
+}
+.chatline strong{color:var(--pink2)}
+.small{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+.request{
+  background:#100b14;
+  padding:10px;
+  border-radius:9px;
+  margin-bottom:8px;
+}
+@media(max-width:750px){
+  .grid{grid-template-columns:1fr}
+  main{padding:12px}
+  .actions{grid-template-columns:1fr}
+}
+</style>
 </head>
-<body>
-  <header>
-    <div class="brand" aria-label="HILLIX LIVE"><img class="brand-logo" src="/assets/hillix-live-logo.svg" alt="HILLIX LIVE"></div>
-    <nav>
-      <a href="/">Watch</a>
-      <a href="/host.html">Go Live</a>
-      <a href="/admin.html">Owner</a>
-    </nav>
-  </header>
 
-  <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-hidden="true">
-    <div class="welcome-card">
-      <div class="welcome-mark">HILLIX LIVE</div>
-      <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
-      <p>THE ROOMS OF FANS</p>
-      <button type="button" onclick="dismissWelcome()">Enter HILLIX LIVE</button>
+<body>
+
+<header>
+  <div class="logo">HILLIX <span>LIVE</span></div>
+  <div id="headerUser">Creator Studio</div>
+</header>
+
+<main>
+
+<section class="panel" id="authPanel">
+  <h2>Creator Login</h2>
+  <p class="status">Sign in or create your HILLIX LIVE host account.</p>
+
+  <input id="email" type="email" placeholder="Email address" autocomplete="email">
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+
+  <div class="actions">
+    <button id="loginBtn">Login</button>
+    <button id="registerBtn" class="secondary">Register as Host</button>
+  </div>
+  <div id="authStatus" class="status"></div>
+</section>
+
+<section id="studio" class="hidden">
+
+  <div class="panel">
+    <h2>Go Live Studio</h2>
+    <p id="userInfo" class="status"></p>
+
+    <input id="streamTitle" maxlength="100" placeholder="Enter your live stream title">
+
+    <div class="video-wrap">
+      <video id="preview" autoplay muted playsinline></video>
     </div>
+
+    <div id="streamStatus" class="status">Camera is not started.</div>
+
+    <div class="actions">
+      <button id="cameraBtn">Start Camera</button>
+      <button id="micBtn" class="secondary">Toggle Microphone</button>
+      <button id="goLiveBtn">GO LIVE</button>
+      <button id="stopBtn" class="danger" disabled>STOP LIVE</button>
+    </div>
+
+    <p class="small">
+      Your live stream is public. Allow camera and microphone access when prompted.
+    </p>
   </div>
 
-  <main>
-    <div id="loginBox" class="card">
-      <h3>Login as Host</h3>
-      <input id="email" placeholder="email">
-      <input id="password" type="password" placeholder="password">
-      <div>
-        <button onclick="login()">Login</button>
-        <button class="gray" onclick="registerHost()">Register as Host</button>
-      </div>
-      <div id="loginMsg" class="msg"></div>
-    </div>
+  <div class="grid">
 
-    <div id="hostBox" class="card" style="display:none">
-      <div class="profile-bar">
-        <img id="myAvatar" class="avatar avatar-lg" src="" style="display:none">
-        <span id="myEmail"></span>
-        <span class="coins" id="myCoins">🪙 0</span>
-        <button class="gray" onclick="document.getElementById('avatarFile').click()">Change Avatar</button>
-        <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+    <section class="panel">
+      <h3>Live Chat</h3>
+      <div id="chatBox" class="chatbox"></div>
+      <input id="chatInput" maxlength="500" placeholder="Write a message...">
+      <button id="sendChatBtn">Send Message</button>
+      <p id="chatStatus" class="status"></p>
+    </section>
+
+    <section class="panel">
+      <h3>Stream Info</h3>
+      <p>Viewers: <strong id="viewerCount">0</strong></p>
+      <p>Stream room: <strong id="roomLabel">Not live</strong></p>
+
+      <hr style="border-color:var(--border)">
+
+      <h3>Co-host Requests</h3>
+      <div id="cohostRequests">
+        <p class="status">No requests yet.</p>
       </div>
 
-      <div class="host-welcome" id="preStreamWelcome">
-        <strong>WELCOME TO HILLIX LIVE</strong>
-        THE ROOMS OF FANS
-      </div>
-      <h3>Start Your Stream</h3>
-      <input id="title" placeholder="Stream title">
-      <div>
-        <button onclick="goLive()">Go Live</button>
-        <button class="gray" onclick="stopLive()">Stop</button>
-      </div>
-      <div id="hostViewerCount" class="viewer-count" role="status" aria-live="polite" style="display:none">👁️ 0 watching</div>
-      <div id="hostMsg" class="msg"></div>
-      <div class="host-layout">
-        <div class="host-left">
-          <video id="localVideo" autoplay muted playsinline></video>
-          <div class="cohost-panel" id="cohostPanel" style="display:none">
-            <h3>Co-host requests</h3>
-            <div class="cohost-requests" id="cohostRequests">Waiting for requests...</div>
-            <div class="remote-stage" id="remoteStage"></div>
-          </div>
-        </div>
-        <div class="chat-box" id="chatBox" style="display:none">
-          <h3 style="margin-bottom:8px;">💬 Chat</h3>
-          <div class="chat-messages" id="chatMessages"></div>
-          <div class="emoji-panel" id="emojiPanel" aria-label="Choose an emoji"></div>
-          <input id="chatInput" maxlength="500" placeholder="Type message..." style="margin:0 0 6px 0;">
-          <div class="chat-actions">
-            <button class="gray" onclick="toggleEmojiPicker()" aria-expanded="false" id="emojiToggle">😊</button>
-            <button onclick="sendChat()">Send</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
+      <button id="refreshRequestsBtn" class="secondary">Refresh Requests</button>
+      <button id="logoutBtn" class="danger">Logout</button>
+    </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-  <script>
-    let token = localStorage.getItem('hillix_token') || '';
-    let room = null;
-    let currentRoomId = null;
-    let chatTimer = null;
-    let cohostTimer = null;
-    let viewerTimer = null;
-    const remoteTiles = new Map();
-    let lastGiftCount = null;
-    const EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🙂','😉','😊','😍','🥰','😘','😎','🤔','😭','😡','🥳','👏','🙌','👍','❤️','🔥','✨','🎉','💯','🙏','👀','💖','🤣','🤩','😮'];
-    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
+  </div>
+</section>
 
-    async function registerHost() {
-      const r = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email: email.value, password: password.value, wantHost: true })
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  let token = localStorage.getItem("hillix_token") || "";
+  let room = null;
+  let roomName = "";
+  let live = false;
+  let cameraStream = null;
+  let micEnabled = true;
+  let cameraEnabled = true;
+  let chatTimer = null;
+  let viewerTimer = null;
+  let requestTimer = null;
+  let busy = false;
+
+  const API = "";
+
+  function setStatus(id, message, type="") {
+    const el = $(id);
+    el.textContent = message;
+    el.className = "status " + type;
+  }
+
+  async function api(path, options={}) {
+    const headers = {
+      "Content-Type":"application/json",
+      ...(options.headers || {})
+    };
+
+    if (token) headers.Authorization = "Bearer " + token;
+
+    const response = await fetch(API + path, {
+      ...options,
+      headers
+    });
+
+    let data = {};
+    try {
+      data = await response.json();
+    } catch (_) {}
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || "Request failed (" + response.status + ")");
+    }
+
+    return data;
+  }
+
+  function showStudio(user) {
+    $("authPanel").classList.add("hidden");
+    $("studio").classList.remove("hidden");
+
+    $("headerUser").textContent = user?.name || user?.email || "Creator Studio";
+    $("userInfo").textContent = user?.email || "Host account";
+  }
+
+  function showLogin() {
+    $("authPanel").classList.remove("hidden");
+    $("studio").classList.add("hidden");
+  }
+
+  async function login() {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    if (!email || !password) {
+      setStatus("authStatus","Enter your email and password.","error");
+      return;
+    }
+
+    setStatus("authStatus","Signing in...");
+
+    try {
+      const result = await api("/api/login", {
+        method:"POST",
+        body:JSON.stringify({email,password})
       });
-      const d = await r.json();
-      if (d.error) { loginMsg.innerText = d.error; return; }
-      loginMsg.innerText = 'Registered! Waiting for owner approval. Then click Login.';
+
+      token = result.token;
+      localStorage.setItem("hillix_token",token);
+
+      const me = await api("/api/me");
+      showStudio(me.user || me);
+      setStatus("authStatus","Login successful.","live");
+    } catch (err) {
+      setStatus("authStatus",err.message,"error");
+    }
+  }
+
+  async function register() {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    if (!email || !password) {
+      setStatus("authStatus","Enter your email and password.","error");
+      return;
     }
 
-    async function login() {
-      loginMsg.innerText = 'Logging in...';
-      const r = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email: email.value, password: password.value })
+    if (password.length < 6) {
+      setStatus("authStatus","Password must be at least 6 characters.","error");
+      return;
+    }
+
+    setStatus("authStatus","Creating host account...");
+
+    try {
+      const result = await api("/api/register", {
+        method:"POST",
+        body:JSON.stringify({
+          email,
+          password,
+          wantHost:true
+        })
       });
-      const d = await r.json();
-      if (!d.token) { loginMsg.innerText = 'Login failed: ' + (d.error || 'unknown'); return; }
-      token = d.token;
-      localStorage.setItem('hillix_token', token);
-      loginBox.style.display = 'none';
-      hostBox.style.display = 'block';
-      await loadMe();
-      if (d.role !== 'host' && d.role !== 'owner') hostMsg.innerText = 'You are not a host.';
-      if (!d.approved) hostMsg.innerText = 'Waiting for owner approval.';
-    }
 
-    async function loadMe() {
-      const r = await fetch('/api/me', { headers: { authorization: 'Bearer ' + token } });
-      if (!r.ok) return;
-      const u = await r.json();
-      document.getElementById('myEmail').innerText = u.email;
-      document.getElementById('myCoins').innerText = '🪙 ' + (u.coins || 0);
-      if (u.avatar) {
-        document.getElementById('myAvatar').src = u.avatar;
-        document.getElementById('myAvatar').style.display = 'block';
+      if (result.token) {
+        token = result.token;
+        localStorage.setItem("hillix_token",token);
+
+        const me = await api("/api/me");
+        showStudio(me.user || me);
       }
+
+      setStatus(
+        "authStatus",
+        result.message || "Account created. If host approval is required, wait for the owner.",
+        "live"
+      );
+    } catch (err) {
+      setStatus("authStatus",err.message,"error");
+    }
+  }
+
+  async function loadUser() {
+    if (!token) return;
+
+    try {
+      const me = await api("/api/me");
+      showStudio(me.user || me);
+    } catch (_) {
+      token = "";
+      localStorage.removeItem("hillix_token");
+      showLogin();
+    }
+  }
+
+  async function startCamera() {
+    if (cameraStream) return;
+
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video:true,
+        audio:true
+      });
+
+      $("preview").srcObject = cameraStream;
+      cameraEnabled = true;
+      micEnabled = true;
+      setStatus("streamStatus","Camera and microphone are ready.","live");
+    } catch (err) {
+      cameraStream = null;
+      setStatus(
+        "streamStatus",
+        "Camera/microphone permission failed: " + err.message,
+        "error"
+      );
+    }
+  }
+
+  function toggleCamera() {
+    if (!cameraStream) {
+      startCamera();
+      return;
     }
 
-    function attachRemoteTrack(track, publication, participant) {
-      const stage = document.getElementById('remoteStage');
-      let tile = remoteTiles.get(participant.identity);
-      if (!tile) {
-        tile = document.createElement('div');
-        tile.className = 'remote-tile';
-        const label = document.createElement('span');
-        label.className = 'remote-name';
-        label.textContent = participant.name || participant.identity;
-        tile.append(label);
-        stage.append(tile);
-        remoteTiles.set(participant.identity, tile);
+    cameraEnabled = !cameraEnabled;
+    cameraStream.getVideoTracks().forEach(track => {
+      track.enabled = cameraEnabled;
+    });
+
+    $("cameraBtn").textContent = cameraEnabled ? "Turn Camera Off" : "Turn Camera On";
+    setStatus("streamStatus",cameraEnabled ? "Camera is on." : "Camera is off.");
+  }
+
+  function toggleMic() {
+    if (!cameraStream) {
+      setStatus("streamStatus","Start the camera first.","error");
+      return;
+    }
+
+    micEnabled = !micEnabled;
+    cameraStream.getAudioTracks().forEach(track => {
+      track.enabled = micEnabled;
+    });
+
+    $("micBtn").textContent = micEnabled ? "Mute Microphone" : "Unmute Microphone";
+    setStatus("streamStatus",micEnabled ? "Microphone is on." : "Microphone is muted.");
+  }
+
+  async function goLive() {
+    if (busy || live) return;
+    busy = true;
+    $("goLiveBtn").disabled = true;
+
+    try {
+      if (!window.LivekitClient && !window.LiveKitClient) {
+        throw new Error("LiveKit library failed to load. Refresh the page and try again.");
       }
-      const element = track.attach();
-      element.classList.add(track.kind === 'audio' ? 'remote-audio' : 'remote-video');
-      tile.insertBefore(element, tile.firstChild);
-    }
 
-    function detachRemoteTrack(track, publication, participant) {
-      track.detach().forEach(element => element.remove());
-      const tile = remoteTiles.get(participant.identity);
-      if (tile && !tile.querySelector('video, audio')) {
-        tile.remove();
-        remoteTiles.delete(participant.identity);
+      if (!cameraStream) await startCamera();
+
+      if (!cameraStream) {
+        throw new Error("Camera is not available. Allow camera and microphone access.");
       }
-    }
 
-    async function uploadAvatar(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 500000) { alert('Image too big — max 500 KB'); return; }
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const dataUrl = reader.result;
-        await fetch('/api/avatar', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ avatar: dataUrl })
-        });
-        document.getElementById('myAvatar').src = dataUrl;
-        document.getElementById('myAvatar').style.display = 'block';
-        loadChat();
-      };
-      reader.readAsDataURL(file);
-    }
+      const title = $("streamTitle").value.trim() || "HILLIX LIVE Stream";
 
-    function attachLocalVideo(pub) {
-      if (pub.track?.mediaStreamTrack) {
-        document.getElementById('localVideo').srcObject = new MediaStream([pub.track.mediaStreamTrack]);
+      setStatus("streamStatus","Creating your live room...");
+
+      const result = await api("/api/stream/start", {
+        method:"POST",
+        body:JSON.stringify({title})
+      });
+
+      roomName = result.room;
+      $("roomLabel").textContent = roomName;
+
+      const LK = window.LivekitClient || window.LiveKitClient;
+
+      room = new LK.Room({
+        adaptiveStream:true,
+        dynacast:true
+      });
+
+      room.on(LK.RoomEvent.Disconnected, () => {
+        if (live) {
+          setStatus("streamStatus","Connection to LiveKit was lost.","error");
+        }
+      });
+
+      await room.connect(result.url,result.token);
+
+      const tracks = await LK.createLocalTracks({
+        audio:true,
+        video:true
+      });
+
+      for (const track of tracks) {
+        await room.localParticipant.publishTrack(track);
       }
-    }
 
-    async function goLive() {
-      hostMsg.innerText = 'Starting...';
-      try {
-        const r = await fetch('/api/stream/start', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ title: document.getElementById('title').value || 'Untitled' })
-        });
-        const d = await r.json();
-        if (d.error) { hostMsg.innerText = d.error; return; }
+      const localVideo = tracks.find(t => t.kind === "video");
+      if (localVideo) {
+        localVideo.attach($("preview"));
+        $("preview").muted = true;
+      }
 
-        room = new LivekitClient.Room();
-        room.on('localTrackPublished', attachLocalVideo);
-        room.on('trackSubscribed', attachRemoteTrack);
-        room.on('trackUnsubscribed', detachRemoteTrack);
-        await room.connect(d.url, d.token);
-        await room.localParticipant.setCameraEnabled(true);
-        await room.localParticipant.setMicrophoneEnabled(true);
-        room.localParticipant.videoTrackPublications.forEach(attachLocalVideo);
-        room.remoteParticipants.forEach(participant => {
-          participant.trackPublications.forEach(publication => {
-            if (publication.track) attachRemoteTrack(publication.track, publication, participant);
+      live = true;
+      $("goLiveBtn").disabled = true;
+      $("stopBtn").disabled = false;
+
+      setStatus("streamStatus","YOU ARE LIVE!","live");
+
+      startPolling();
+
+    } catch (err) {
+      setStatus("streamStatus",err.message,"error");
+
+      if (room) {
+        try { await room.disconnect(); } catch (_) {}
+        room = null;
+      }
+
+      // Roll back the backend live record if a room was created but streaming failed.
+      if (roomName) {
+        try {
+          await api("/api/stream/stop", {
+            method:"POST",
+            body:JSON.stringify({room:roomName})
           });
-        });
-
-        currentRoomId = d.room;
-        localStorage.setItem('hillix_room', d.room);
-        const viewerCount = document.getElementById('hostViewerCount');
-        viewerCount.style.display = 'inline-flex';
-        loadViewerCount();
-        if (viewerTimer) clearInterval(viewerTimer);
-        viewerTimer = setInterval(loadViewerCount, 5000);
-        document.getElementById('preStreamWelcome').style.display = 'none';
-        document.getElementById('cohostPanel').style.display = 'block';
-        document.getElementById('chatBox').style.display = 'flex';
-        loadChat();
-        loadCohostRequests();
-        if (chatTimer) clearInterval(chatTimer);
-        chatTimer = setInterval(loadChat, 2000);
-        if (cohostTimer) clearInterval(cohostTimer);
-        cohostTimer = setInterval(loadCohostRequests, 3000);
-
-        hostMsg.innerText = 'You are LIVE! Room: ' + d.room;
-      } catch (e) {
-        hostMsg.innerText = 'Error: ' + e.message;
+        } catch (_) {}
       }
-    }
 
-    async function loadViewerCount() {
-      if (!currentRoomId) return;
-      const response = await fetch('/api/viewers/' + encodeURIComponent(currentRoomId));
-      if (!response.ok) return;
-      const { count } = await response.json();
-      document.getElementById('hostViewerCount').innerText = '👁️ ' + count + ' watching';
+      roomName = "";
+      $("roomLabel").textContent = "Not live";
+      live = false;
+    } finally {
+      busy = false;
+      $("goLiveBtn").disabled = live;
     }
+  }
 
-    async function loadChat() {
-      if (!currentRoomId) return;
-      const headers = { authorization: 'Bearer ' + token };
-      const [chatResponse, giftResponse] = await Promise.all([
-        fetch('/api/chat/' + encodeURIComponent(currentRoomId), { headers }),
-        fetch('/api/gift/list/' + encodeURIComponent(currentRoomId), { headers })
-      ]);
-      if (!chatResponse.ok || !giftResponse.ok) return;
-      const [msgs, gifts] = await Promise.all([chatResponse.json(), giftResponse.json()]);
-      if (lastGiftCount === null || gifts.length > lastGiftCount) loadMe();
-      lastGiftCount = gifts.length;
-      const lines = [
-        ...msgs.map(m => ({ type: 'chat', time: m.time || 0, m })),
-        ...gifts.map(g => ({ type: 'gift', time: g.time || 0, g }))
-      ].sort((a, b) => a.time - b.time);
-      const box = document.getElementById('chatMessages');
-      box.innerHTML = lines.map(x => x.type === 'chat'
-        ? `<div class="chat-msg">
-             ${x.m.avatar ? `<img class="avatar" src="${escapeHtml(x.m.avatar)}" alt="">` : ''}
-             <span><b>${escapeHtml(x.m.email.split('@')[0])}:</b> ${escapeHtml(x.m.text)}</span>
-           </div>`
-        : `<div class="gift-msg">${escapeHtml(x.g.icon)} ${escapeHtml(x.g.fromEmail.split('@')[0])} sent ${escapeHtml(x.g.name)} 🪙${escapeHtml(x.g.price)}</div>`
-      ).join('');
-      box.scrollTop = box.scrollHeight;
-    }
+  async function stopLive() {
+    if (busy) return;
+    busy = true;
 
-    async function loadCohostRequests() {
-      if (!currentRoomId) return;
-      const list = document.getElementById('cohostRequests');
-      try {
-        const response = await fetch('/api/stream/cohost/requests/' + encodeURIComponent(currentRoomId), {
-          headers: { authorization: 'Bearer ' + token }
-        });
-        const data = await response.json();
-        if (!response.ok) {
-          list.innerText = data.error || 'Could not load co-host requests.';
-          return;
-        }
-        if (!data.length) {
-          list.innerText = 'No co-host requests yet.';
-          return;
-        }
-        list.innerHTML = data.map(request => `
-          <div class="cohost-request">
-            <span>${escapeHtml(request.email)}</span>
-            <div class="cohost-request-actions">
-              <button class="approve" type="button" data-action="approve" data-user="${escapeHtml(request.userId)}">Approve</button>
-              <button class="decline" type="button" data-action="decline" data-user="${escapeHtml(request.userId)}">Decline</button>
-            </div>
-          </div>`).join('');
-      } catch {
-        list.innerText = 'Could not load co-host requests. Check your connection.';
+    $("stopBtn").disabled = true;
+    setStatus("streamStatus","Stopping stream...");
+
+    stopPolling();
+
+    try {
+      if (room) {
+        await room.disconnect();
+        room = null;
       }
-    }
 
-    async function updateCohostRequest(userId, action) {
-      try {
-        const response = await fetch('/api/stream/cohost/' + action, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ room: currentRoomId, userId })
+      if (roomName) {
+        await api("/api/stream/stop", {
+          method:"POST",
+          body:JSON.stringify({room:roomName})
         });
-        const result = await response.json();
-        if (!response.ok) {
-          hostMsg.innerText = result.error || 'Could not update co-host request.';
-          return;
-        }
-        await loadCohostRequests();
-      } catch {
-        hostMsg.innerText = 'Could not update co-host request. Check your connection.';
       }
-    }
 
-    async function sendChat() {
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text || !currentRoomId) return;
-      const response = await fetch('/api/chat/' + encodeURIComponent(currentRoomId), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ text })
+      live = false;
+      roomName = "";
+      $("roomLabel").textContent = "Not live";
+      $("viewerCount").textContent = "0";
+      setStatus("streamStatus","Stream stopped.");
+    } catch (err) {
+      setStatus("streamStatus","Stop error: " + err.message,"error");
+    } finally {
+      live = false;
+      busy = false;
+      $("goLiveBtn").disabled = false;
+      $("stopBtn").disabled = true;
+    }
+  }
+
+  function stopPolling() {
+    if (chatTimer) clearInterval(chatTimer);
+    if (viewerTimer) clearInterval(viewerTimer);
+    if (requestTimer) clearInterval(requestTimer);
+
+    chatTimer = null;
+    viewerTimer = null;
+    requestTimer = null;
+  }
+
+  function startPolling() {
+    stopPolling();
+
+    loadChat();
+    loadViewers();
+    loadRequests();
+
+    chatTimer = setInterval(loadChat,3000);
+    viewerTimer = setInterval(loadViewers,5000);
+    requestTimer = setInterval(loadRequests,5000);
+  }
+
+  function addChatLine(message) {
+    const line = document.createElement("div");
+    line.className = "chatline";
+
+    const name = document.createElement("strong");
+    name.textContent = (message.userName || message.username || "User") + ": ";
+
+    const text = document.createElement("span");
+    text.textContent = message.text || message.message || "";
+
+    line.append(name,text);
+    $("chatBox").appendChild(line);
+  }
+
+  async function loadChat() {
+    if (!roomName) return;
+
+    try {
+      const result = await api("/api/chat/" + encodeURIComponent(roomName));
+      const messages = Array.isArray(result) ? result : (result.messages || []);
+
+      $("chatBox").replaceChildren();
+
+      messages.slice(-100).forEach(addChatLine);
+      $("chatBox").scrollTop = $("chatBox").scrollHeight;
+    } catch (_) {}
+  }
+
+  async function sendChat() {
+    const text = $("chatInput").value.trim();
+    if (!text || !roomName) return;
+
+    $("sendChatBtn").disabled = true;
+
+    try {
+      await api("/api/chat/" + encodeURIComponent(roomName), {
+        method:"POST",
+        body:JSON.stringify({text})
       });
-      if (!response.ok) {
-        const result = await response.json();
-        hostMsg.innerText = result.error || 'Could not send message.';
+
+      $("chatInput").value = "";
+      await loadChat();
+      setStatus("chatStatus","Message sent.","live");
+    } catch (err) {
+      setStatus("chatStatus",err.message,"error");
+    } finally {
+      $("sendChatBtn").disabled = false;
+    }
+  }
+
+  async function loadViewers() {
+    if (!roomName) return;
+
+    try {
+      const result = await api("/api/viewers/" + encodeURIComponent(roomName));
+      $("viewerCount").textContent = result.count ?? result.viewers ?? 0;
+
+      await api("/api/viewer/heartbeat", {
+        method:"POST",
+        body:JSON.stringify({room:roomName})
+      });
+    } catch (_) {}
+  }
+
+  async function loadRequests() {
+    if (!roomName) return;
+
+    try {
+      const result = await api("/api/cohost/requests/" + encodeURIComponent(roomName));
+      const requests = Array.isArray(result) ? result : (result.requests || []);
+
+      const container = $("cohostRequests");
+      container.replaceChildren();
+
+      if (!requests.length) {
+        const p = document.createElement("p");
+        p.className = "status";
+        p.textContent = "No co-host requests yet.";
+        container.appendChild(p);
         return;
       }
-      input.value = '';
-      loadChat();
+
+      requests.forEach(req => {
+        const box = document.createElement("div");
+        box.className = "request";
+
+        const name = document.createElement("div");
+        name.textContent = req.name || req.username || req.email || req.userId || "Viewer";
+
+        const approve = document.createElement("button");
+        approve.textContent = "Approve";
+        approve.onclick = () => handleRequest(req.userId || req.id,"approve");
+
+        const decline = document.createElement("button");
+        decline.textContent = "Decline";
+        decline.className = "danger";
+        decline.onclick = () => handleRequest(req.userId || req.id,"decline");
+
+        box.append(name,approve,decline);
+        container.appendChild(box);
+      });
+    } catch (err) {
+      $("cohostRequests").textContent = err.message;
+    }
+  }
+
+  async function handleRequest(userId,action) {
+    if (!userId || !roomName) return;
+
+    try {
+      await api("/api/cohost/" + action, {
+        method:"POST",
+        body:JSON.stringify({
+          room:roomName,
+          userId
+        })
+      });
+
+      await loadRequests();
+      setStatus("streamStatus","Co-host request " + action + "d.","live");
+    } catch (err) {
+      setStatus("streamStatus",err.message,"error");
+    }
+  }
+
+  async function logout() {
+    if (live) await stopLive();
+
+    stopPolling();
+
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
     }
 
-    function toggleEmojiPicker() {
-      const panel = document.getElementById('emojiPanel');
-      const isOpen = panel.classList.toggle('open');
-      document.getElementById('emojiToggle').setAttribute('aria-expanded', String(isOpen));
+    $("preview").srcObject = null;
+
+    token = "";
+    localStorage.removeItem("hillix_token");
+    showLogin();
+  }
+
+  $("loginBtn").addEventListener("click",login);
+  $("registerBtn").addEventListener("click",register);
+  $("cameraBtn").addEventListener("click",toggleCamera);
+  $("micBtn").addEventListener("click",toggleMic);
+  $("goLiveBtn").addEventListener("click",goLive);
+  $("stopBtn").addEventListener("click",stopLive);
+  $("sendChatBtn").addEventListener("click",sendChat);
+  $("refreshRequestsBtn").addEventListener("click",loadRequests);
+  $("logoutBtn").addEventListener("click",logout);
+
+  $("chatInput").addEventListener("keydown",e => {
+    if (e.key === "Enter") sendChat();
+  });
+
+  window.addEventListener("beforeunload",() => {
+    stopPolling();
+
+    if (room) room.disconnect();
+
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
     }
+  });
 
-    function insertEmoji(emoji) {
-      const input = document.getElementById('chatInput');
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
-      input.setRangeText(emoji, start, end, 'end');
-      input.focus();
-    }
+  loadUser();
+})();
+</script>
 
-    async function stopLive() {
-      if (room) { await room.disconnect(); room = null; }
-      const roomId = localStorage.getItem('hillix_room');
-      if (roomId) {
-        await fetch('/api/stream/stop', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-          body: JSON.stringify({ room: roomId })
-        });
-      }
-      currentRoomId = null;
-      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
-      if (cohostTimer) { clearInterval(cohostTimer); cohostTimer = null; }
-      if (viewerTimer) { clearInterval(viewerTimer); viewerTimer = null; }
-      document.getElementById('hostViewerCount').style.display = 'none';
-      document.getElementById('hostViewerCount').innerText = '👁️ 0 watching';
-      document.getElementById('chatBox').style.display = 'none';
-      document.getElementById('cohostPanel').style.display = 'none';
-      document.getElementById('preStreamWelcome').style.display = 'block';
-      document.getElementById('remoteStage').innerHTML = '';
-      remoteTiles.clear();
-      document.getElementById('localVideo').srcObject = null;
-      hostMsg.innerText = 'Stopped.';
-    }
-
-    function dismissWelcome() {
-      const overlay = document.getElementById('welcomeOverlay');
-      overlay.classList.remove('open');
-      overlay.setAttribute('aria-hidden', 'true');
-      sessionStorage.setItem('hillix_welcome_seen', '1');
-    }
-
-    const welcomeOverlay = document.getElementById('welcomeOverlay');
-    if (!sessionStorage.getItem('hillix_welcome_seen')) {
-      welcomeOverlay.classList.add('open');
-      welcomeOverlay.setAttribute('aria-hidden', 'false');
-    }
-    welcomeOverlay.addEventListener('click', event => {
-      if (event.target === event.currentTarget) dismissWelcome();
-    });
-
-    document.getElementById('cohostRequests').addEventListener('click', event => {
-      const button = event.target.closest('button[data-action][data-user]');
-      if (button) updateCohostRequest(button.dataset.user, button.dataset.action);
-    });
-
-    document.getElementById('emojiPanel').innerHTML = EMOJIS.map(emoji =>
-      `<button class="emoji-btn" type="button" data-emoji="${emoji}" aria-label="Insert ${emoji}">${emoji}</button>`
-    ).join('');
-    document.getElementById('emojiPanel').addEventListener('click', event => {
-      const button = event.target.closest('button[data-emoji]');
-      if (button) insertEmoji(button.dataset.emoji);
-    });
-    document.getElementById('chatInput').addEventListener('keydown', event => {
-      if (event.key === 'Enter') sendChat();
-    });
-  </script>
 </body>
 </html>
