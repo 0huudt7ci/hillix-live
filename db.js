@@ -1,121 +1,330 @@
-import fs from 'fs';
 
-const FILE = 'hillix-data.json';
-if (!fs.existsSync(FILE)) {
-  fs.writeFileSync(FILE, JSON.stringify({ users: [], streams: [], chats: {}, gifts: [], cohostRequests: [] }, null, 2));
+import fs from 'node:fs';
+import path from 'node:path';
+
+const FILE = path.resolve(process.env.DATA_FILE || './hillix-data.json');
+const TEMP_FILE = `${FILE}.tmp`;
+
+function ensureDatabase() {
+  const dir = path.dirname(FILE);
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  if (!fs.existsSync(FILE)) {
+    write({
+      users: [],
+      streams: [],
+      chats: {},
+      gifts: [],
+      cohostRequests: []
+    });
+  }
 }
 
 function read() {
-  const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  if (!data.chats) data.chats = {};
-  if (!data.gifts) data.gifts = [];
-  if (!data.cohostRequests) data.cohostRequests = [];
-  return data;
+  ensureDatabase();
+
+  try {
+    const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+
+    data.users ??= [];
+    data.streams ??= [];
+    data.chats ??= {};
+    data.gifts ??= [];
+    data.cohostRequests ??= [];
+
+    return data;
+  } catch (error) {
+    console.error('Database read failed:', error);
+    throw new Error('Database file is damaged or unavailable.');
+  }
 }
+
 function write(data) {
-  fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
+  try {
+    fs.writeFileSync(TEMP_FILE, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(TEMP_FILE, FILE);
+  } catch (error) {
+    console.error('Database write failed:', error);
+    throw new Error('Could not save database.');
+  }
+}
+
+function nextId(items) {
+  const max = items.reduce((maxId, item) => {
+    const id = Number(item.id);
+    return Number.isFinite(id) ? Math.max(maxId, id) : maxId;
+  }, Date.now());
+
+  return max + 1;
 }
 
 const db = {
-  findUserByEmail: (email) => read().users.find(u => u.email === email),
-  findUserById: (id) => read().users.find(u => u.id === id),
-  addUser: (user) => {
+  findUserByEmail(email) {
+    const normalized = String(email || '').trim().toLowerCase();
+    return read().users.find(
+      user => String(user.email || '').toLowerCase() === normalized
+    );
+  },
+
+  findUserById(id) {
+    return read().users.find(user => String(user.id) === String(id));
+  },
+
+  addUser(user) {
     const data = read();
-    const newUser = { id: Date.now(), approved: 0, role: 'viewer', avatar: '', coins: 1000, ...user };
+    const email = String(user.email || '').trim().toLowerCase();
+
+    if (!email) throw new Error('Email is required.');
+
+    if (data.users.some(u => String(u.email).toLowerCase() === email)) {
+      throw new Error('Email already registered.');
+    }
+
+    const newUser = {
+      id: nextId(data.users),
+      email,
+      password: user.password,
+      role: 'viewer',
+      approved: 0,
+      avatar: '',
+      coins: 1000,
+      ...user,
+      email
+    };
+
     data.users.push(newUser);
     write(data);
+
     return newUser;
   },
-  updateUser: (id, changes) => {
-    const data = read();
-    const u = data.users.find(x => x.id === id);
-    if (u) Object.assign(u, changes);
-    write(data);
-  },
-  deleteUser: (id) => {
-    const data = read();
-    data.users = data.users.filter(u => u.id !== id);
-    data.cohostRequests = data.cohostRequests.filter(request => request.user_id !== id);
-    write(data);
-  },
-  getUsers: () => read().users,
 
-  addStream: (stream) => {
+  updateUser(id, changes) {
     const data = read();
-    data.streams.push({ id: Date.now(), is_live: 1, ...stream });
+    const user = data.users.find(u => String(u.id) === String(id));
+
+    if (!user) return null;
+
+    Object.assign(user, changes);
+    write(data);
+
+    return user;
+  },
+
+  deleteUser(id) {
+    const data = read();
+
+    data.users = data.users.filter(u => String(u.id) !== String(id));
+
+    data.cohostRequests = data.cohostRequests.filter(
+      request => String(request.user_id) !== String(id)
+    );
+
     write(data);
   },
-  stopStream: (room, userId, force = false) => {
+
+  getUsers() {
+    return read().users;
+  },
+
+  addStream(stream) {
+    const data = read();
+
+    const existing = data.streams.find(
+      s => s.room === stream.room && s.is_live === 1
+    );
+
+    if (existing) {
+      throw new Error('This stream room is already active.');
+    }
+
+    const newStream = {
+      id: nextId(data.streams),
+      is_live: 1,
+      started_at: Date.now(),
+      ...stream
+    };
+
+    data.streams.push(newStream);
+    write(data);
+
+    return newStream;
+  },
+
+  stopStream(room, userId, force = false) {
     const data = read();
     let stopped = false;
-    data.streams.forEach(s => {
-      if (s.room === room && (force || s.user_id === userId)) {
-        s.is_live = 0;
+
+    data.streams.forEach(stream => {
+      if (
+        stream.room === room &&
+        stream.is_live === 1 &&
+        (force || String(stream.user_id) === String(userId))
+      ) {
+        stream.is_live = 0;
+        stream.stopped_at = Date.now();
         stopped = true;
       }
     });
+
     if (stopped) {
       data.cohostRequests.forEach(request => {
-        if (request.room === room && ['pending', 'approved'].includes(request.status)) request.status = 'ended';
+        if (
+          request.room === room &&
+          ['pending', 'approved'].includes(request.status)
+        ) {
+          request.status = 'ended';
+          request.updated_at = Date.now();
+        }
       });
     }
+
     write(data);
+    return stopped;
   },
-  getLiveStreams: () => read().streams.filter(s => s.is_live === 1),
-  getAllStreams: () => read().streams,
-  findLiveByRoom: (room) => read().streams.find(s => s.room === room && s.is_live === 1),
-  getCohostRequest: (room, userId) =>
-    read().cohostRequests.find(request => request.room === room && request.user_id === userId),
-  getCohostRequests: (room) =>
-    read().cohostRequests.filter(request => request.room === room && request.status === 'pending'),
-  requestCohost: (room, userId) => {
+
+  getLiveStreams() {
+    return read().streams.filter(s => s.is_live === 1);
+  },
+
+  getAllStreams() {
+    return read().streams;
+  },
+
+  findLiveByRoom(room) {
+    return read().streams.find(
+      s => s.room === room && s.is_live === 1
+    );
+  },
+
+  getCohostRequest(room, userId) {
+    return read().cohostRequests.find(
+      request =>
+        request.room === room &&
+        String(request.user_id) === String(userId)
+    );
+  },
+
+  getCohostRequests(room) {
+    return read().cohostRequests.filter(
+      request => request.room === room && request.status === 'pending'
+    );
+  },
+
+  requestCohost(room, userId) {
     const data = read();
-    let request = data.cohostRequests.find(item => item.room === room && item.user_id === userId);
-    if (request && ['pending', 'approved'].includes(request.status)) return request;
+
+    let request = data.cohostRequests.find(
+      item =>
+        item.room === room &&
+        String(item.user_id) === String(userId)
+    );
+
+    if (request && ['pending', 'approved'].includes(request.status)) {
+      return request;
+    }
+
     if (request) {
       request.status = 'pending';
       request.requested_at = Date.now();
+      request.updated_at = Date.now();
     } else {
-      request = { room, user_id: userId, status: 'pending', requested_at: Date.now() };
+      request = {
+        room,
+        user_id: userId,
+        status: 'pending',
+        requested_at: Date.now()
+      };
+
       data.cohostRequests.push(request);
     }
-    write(data);
-    return request;
-  },
-  setCohostStatus: (room, userId, status) => {
-    const data = read();
-    const request = data.cohostRequests.find(item => item.room === room && item.user_id === userId);
-    if (!request) return null;
-    request.status = status;
-    request.updated_at = Date.now();
+
     write(data);
     return request;
   },
 
-  getChat: (room) => {
+  setCohostStatus(room, userId, status) {
+    const allowed = ['pending', 'approved', 'declined', 'ended'];
+
+    if (!allowed.includes(status)) {
+      throw new Error('Invalid co-host status.');
+    }
+
+    const data = read();
+
+    const request = data.cohostRequests.find(
+      item =>
+        item.room === room &&
+        String(item.user_id) === String(userId)
+    );
+
+    if (!request) return null;
+
+    request.status = status;
+    request.updated_at = Date.now();
+
+    write(data);
+    return request;
+  },
+
+  getChat(room) {
     const data = read();
     return data.chats[room] || [];
   },
-  addChat: (room, email, text) => {
+
+  addChat(room, email, text) {
     const data = read();
-    if (!data.chats[room]) data.chats[room] = [];
-    const msg = { email, text, time: Date.now() };
-    data.chats[room].push(msg);
-    if (data.chats[room].length > 200) data.chats[room].shift();
+
+    if (!data.chats[room]) {
+      data.chats[room] = [];
+    }
+
+    const message = {
+      email: String(email || '').slice(0, 120),
+      text: String(text || '').slice(0, 500),
+      time: Date.now()
+    };
+
+    data.chats[room].push(message);
+
+    if (data.chats[room].length > 200) {
+      data.chats[room] = data.chats[room].slice(-200);
+    }
+
     write(data);
-    return msg;
+    return message;
   },
 
-  addGift: (gift) => {
+  addGift(gift) {
     const data = read();
-    data.gifts.push({ id: Date.now(), time: Date.now(), ...gift });
+
+    const newGift = {
+      id: nextId(data.gifts),
+      time: Date.now(),
+      ...gift
+    };
+
+    data.gifts.push(newGift);
+
+    if (data.gifts.length > 10000) {
+      data.gifts = data.gifts.slice(-10000);
+    }
+
     write(data);
+    return newGift;
   },
-  getGifts: (room) => {
-    const data = read();
-    return data.gifts.filter(g => g.room === room);
+
+  getGifts(room) {
+    return read().gifts.filter(gift => gift.room === room);
   },
-  getAllGifts: () => read().gifts
+
+  getAllGifts() {
+    return read().gifts;
+  }
 };
+
+ensureDatabase();
 
 export default db;
