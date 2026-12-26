@@ -188,7 +188,7 @@ function userIsHost(user){
 
 function userApproved(user){
   return user.hostApproved===true||user.approvedHost===true||
-    user.isApprovedHost===true||user.approved===true;
+    user.isApprovedHost===true||user.approved===true||Number(user.approved)===1;
 }
 
 function renderUsers(users){

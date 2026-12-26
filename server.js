@@ -275,7 +275,7 @@ app.get('/api/admin/users', auth, ownerOnly, (req, res) => {
 
 // OWNER: APPROVE HOST
 app.post('/api/admin/approve', auth, ownerOnly, (req, res) => {
-  const id = req.body.id;
+  const id = req.body.id ?? req.body.userId;
   const user = db.findUserById(id);
 
   if (!user) return res.status(404).json({ error: 'User not found.' });

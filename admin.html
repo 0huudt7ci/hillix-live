@@ -147,7 +147,7 @@ return user.isHost===true||user.host===true||user.role==="host"||user.role==="ad
 }
 
 function userApproved(user){
-return user.hostApproved===true||user.approvedHost===true||user.isApprovedHost===true||user.approved===true;
+return user.hostApproved===true||user.approvedHost===true||user.isApprovedHost===true||user.approved===true||Number(user.approved)===1;
 }
 
 function isCurrentOwner(user){
