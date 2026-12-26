@@ -2,7 +2,7 @@
 import 'dotenv/config';
 
 import express from 'express';
-import bcrypt from 'bcryptjs';
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { AccessToken } from 'livekit-server-sdk';
 import db from './db.js';

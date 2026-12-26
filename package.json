@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "HILLIX LIVE public streaming platform",
   "main": "server.js",
+  "type": "module",
   "scripts": {
     "start": "node server.js"
   },
