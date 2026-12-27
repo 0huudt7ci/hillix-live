@@ -14,9 +14,12 @@ body{background:#090a0c}
 
 /* FULLSCREEN STAGE (TikTok Live mobile layout) */
 .stage{position:relative;width:100vw;height:100vh;height:100dvh;background:radial-gradient(circle at 50% 20%,#34273d,#0b0b0e 70%);overflow:hidden;display:flex;align-items:center;justify-content:center}
-.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transition:transform .15s ease-out;transform-origin:center center;touch-action:none}
 .preview-empty{position:relative;z-index:2;text-align:center;color:#bbb;padding:20px}
 .preview-empty b{display:block;font-size:20px;color:#fff;margin-bottom:6px}
+
+/* Zoom badge */
+.zoom-badge{position:absolute;z-index:15;top:calc(68px + env(safe-area-inset-top));right:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);color:#f5c84b;font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;display:none}
 
 /* Top floating bar */
 .live-top{position:absolute;z-index:12;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 12px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
@@ -105,6 +108,7 @@ body{background:#090a0c}
 <div class="stage" id="stage">
   <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
   <video id="preview" autoplay muted playsinline></video>
+  <div class="zoom-badge" id="zoomBadge">1.0x</div>
 
   <div class="status-toast" id="streamStatus">Camera is not started.</div>
 
@@ -133,6 +137,8 @@ body{background:#090a0c}
   <div class="live-bottom">
     <input class="title-input" id="streamTitle" maxlength="100" placeholder="Add a stream title...">
     <div class="bottom-btns">
+      <button class="round-btn" id="zoomOutBtn" title="Zoom out">−</button>
+      <button class="round-btn" id="zoomInBtn" title="Zoom in">+</button>
       <button class="round-btn" id="cameraBtn" title="Camera">◉</button>
       <button class="round-btn" id="micBtn" title="Mic">♫</button>
       <button class="go-live-pill" id="cameraStartBtn">Start camera</button>
@@ -175,6 +181,11 @@ body{background:#090a0c}
   let chatTimer=null, requestTimer=null, busy=false;
   let giftFeed=[];
   let videoEnabled=true, audioEnabled=true;
+
+  // Zoom state
+  let zoomLevel=1;
+  let zoomCapabilities={min:1,max:1,step:0.1};
+  const MAX_DIGITAL_ZOOM=3;
 
   async function api(path, options={}){
     const h={"Content-Type":"application/json",...(options.headers||{})};
@@ -255,6 +266,22 @@ body{background:#090a0c}
       $("cameraStartBtn").style.display="none";
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
+
+      // Detect native zoom capability
+      const vt=cameraStream.getVideoTracks()[0];
+      if(vt && typeof vt.getCapabilities==="function"){
+        try{
+          const caps=vt.getCapabilities();
+          if(caps.zoom){
+            zoomCapabilities.min=caps.zoom.min||1;
+            zoomCapabilities.max=caps.zoom.max||1;
+            zoomCapabilities.step=caps.zoom.step||0.1;
+            zoomLevel=zoomCapabilities.min;
+          }
+        }catch{}
+      }
+      applyZoom();
+
       status("Camera ready. Tap GO LIVE.");
       return cameraStream;
     }catch(e){
@@ -263,18 +290,58 @@ body{background:#090a0c}
     }
   }
 
+  function applyZoom(){
+    const vt=cameraStream && cameraStream.getVideoTracks()[0];
+    if(vt && vt.getCapabilities && vt.getCapabilities().zoom){
+      const caps=vt.getCapabilities().zoom;
+      const clamped=Math.min(Math.max(zoomLevel,caps.min),caps.max);
+      vt.applyConstraints({advanced:[{zoom:clamped}]}).catch(()=>{});
+      showZoomBadge(clamped);
+    }else{
+      const cssScale=Math.min(Math.max(zoomLevel,1),MAX_DIGITAL_ZOOM);
+      $("preview").style.transform=`scale(${cssScale})`;
+      showZoomBadge(cssScale);
+    }
+  }
+
+  function showZoomBadge(level){
+    const b=$("zoomBadge");
+    if(!b) return;
+    b.textContent=Number(level).toFixed(1)+"x";
+    b.style.display="block";
+    clearTimeout(showZoomBadge._t);
+    showZoomBadge._t=setTimeout(()=>{ b.style.display="none"; },1200);
+  }
+
+  function zoomIn(){
+    if(zoomCapabilities.max>zoomCapabilities.min){
+      zoomLevel=Math.min(zoomLevel+zoomCapabilities.step,zoomCapabilities.max);
+    }else{
+      zoomLevel=Math.min(zoomLevel+0.25,MAX_DIGITAL_ZOOM);
+    }
+    applyZoom();
+  }
+
+  function zoomOut(){
+    if(zoomCapabilities.max>zoomCapabilities.min){
+      zoomLevel=Math.max(zoomLevel-zoomCapabilities.step,zoomCapabilities.min);
+    }else{
+      zoomLevel=Math.max(zoomLevel-0.25,1);
+    }
+    applyZoom();
+  }
+
   function toggleTrack(kind){
     if(!cameraStream) return;
-    const enabled = kind==="audio" ? audioEnabled : videoEnabled;
-    const next = !enabled;
+    const enabled=kind==="audio"?audioEnabled:videoEnabled;
+    const next=!enabled;
     if(kind==="audio") audioEnabled=next; else videoEnabled=next;
-
     cameraStream.getTracks().filter(t=>t.kind===kind).forEach(t=>t.enabled=next);
     publishedTracks.filter(t=>t.kind===kind).forEach(t=>{
       if(t.mediaStreamTrack) t.mediaStreamTrack.enabled=next;
     });
-    const btn = kind==="audio" ? $("micBtn") : $("cameraBtn");
-    btn.classList.toggle("off", !next);
+    const btn=kind==="audio"?$("micBtn"):$("cameraBtn");
+    btn.classList.toggle("off",!next);
   }
 
   async function goLive(){
@@ -496,11 +563,44 @@ body{background:#090a0c}
     $("preview").srcObject=null;
   }
 
+  // Pinch-to-zoom
+  let pinchStartDist=null, pinchStartZoom=1;
+
+  $("preview").addEventListener("touchstart",(e)=>{
+    if(e.touches.length===2){
+      pinchStartDist=Math.hypot(
+        e.touches[0].clientX-e.touches[1].clientX,
+        e.touches[0].clientY-e.touches[1].clientY
+      );
+      pinchStartZoom=zoomLevel;
+    }
+  },{passive:true});
+
+  $("preview").addEventListener("touchmove",(e)=>{
+    if(e.touches.length===2 && pinchStartDist){
+      const dist=Math.hypot(
+        e.touches[0].clientX-e.touches[1].clientX,
+        e.touches[0].clientY-e.touches[1].clientY
+      );
+      const scale=dist/pinchStartDist;
+      if(zoomCapabilities.max>zoomCapabilities.min){
+        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,zoomCapabilities.min),zoomCapabilities.max);
+      }else{
+        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,1),MAX_DIGITAL_ZOOM);
+      }
+      applyZoom();
+    }
+  },{passive:true});
+
+  $("preview").addEventListener("touchend",()=>{ pinchStartDist=null; });
+
   $("loginBtn").onclick=login;
   $("registerBtn").onclick=register;
   $("cameraStartBtn").onclick=startCamera;
   $("cameraBtn").onclick=()=>toggleTrack("video");
   $("micBtn").onclick=()=>toggleTrack("audio");
+  $("zoomInBtn").onclick=zoomIn;
+  $("zoomOutBtn").onclick=zoomOut;
   $("goLiveBtn").onclick=goLive;
   $("stopBtn").onclick=stopLive;
   $("chatForm").addEventListener("submit",sendChat);
