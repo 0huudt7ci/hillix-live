@@ -41,6 +41,7 @@ body{background:#000}
 .top-pill{height:32px;padding:0 10px;border-radius:18px;background:rgba(255,255,255,.09);display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
 .top-pill b{color:#f5c84b}
 .icon-chip{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:#fff;font-size:16px;display:grid;place-items:center;cursor:pointer}
+.icon-chip.active{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
 
 /* FULLSCREEN CAMERA STAGE */
 .stage-wrap{flex:1;position:relative;width:100%;height:100%;background:#000;overflow:hidden;display:flex}
@@ -49,7 +50,7 @@ body{background:#000}
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;background:#000;
   transform-origin:center center;
-  transition:transform .15s ease-out;
+  transition:transform .15s ease-out, filter .25s ease;
   touch-action:none;
 }
 .preview-empty{position:relative;z-index:2;text-align:center;color:#bbb;padding:20px}
@@ -84,6 +85,27 @@ body{background:#000}
 .status-toast{position:absolute;z-index:14;top:52px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);backdrop-filter:blur(10px);padding:6px 14px;border-radius:20px;font-size:12px;color:#f5c84b;max-width:88vw;text-align:center}
 .status-toast.error{color:#ff7a93}
 .status-toast:empty{display:none}
+
+/* THREE-DOTS EFFECTS PANEL */
+.effects-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s}
+.effects-backdrop.open{opacity:1;pointer-events:auto}
+.effects-sheet{position:fixed;z-index:51;left:0;right:0;bottom:0;max-height:62vh;background:#14151a;border-radius:20px 20px 0 0;border-top:1px solid rgba(255,255,255,.12);transform:translateY(102%);transition:.25s ease;display:flex;flex-direction:column}
+.effects-sheet.open{transform:none}
+.effects-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.effects-head h3{margin:0;font-size:15px}
+.effects-head button{border:0;background:none;color:#aaa;font-size:22px}
+.effects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px 22px;overflow-y:auto}
+.effect-card{
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#0e0f12;padding:10px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:#fff;
+}
+.effect-card .preview-chip{
+  width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:radial-gradient(circle at 50% 30%,#3a2742,#121216);
+}
+.effect-card .label{font-size:11px;font-weight:700;text-align:center;line-height:1.2}
+.effect-card.selected{border-color:#f5c84b;background:#1c1a12}
+.effect-card.selected .label{color:#f5c84b}
 
 /* CO-HOST SHEET */
 .sheet-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s}
@@ -133,7 +155,6 @@ body{background:#000}
 <body>
 
 <div class="app-shell">
-  <!-- LEFT SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div class="side-brand">
       <img src="/assets/hillix-live-icon.svg" alt="">
@@ -157,7 +178,6 @@ body{background:#000}
   </aside>
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <!-- MAIN AREA -->
   <div class="main-area">
     <header class="topbar">
       <div class="top-left">
@@ -168,6 +188,7 @@ body{background:#000}
         <div class="top-pill">👥 <b id="followersCount">0</b></div>
         <div class="top-pill">♥ <b id="likesCount">0</b></div>
         <button class="icon-chip" id="requestsOpenBtn" title="Co-host requests">👥</button>
+        <button class="icon-chip" id="effectsBtn" title="Effects">⋯</button>
         <button class="icon-chip" id="logoutBtn" title="Log out">⎋</button>
       </div>
     </header>
@@ -212,6 +233,16 @@ body{background:#000}
   </div>
 </div>
 
+<!-- EFFECTS SHEET (three dots) -->
+<div class="effects-backdrop" id="effectsBackdrop"></div>
+<div class="effects-sheet" id="effectsSheet">
+  <div class="effects-head">
+    <h3>Live effects</h3>
+    <button id="effectsClose">×</button>
+  </div>
+  <div class="effects-grid" id="effectsGrid"></div>
+</div>
+
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
 <div class="requests-sheet" id="requestsSheet">
   <div class="sheet-head">
@@ -245,10 +276,23 @@ body{background:#000}
   let chatTimer=null, requestTimer=null, busy=false;
   let giftFeed=[], audioEnabled=true, facingMode="user";
 
-  // Pulled far back by default (0.5x) and can zoom out to 0.4x
   const DEFAULT_DIGITAL_ZOOM=0.5, MIN_DIGITAL_ZOOM=0.4, MAX_DIGITAL_ZOOM=3;
   let zoomLevel=DEFAULT_DIGITAL_ZOOM;
   let zoomCapabilities={min:1,max:1,step:0.1};
+
+  // EFFECTS
+  const EFFECTS=[
+    {id:"none",name:"Normal",icon:"👤",css:"none"},
+    {id:"golden",name:"Golden",icon:"✨",css:"sepia(.35) saturate(1.4) hue-rotate(-12deg) brightness(1.08) contrast(1.05)"},
+    {id:"cinematic",name:"Cinematic",icon:"🎬",css:"contrast(1.25) saturate(.9) brightness(.95) sepia(.12)"},
+    {id:"soft",name:"Soft Glow",icon:"🌸",css:"brightness(1.12) saturate(1.1) contrast(.95) blur(.6px)"},
+    {id:"bw",name:"B&W",icon:"🖤",css:"grayscale(1) contrast(1.15) brightness(1.05)"},
+    {id:"cool",name:"Cool Blue",icon:"❄️",css:"hue-rotate(190deg) saturate(1.15) brightness(1.05)"},
+    {id:"sunset",name:"Warm Sunset",icon:"🌅",css:"sepia(.25) saturate(1.5) hue-rotate(-20deg) brightness(1.05)"},
+    {id:"vintage",name:"Vintage",icon:"📼",css:"sepia(.65) contrast(1.1) saturate(.85) brightness(1.02)"},
+    {id:"beauty",name:"Beauty",icon:"💖",css:"brightness(1.12) saturate(1.18) contrast(.92)"}
+  ];
+  let currentEffect="none";
 
   async function api(path, options={}){
     const h={"Content-Type":"application/json",...(options.headers||{})};
@@ -265,6 +309,44 @@ body{background:#000}
   function closeSidebar(){ $("sidebar").classList.remove("open"); $("sidebarBackdrop").classList.remove("open"); }
   $("menuBtn").onclick=openSidebar;
   $("sidebarBackdrop").onclick=closeSidebar;
+
+  /* EFFECTS PANEL */
+  function renderEffects(){
+    const grid=$("effectsGrid");
+    grid.replaceChildren();
+    EFFECTS.forEach(fx=>{
+      const btn=document.createElement("button");
+      btn.type="button";
+      btn.className="effect-card"+(fx.id===currentEffect?" selected":"");
+      btn.innerHTML=`<span class="preview-chip">${fx.icon}</span><span class="label">${fx.name}</span>`;
+      btn.onclick=()=>{
+        currentEffect=fx.id;
+        applyEffect();
+        renderEffects();
+        status("Effect: "+fx.name);
+      };
+      grid.appendChild(btn);
+    });
+  }
+  function applyEffect(){
+    const fx=EFFECTS.find(e=>e.id===currentEffect)||EFFECTS[0];
+    const mirror=facingMode==="user"?" scaleX(-1)":" scaleX(1)";
+    $("preview").style.filter = fx.css==="none" ? "none" : fx.css;
+    $("preview").style.transform = `scale(${zoomLevel})`+mirror;
+    $("effectsBtn").classList.toggle("active", currentEffect!=="none");
+  }
+  function openEffects(){
+    renderEffects();
+    $("effectsSheet").classList.add("open");
+    $("effectsBackdrop").classList.add("open");
+  }
+  function closeEffects(){
+    $("effectsSheet").classList.remove("open");
+    $("effectsBackdrop").classList.remove("open");
+  }
+  $("effectsBtn").onclick=openEffects;
+  $("effectsClose").onclick=closeEffects;
+  $("effectsBackdrop").onclick=closeEffects;
 
   async function login(){
     setAuth("Signing in...");
@@ -304,15 +386,8 @@ body{background:#000}
   async function startCamera(){
     if(cameraStream) return cameraStream;
     try{
-      // Widest sensor mode (4:3) so whole scene fits further back
       cameraStream=await navigator.mediaDevices.getUserMedia({
-        video:{
-          facingMode,
-          width:{ideal:1280},
-          height:{ideal:960},
-          aspectRatio:{ideal:4/3},
-          zoom:1
-        },
+        video:{facingMode,width:{ideal:1280},height:{ideal:960},aspectRatio:{ideal:4/3},zoom:1},
         audio:true
       });
       $("preview").srcObject=cameraStream;
@@ -337,6 +412,7 @@ body{background:#000}
         }catch{}
       }
       applyZoom();
+      applyEffect();
       status("Camera ready. Tap GO LIVE.");
       return cameraStream;
     }catch(e){ status("Camera permission failed: "+e.message,"error"); throw e; }
@@ -365,6 +441,7 @@ body{background:#000}
       $("preview").style.transform=`scale(${cssScale})`+mirror;
       showZoomBadge(cssScale);
     }
+    applyEffect();
   }
 
   function showZoomBadge(level){
@@ -577,6 +654,7 @@ body{background:#000}
     stopPolling(); if(room) room.disconnect();
     if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
   });
+  renderEffects();
   loadUser();
 })();
 </script>
