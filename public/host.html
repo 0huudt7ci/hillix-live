@@ -466,7 +466,10 @@ body{background:#000}
     if(kind==="audio"){
       audioEnabled=!audioEnabled;
       cameraStream.getTracks().filter(t=>t.kind==="audio").forEach(t=>t.enabled=audioEnabled);
-      publishedTracks.filter(t=>t.kind==="audio").forEach(t=>{ if(t.mediaStreamTrack) t.mediaStreamTrack.enabled=audioEnabled; });
+      publishedTracks.filter(t=>t.kind==="audio").forEach(t=>{
+        if(t.mediaStreamTrack) t.mediaStreamTrack.enabled=audioEnabled;
+        else if(t.kind==="audio") t.enabled=audioEnabled;
+      });
       $("micBtn").classList.toggle("off",!audioEnabled);
     }
   }
@@ -485,24 +488,21 @@ body{background:#000}
       await room.connect(d.url,d.token);
       publishedTracks=[];
 
-      // FIX: Wrap the existing native MediaStreamTracks directly with
-      // LocalVideoTrack / LocalAudioTrack constructors.
-      // The old createLocalVideoTrack({videoTrack}) / createLocalAudioTrack({audioTrack})
-      // path internally calls structuredClone on the native MediaStreamTrack,
-      // which throws: "Failed to execute 'structuredClone' on 'Window':
-      // MediaStreamTrack object could not be cloned."
+      // FIX: publish native MediaStreamTracks directly.
+      // Passing the native track to publishTrack avoids both:
+      //  1) createLocalVideoTrack({videoTrack}) -> structuredClone crash
+      //  2) new LocalVideoTrack(vTrack) -> track not actually sent to viewers
+      // LiveKit's publishTrack accepts MediaStreamTrack and wraps it internally.
       const vTrack = cameraStream.getVideoTracks()[0];
       const aTrack = cameraStream.getAudioTracks()[0];
 
       if(vTrack){
-        const lv = new LivekitClient.LocalVideoTrack(vTrack);
-        await room.localParticipant.publishTrack(lv);
-        publishedTracks.push(lv);
+        await room.localParticipant.publishTrack(vTrack);
+        publishedTracks.push(vTrack);
       }
       if(aTrack){
-        const la = new LivekitClient.LocalAudioTrack(aTrack);
-        await room.localParticipant.publishTrack(la);
-        publishedTracks.push(la);
+        await room.localParticipant.publishTrack(aTrack);
+        publishedTracks.push(aTrack);
       }
 
       live=true;
@@ -522,7 +522,12 @@ body{background:#000}
     if(busy) return; busy=true;
     try{
       stopPolling();
-      for(const t of publishedTracks){ try{await t.stop()}catch{} }
+      for(const t of publishedTracks){
+        try{
+          if(typeof t.stop==="function") await t.stop();
+          else if(typeof t.stop==="function") t.stop();
+        }catch{}
+      }
       publishedTracks=[];
       if(room){ try{await room.disconnect()}catch{} room=null; }
       if(roomName){ await api("/api/stream/stop",{method:"POST",body:JSON.stringify({room:roomName})}) }
