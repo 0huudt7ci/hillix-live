@@ -12,16 +12,12 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Inter,-app
 button,input{font:inherit}
 body{background:#090a0c}
 
-/* FULLSCREEN STAGE (TikTok Live mobile layout) */
 .stage{position:relative;width:100vw;height:100vh;height:100dvh;background:radial-gradient(circle at 50% 20%,#34273d,#0b0b0e 70%);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transition:transform .15s ease-out;transform-origin:center center;touch-action:none}
 .preview-empty{position:relative;z-index:2;text-align:center;color:#bbb;padding:20px}
 .preview-empty b{display:block;font-size:20px;color:#fff;margin-bottom:6px}
-
-/* Zoom badge */
 .zoom-badge{position:absolute;z-index:15;top:calc(68px + env(safe-area-inset-top));right:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);color:#f5c84b;font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;display:none}
 
-/* Top floating bar */
 .live-top{position:absolute;z-index:12;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 12px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
 .live-top > *{pointer-events:auto}
 .host-pill{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);padding:5px 10px 5px 5px;border-radius:30px;min-width:0}
@@ -33,7 +29,6 @@ body{background:#090a0c}
 .followers-chip{display:flex;align-items:center;gap:5px;height:38px;padding:0 11px;border-radius:24px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);font-size:12px;font-weight:700}
 .followers-chip b{color:#f5c84b}
 
-/* Live chat overlay on bottom-left */
 .overlay-chat{position:absolute;z-index:11;left:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:min(76%,330px);display:flex;flex-direction:column;gap:6px;pointer-events:none;max-height:36vh;overflow:hidden}
 .chat-messages{display:flex;flex-direction:column;gap:5px;overflow-y:auto;pointer-events:auto;padding-right:4px}
 .chat-line,.chat-gift{background:rgba(0,0,0,.42);backdrop-filter:blur(6px);border-radius:16px;padding:6px 10px;font-size:12px;line-height:1.3;width:fit-content;max-width:100%}
@@ -44,7 +39,6 @@ body{background:#090a0c}
 .chat-compose input::placeholder{color:#ccc}
 .chat-compose button{width:46px;height:38px;border:0;border-radius:0 19px 19px 0;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:900}
 
-/* Bottom floating action row */
 .live-bottom{position:absolute;z-index:12;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent)}
 .title-input{flex:1;min-width:0;height:40px;border:0;border-radius:20px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);color:#fff;padding:0 14px;font-size:13px}
 .title-input::placeholder{color:#bbb}
@@ -55,12 +49,10 @@ body{background:#090a0c}
 .go-live-pill:disabled{opacity:.45}
 .end-pill{height:44px;border:0;border-radius:22px;padding:0 20px;background:#fff;color:#111;font-weight:900;font-size:14px}
 
-/* Status toast */
 .status-toast{position:absolute;z-index:14;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);backdrop-filter:blur(10px);padding:8px 14px;border-radius:20px;font-size:12px;color:#f5c84b;max-width:88vw;text-align:center}
 .status-toast.error{color:#ff7a93}
 .status-toast:empty{display:none}
 
-/* Co-host requests bottom sheet */
 .sheet-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s}
 .sheet-backdrop.open{opacity:1;pointer-events:auto}
 .requests-sheet{position:fixed;z-index:41;left:0;right:0;bottom:0;max-height:60vh;background:#14151a;border-radius:20px 20px 0 0;border-top:1px solid rgba(255,255,255,.12);transform:translateY(102%);transition:.25s ease;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
@@ -80,7 +72,6 @@ body{background:#090a0c}
 .request-item .decline{background:#2c2e36;color:#fff}
 .request-empty{color:#8a8a92;font-size:13px;padding:16px 0;text-align:center}
 
-/* Auth modal */
 .auth{position:fixed;z-index:100;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.85);backdrop-filter:blur(10px)}
 .auth.open{display:grid}
 .auth-card{width:min(390px,100%);padding:22px;border-radius:16px;background:#18191d;border:1px solid #303136}
@@ -92,7 +83,6 @@ body{background:#090a0c}
 .auth-card .register{margin-top:8px;background:#303136;color:#fff}
 .auth-msg{min-height:20px;color:#ff7a93;font-size:13px;margin-top:8px}
 
-/* DESKTOP: center a phone-shaped TikTok canvas */
 @media(min-width:760px){
   body{background:#090a0c;display:grid;place-items:center}
   .stage{width:430px;height:min(92vh,860px);border-radius:22px;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.7)}
@@ -139,7 +129,7 @@ body{background:#090a0c}
     <div class="bottom-btns">
       <button class="round-btn" id="zoomOutBtn" title="Zoom out">−</button>
       <button class="round-btn" id="zoomInBtn" title="Zoom in">+</button>
-      <button class="round-btn" id="cameraBtn" title="Camera">◉</button>
+      <button class="round-btn" id="cameraBtn" title="Flip camera">⇄</button>
       <button class="round-btn" id="micBtn" title="Mic">♫</button>
       <button class="go-live-pill" id="cameraStartBtn">Start camera</button>
       <button class="go-live-pill" id="goLiveBtn" style="display:none" disabled>GO LIVE</button>
@@ -181,8 +171,8 @@ body{background:#090a0c}
   let chatTimer=null, requestTimer=null, busy=false;
   let giftFeed=[];
   let videoEnabled=true, audioEnabled=true;
+  let facingMode="user";
 
-  // Zoom state
   let zoomLevel=1;
   let zoomCapabilities={min:1,max:1,step:0.1};
   const MAX_DIGITAL_ZOOM=3;
@@ -258,7 +248,13 @@ body{background:#090a0c}
     if(cameraStream) return cameraStream;
     try{
       cameraStream=await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:"user",width:{ideal:1080},height:{ideal:1920}},
+        video:{
+          facingMode,
+          width:{ideal:1280},
+          height:{ideal:720},
+          aspectRatio:{ideal:16/9},
+          zoom:1
+        },
         audio:true
       });
       $("preview").srcObject=cameraStream;
@@ -267,7 +263,9 @@ body{background:#090a0c}
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
 
-      // Detect native zoom capability
+      zoomLevel=1;
+      $("preview").style.transform="scale(1)";
+
       const vt=cameraStream.getVideoTracks()[0];
       if(vt && typeof vt.getCapabilities==="function"){
         try{
@@ -277,6 +275,7 @@ body{background:#090a0c}
             zoomCapabilities.max=caps.zoom.max||1;
             zoomCapabilities.step=caps.zoom.step||0.1;
             zoomLevel=zoomCapabilities.min;
+            vt.applyConstraints({advanced:[{zoom:zoomCapabilities.min}]}).catch(()=>{});
           }
         }catch{}
       }
@@ -288,6 +287,17 @@ body{background:#090a0c}
       status("Camera permission failed: "+e.message,"error");
       throw e;
     }
+  }
+
+  async function flipCamera(){
+    if(live){ status("Stop LIVE before flipping camera.","error"); return; }
+    if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+    cameraStream=null;
+    $("preview").srcObject=null;
+    facingMode=facingMode==="user"?"environment":"user";
+    zoomLevel=1;
+    zoomCapabilities={min:1,max:1,step:0.1};
+    await startCamera();
   }
 
   function applyZoom(){
@@ -563,7 +573,6 @@ body{background:#090a0c}
     $("preview").srcObject=null;
   }
 
-  // Pinch-to-zoom
   let pinchStartDist=null, pinchStartZoom=1;
 
   $("preview").addEventListener("touchstart",(e)=>{
@@ -597,7 +606,7 @@ body{background:#090a0c}
   $("loginBtn").onclick=login;
   $("registerBtn").onclick=register;
   $("cameraStartBtn").onclick=startCamera;
-  $("cameraBtn").onclick=()=>toggleTrack("video");
+  $("cameraBtn").onclick=flipCamera;
   $("micBtn").onclick=()=>toggleTrack("audio");
   $("zoomInBtn").onclick=zoomIn;
   $("zoomOutBtn").onclick=zoomOut;
