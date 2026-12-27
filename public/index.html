@@ -527,4 +527,221 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
     const text=$("chatInput").value.trim();
     if(!text||!currentRoom) return;
     try{
-      await api("/api/
+      await api("/api/chat/"+encodeURIComponent(currentRoom),{
+        method:"POST", body:JSON.stringify({text})
+      });
+      $("chatInput").value="";
+      await loadChat();
+    }catch(e){ alert(e.message); }
+  }
+
+  function openChat(){
+    if(!token){ openAuth(); return; }
+    $("chatDrawer").classList.add("open");
+    $("chatForm").classList.add("open");
+  }
+
+  async function openGiftModal(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      giftTypes=await api("/api/gift/types");
+      renderGiftGrid();
+      const meData=await api("/api/me");
+      $("myCoins").textContent=meData.coins;
+      selectedGift=null;
+      $("giftSelectedName").textContent="";
+      $("giftModal").classList.add("open");
+    }catch(e){ alert(e.message); }
+  }
+  function renderGiftGrid(){
+    const grid=$("giftGrid");
+    grid.replaceChildren();
+    giftTypes.forEach(g=>{
+      const btn=document.createElement("button");
+      btn.className="gift-item";
+      btn.type="button";
+      btn.innerHTML=`<span class="emoji">${g.icon}</span><span class="name">${g.name}</span><span class="price">${g.price} 🪙</span>`;
+      btn.onclick=()=>{
+        selectedGift=g;
+        grid.querySelectorAll(".gift-item").forEach(x=>x.classList.remove("selected"));
+        btn.classList.add("selected");
+        $("giftSelectedName").textContent=`Selected: ${g.icon} ${g.name}`;
+      };
+      grid.appendChild(btn);
+    });
+  }
+  async function sendGift(){
+    if(!selectedGift){ alert("Pick a gift first."); return; }
+    if(!currentRoom) return;
+    try{
+      const d=await api("/api/gift/send",{
+        method:"POST", body:JSON.stringify({room:currentRoom,giftId:selectedGift.id})
+      });
+      $("myCoins").textContent=d.coinsLeft;
+      $("giftModal").classList.remove("open");
+      await loadGiftFeed();
+      await loadChat();
+    }catch(e){ alert(e.message); }
+  }
+
+  function startCohostPolling(){
+    stopCohostPolling();
+    if(!currentRoom) return;
+    cohostTimer=setInterval(pollCohost,3000);
+    pollCohost();
+  }
+  function stopCohostPolling(){
+    clearInterval(cohostTimer); cohostTimer=null;
+  }
+  async function pollCohost(){
+    if(!currentRoom||!token) return;
+    try{
+      const d=await api("/api/cohost/status/"+encodeURIComponent(currentRoom));
+      const prev=cohostState;
+      cohostState=d.status||"none";
+      if(cohostState==="none"){
+        $("cohostLabel").textContent="Co-host";
+        $("cohostBtn").classList.remove("approved");
+      } else if(cohostState==="pending"){
+        $("cohostLabel").textContent="Requested";
+      } else if(cohostState==="approved"){
+        $("cohostLabel").textContent="Joining...";
+        if(prev!=="approved") await joinAsCohost();
+      } else if(cohostState==="declined"){
+        $("cohostLabel").textContent="Declined";
+      } else if(cohostState==="ended"){
+        $("cohostLabel").textContent="Ended";
+      }
+    }catch{}
+  }
+  async function requestCohost(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      await api("/api/cohost/request",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      $("cohostLabel").textContent="Requested";
+    }catch(e){ alert(e.message); }
+  }
+  async function joinAsCohost(){
+    if(!currentRoom) return;
+    try{
+      const d=await api("/api/cohost/join",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      if(room){ try{await room.disconnect()}catch{} }
+      room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+      room.on("trackSubscribed",(track)=>attach(track));
+      room.on("trackUnsubscribed",(track)=>track.detach().forEach(el=>el.remove()));
+      await room.connect(d.url,d.token);
+      const tracks=await LivekitClient.createLocalTracks({audio:true,video:true});
+      for(const t of tracks) await room.localParticipant.publishTrack(t);
+      $("cohostLabel").textContent="Co-host";
+      $("cohostBtn").classList.add("approved");
+    }catch(e){ $("cohostLabel").textContent="Co-host"; }
+  }
+
+  function openSettings(){
+    $("settingsDrawer").classList.add("open");
+    $("settingsBackdrop").classList.add("open");
+  }
+  function closeSettings(){
+    $("settingsDrawer").classList.remove("open");
+    $("settingsBackdrop").classList.remove("open");
+  }
+  function bindSwitch(el,key){
+    const on=localStorage.getItem(key)!=="0";
+    el.classList.toggle("on",on);
+    el.onclick=()=>{
+      const next=!el.classList.contains("on");
+      el.classList.toggle("on",next);
+      localStorage.setItem(key,next?"1":"0");
+    };
+  }
+
+  async function uploadAvatar(){
+    $("avatarFile").click();
+  }
+  $("avatarFile").addEventListener("change",async ()=>{
+    const file=$("avatarFile").files[0];
+    if(!file||!token) return;
+    if(file.size>900000){ alert("Image too large (max ~900KB)."); return; }
+    const reader=new FileReader();
+    reader.onload=async ()=>{
+      try{
+        await api("/api/avatar",{method:"POST",body:JSON.stringify({avatar:reader.result})});
+        await loadMe();
+        alert("Avatar updated.");
+      }catch(e){ alert(e.message); }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* Tap screen to like (single tap = like burst, double tap = 3 hearts) */
+  $("tapLayer").addEventListener("pointerdown", (e)=>{
+    if(!currentRoom) return;
+    const now=Date.now();
+    const isDouble = now - lastTap < 300;
+    lastTap=now;
+    if(isDouble){
+      sendTapLike(e.clientX, e.clientY-30);
+      sendTapLike(e.clientX-26, e.clientY+10);
+      sendTapLike(e.clientX+26, e.clientY+10);
+    } else {
+      sendTapLike(e.clientX, e.clientY);
+    }
+  });
+
+  $("loginBtn").onclick=login;
+  $("registerBtn").onclick=register;
+  $("authClose").onclick=closeAuth;
+  $("authModal").onclick=e=>{ if(e.target===e.currentTarget) closeAuth(); };
+  $("password").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
+
+  $("followBtn").onclick=toggleFollow;
+  $("likeBtn").onclick=toggleLike;
+  $("giftBtn").onclick=openGiftModal;
+  $("giftClose").onclick=()=>$("giftModal").classList.remove("open");
+  $("giftSend").onclick=sendGift;
+  $("cohostBtn").onclick=requestCohost;
+  $("leaveBtn").onclick=()=>{
+    userLeft=true;
+    stopCohostPolling();
+    leaveStream();
+  };
+  $("chatBtn").onclick=openChat;
+  $("chatClose").onclick=()=>{
+    $("chatDrawer").classList.remove("open");
+    $("chatForm").classList.remove("open");
+  };
+  $("chatForm").addEventListener("submit",sendChat);
+
+  $("navCreate").onclick=()=>{ if(!token) openAuth(); else location.href="/host.html"; };
+  $("navProfile").onclick=()=>{ if(!token) openAuth(); else openSettings(); };
+
+  $("settingsBtn").onclick=openSettings;
+  $("settingsClose").onclick=closeSettings;
+  $("settingsBackdrop").onclick=closeSettings;
+  $("avatarBtn").onclick=uploadAvatar;
+  $("logoutBtn").onclick=logout;
+
+  bindSwitch($("autoplaySwitch"),"hillix_autoplay");
+  bindSwitch($("lowDataSwitch"),"hillix_lowdata");
+  bindSwitch($("muteSwitch"),"hillix_mute");
+  bindSwitch($("notifySwitch"),"hillix_notify");
+  bindSwitch($("giftNotifySwitch"),"hillix_giftnotify");
+
+  window.addEventListener("beforeunload",clearTimers);
+
+  loadMe().finally(()=>{
+    if(token){
+      loadStreams();
+      pollTimer=setInterval(loadStreams,5000);
+    }
+  });
+})();
+</script>
+</body>
+</html>
