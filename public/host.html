@@ -98,7 +98,7 @@ body{background:#090a0c}
 <div class="stage" id="stage">
   <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
   <video id="preview" autoplay muted playsinline></video>
-  <div class="zoom-badge" id="zoomBadge">0.8x</div>
+  <div class="zoom-badge" id="zoomBadge">0.4x</div>
 
   <div class="status-toast" id="streamStatus">Camera is not started.</div>
 
@@ -173,9 +173,9 @@ body{background:#090a0c}
   let videoEnabled=true, audioEnabled=true;
   let facingMode="user";
 
-  // Zoom & mirror defaults: start slightly pulled back (0.8x) and mirrored for selfie
-  const DEFAULT_DIGITAL_ZOOM=0.8;
-  const MIN_DIGITAL_ZOOM=0.6;
+  // Pulled back by 4 extra steps from 0.8 -> 0.4
+  const DEFAULT_DIGITAL_ZOOM=0.4;
+  const MIN_DIGITAL_ZOOM=0.4;
   const MAX_DIGITAL_ZOOM=3;
   let zoomLevel=DEFAULT_DIGITAL_ZOOM;
   let zoomCapabilities={min:1,max:1,step:0.1};
@@ -266,7 +266,6 @@ body{background:#090a0c}
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
 
-      // Reset to wide start
       zoomCapabilities={min:1,max:1,step:0.1};
       zoomLevel=DEFAULT_DIGITAL_ZOOM;
 
@@ -278,7 +277,6 @@ body{background:#090a0c}
             zoomCapabilities.min=caps.zoom.min||1;
             zoomCapabilities.max=caps.zoom.max||1;
             zoomCapabilities.step=caps.zoom.step||0.1;
-            // Start at minimum hardware zoom for widest view
             zoomLevel=zoomCapabilities.min;
             vt.applyConstraints({advanced:[{zoom:zoomCapabilities.min}]}).catch(()=>{});
           }
