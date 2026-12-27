@@ -8,8 +8,8 @@
 <link rel="icon" href="/assets/hillix-live-icon.svg">
 <style>
 :root{color-scheme:dark;--gold:#f5c84b;--gold-deep:#b77a24;--ink:#090a0c}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--ink);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--ink);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
 button,input{font:inherit}button{cursor:pointer}
 body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transparent 38%),#090a0c}
 
@@ -24,14 +24,28 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
 
 .feed{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;padding-bottom:72px}
 .stream-screen{position:relative;height:calc(100vh - 72px);min-height:520px;scroll-snap-align:start;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 20%,#34273d 0,#15131a 55%,#090a0c 100%)}
-.stream-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+.stream-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;pointer-events:none}
+.tap-layer{position:absolute;inset:0;z-index:2;cursor:pointer}
 .stream-screen.no-stream::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(245,200,75,.18),transparent 38%)}
-.empty-live{position:relative;text-align:center;z-index:2}
+.empty-live{position:relative;text-align:center;z-index:3;pointer-events:none}
 .empty-live .pulse{width:74px;height:74px;border:1px solid rgba(255,255,255,.18);border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:32px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px)}
 .empty-live h1{margin:0 0 8px;font-size:26px}
 .empty-live p{margin:0;color:rgba(255,255,255,.68)}
 
-.stream-meta{position:absolute;z-index:4;left:18px;right:78px;bottom:20px;text-shadow:0 1px 6px #000}
+/* TikTok floating hearts */
+.heart-burst{
+  position:absolute;z-index:6;pointer-events:none;
+  font-size:34px;color:#ffe58a;text-shadow:0 2px 12px rgba(245,200,75,.8);
+  animation:floatUp 0.9s ease-out forwards;
+}
+@keyframes floatUp{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}
+  20%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(-8deg)}
+  100%{opacity:0;transform:translate(-50%,-160%) scale(1.7) rotate(12deg)}
+}
+
+.stream-meta{position:absolute;z-index:4;left:18px;right:78px;bottom:20px;text-shadow:0 1px 6px #000;pointer-events:none}
+.stream-meta button{pointer-events:auto}
 .creator{display:flex;align-items:center;gap:9px;margin-bottom:12px}
 .creator img,.creator-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#333}
 .creator strong{font-size:15px}
@@ -43,7 +57,7 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
 .rail{position:absolute;z-index:5;right:10px;bottom:18px;width:56px;display:flex;flex-direction:column;align-items:center;gap:15px}
 .rail button{border:0;background:none;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-shadow:0 1px 5px #000}
 .rail .icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.56);backdrop-filter:blur(8px);font-size:22px;transition:.15s}
-.rail button.liked .icon{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.rail button.liked .icon,.rail button.approved .icon{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
 
 .chat-drawer{position:absolute;z-index:8;left:0;right:0;bottom:0;height:46%;transform:translateY(102%);transition:.25s ease;background:rgba(12,12,14,.94);border-radius:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.12);padding:12px 12px 90px}
 .chat-drawer.open{transform:none}
@@ -130,6 +144,8 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
 <main class="feed">
   <section class="stream-screen no-stream" id="screen">
     <video id="remoteVideo" autoplay muted playsinline></video>
+    <div class="tap-layer" id="tapLayer" title="Tap to like"></div>
+
     <div class="empty-live" id="emptyLive"><div class="pulse">▶</div><h1>Live Now</h1><p id="emptyText">No live streams right now</p></div>
 
     <div class="stream-meta" id="streamMeta" style="display:none">
@@ -241,6 +257,7 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
   let giftTypes=[], selectedGift=null, giftFeed=[];
   let cohostState="none";
   let liked=false;
+  let lastTap=0;
 
   async function api(path, options={}){
     const headers={"Content-Type":"application/json",...(options.headers||{})};
@@ -434,6 +451,33 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
     }catch(e){ alert(e.message); }
   }
 
+  /* ---- FLOATING HEART ON TAP / DOUBLE TAP ---- */
+  function spawnHeart(x, y){
+    const screen=$("screen");
+    const rect=screen.getBoundingClientRect();
+    const heart=document.createElement("div");
+    heart.className="heart-burst";
+    heart.textContent="♥";
+    heart.style.left=(x-rect.left)+"px";
+    heart.style.top=(y-rect.top)+"px";
+    screen.appendChild(heart);
+    setTimeout(()=>heart.remove(), 900);
+  }
+
+  async function sendTapLike(x, y){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    spawnHeart(x, y);
+    try{
+      const d=await api("/api/like",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      liked=true;
+      $("likeCount").textContent=d.count||0;
+      $("likeBtn").classList.add("liked");
+    }catch{}
+  }
+
   async function toggleLike(){
     if(!token){ openAuth(); return; }
     if(!currentRoom) return;
@@ -483,49 +527,4 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
     const text=$("chatInput").value.trim();
     if(!text||!currentRoom) return;
     try{
-      await api("/api/chat/"+encodeURIComponent(currentRoom),{
-        method:"POST", body:JSON.stringify({text})
-      });
-      $("chatInput").value="";
-      await loadChat();
-    }catch(e){ alert(e.message); }
-  }
-
-  function openChat(){
-    if(!token){ openAuth(); return; }
-    $("chatDrawer").classList.add("open");
-    $("chatForm").classList.add("open");
-  }
-
-  async function openGiftModal(){
-    if(!token){ openAuth(); return; }
-    if(!currentRoom) return;
-    try{
-      giftTypes=await api("/api/gift/types");
-      renderGiftGrid();
-      const meData=await api("/api/me");
-      $("myCoins").textContent=meData.coins;
-      selectedGift=null;
-      $("giftSelectedName").textContent="";
-      $("giftModal").classList.add("open");
-    }catch(e){ alert(e.message); }
-  }
-  function renderGiftGrid(){
-    const grid=$("giftGrid");
-    grid.replaceChildren();
-    giftTypes.forEach(g=>{
-      const btn=document.createElement("button");
-      btn.className="gift-item";
-      btn.type="button";
-      btn.innerHTML=`<span class="emoji">${g.icon}</span><span class="name">${g.name}</span><span class="price">${g.price} 🪙</span>`;
-      btn.onclick=()=>{
-        selectedGift=g;
-        grid.querySelectorAll(".gift-item").forEach(x=>x.classList.remove("selected"));
-        btn.classList.add("selected");
-        $("giftSelectedName").textContent=`Selected: ${g.icon} ${g.name}`;
-      };
-      grid.appendChild(btn);
-    });
-  }
-  async function sendGift(){
-    if(!selectedGift
+      await api("/api/
