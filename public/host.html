@@ -197,7 +197,7 @@ body{background:#000}
       <div class="stage" id="stage">
         <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
         <video id="preview" autoplay muted playsinline></video>
-        <div class="zoom-badge" id="zoomBadge">0.5x</div>
+        <div class="zoom-badge" id="zoomBadge">1.0x</div>
         <div class="status-toast" id="streamStatus">Camera is not started.</div>
 
         <div class="live-top">
@@ -276,7 +276,9 @@ body{background:#000}
   let chatTimer=null, requestTimer=null, busy=false;
   let giftFeed=[], audioEnabled=true, facingMode="user";
 
-  const DEFAULT_DIGITAL_ZOOM=0.5, MIN_DIGITAL_ZOOM=0.4, MAX_DIGITAL_ZOOM=3;
+  // FIX: default zoom = 1 (no shrink). Previous 0.5/0.4 made the preview
+  // look like the camera wasn't opening (scaled to half size).
+  const DEFAULT_DIGITAL_ZOOM=1, MIN_DIGITAL_ZOOM=1, MAX_DIGITAL_ZOOM=3;
   let zoomLevel=DEFAULT_DIGITAL_ZOOM;
   let zoomCapabilities={min:1,max:1,step:0.1};
 
@@ -330,6 +332,8 @@ body{background:#000}
   }
   function applyEffect(){
     const fx=EFFECTS.find(e=>e.id===currentEffect)||EFFECTS[0];
+    // Mirror only the local preview (selfie view). Viewers receive the
+    // un-mirrored track from LiveKit, so they see the correct orientation.
     const mirror=facingMode==="user"?" scaleX(-1)":" scaleX(1)";
     $("preview").style.filter = fx.css==="none" ? "none" : fx.css;
     $("preview").style.transform = `scale(${zoomLevel})`+mirror;
@@ -396,8 +400,9 @@ body{background:#000}
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
 
+      // FIX: start at 1x so the preview fills the stage immediately.
       zoomCapabilities={min:1,max:1,step:0.1};
-      zoomLevel=DEFAULT_DIGITAL_ZOOM;
+      zoomLevel=1;
       const vt=cameraStream.getVideoTracks()[0];
       if(vt && typeof vt.getCapabilities==="function"){
         try{
@@ -423,7 +428,8 @@ body{background:#000}
     if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
     cameraStream=null; $("preview").srcObject=null;
     facingMode=facingMode==="user"?"environment":"user";
-    zoomCapabilities={min:1,max:1,step:0.1}; zoomLevel=DEFAULT_DIGITAL_ZOOM;
+    // FIX: reset to 1x, not 0.5
+    zoomCapabilities={min:1,max:1,step:0.1}; zoomLevel=1;
     await startCamera();
   }
 
@@ -437,7 +443,8 @@ body{background:#000}
       $("preview").style.transform="scale(1)"+mirror;
       showZoomBadge(clamped);
     }else{
-      const cssScale=Math.min(Math.max(zoomLevel,MIN_DIGITAL_ZOOM),MAX_DIGITAL_ZOOM);
+      // FIX: never scale below 1 (was MIN_DIGITAL_ZOOM=0.4 -> tiny preview)
+      const cssScale=Math.min(Math.max(zoomLevel,1),MAX_DIGITAL_ZOOM);
       $("preview").style.transform=`scale(${cssScale})`+mirror;
       showZoomBadge(cssScale);
     }
@@ -646,7 +653,8 @@ body{background:#000}
       if(zoomCapabilities.max>zoomCapabilities.min){
         zoomLevel=Math.min(Math.max(pinchStartZoom*scale,zoomCapabilities.min),zoomCapabilities.max);
       }else{
-        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,MIN_DIGITAL_ZOOM),MAX_DIGITAL_ZOOM);
+        // FIX: pinch min is 1 (was MIN_DIGITAL_ZOOM=0.4)
+        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,1),MAX_DIGITAL_ZOOM);
       }
       applyZoom();
     }
