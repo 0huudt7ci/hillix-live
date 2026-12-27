@@ -9,8 +9,13 @@ function ensureDatabase() {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   if (!fs.existsSync(FILE)) {
     write({
-      users: [], streams: [], chats: {}, gifts: [],
-      cohostRequests: [], follows: [], likes: {}
+      users: [],
+      streams: [],
+      chats: {},
+      gifts: [],
+      cohostRequests: [],
+      follows: [],
+      likes: {}
     });
   }
 }
@@ -54,26 +59,38 @@ function nextId(items) {
 const db = {
   findUserByEmail(email) {
     const normalized = String(email || '').trim().toLowerCase();
-    return read().users.find(u => String(u.email || '').toLowerCase() === normalized);
+    return read().users.find(
+      user => String(user.email || '').toLowerCase() === normalized
+    );
   },
+
   findUserById(id) {
-    return read().users.find(u => String(u.id) === String(id));
+    return read().users.find(user => String(user.id) === String(id));
   },
+
   addUser(user) {
     const data = read();
     const email = String(user.email || '').trim().toLowerCase();
     if (!email) throw new Error('Email is required.');
-    if (data.users.some(u => String(u.email).toLowerCase() === email))
+    if (data.users.some(u => String(u.email).toLowerCase() === email)) {
       throw new Error('Email already registered.');
+    }
     const newUser = {
-      id: nextId(data.users), email, password: user.password,
-      role: 'viewer', approved: 0, avatar: '', coins: 1000,
-      ...user, email
+      id: nextId(data.users),
+      email,
+      password: user.password,
+      role: 'viewer',
+      approved: 0,
+      avatar: '',
+      coins: 1000,
+      ...user,
+      email
     };
     data.users.push(newUser);
     write(data);
     return newUser;
   },
+
   updateUser(id, changes) {
     const data = read();
     const user = data.users.find(u => String(u.id) === String(id));
@@ -82,127 +99,196 @@ const db = {
     write(data);
     return user;
   },
+
   deleteUser(id) {
     const data = read();
     data.users = data.users.filter(u => String(u.id) !== String(id));
-    data.cohostRequests = data.cohostRequests.filter(r => String(r.user_id) !== String(id));
+    data.cohostRequests = data.cohostRequests.filter(
+      request => String(request.user_id) !== String(id)
+    );
     data.follows = data.follows.filter(
-      f => String(f.follower_id) !== String(id) && String(f.followee_id) !== String(id)
+      f =>
+        String(f.follower_id) !== String(id) &&
+        String(f.followee_id) !== String(id)
     );
     write(data);
   },
-  getUsers() { return read().users; },
+
+  getUsers() {
+    return read().users;
+  },
 
   addStream(stream) {
     const data = read();
-    const existing = data.streams.find(s => s.room === stream.room && s.is_live === 1);
+    const existing = data.streams.find(
+      s => s.room === stream.room && s.is_live === 1
+    );
     if (existing) throw new Error('This stream room is already active.');
-    const newStream = { id: nextId(data.streams), is_live: 1, started_at: Date.now(), ...stream };
+
+    const newStream = {
+      id: nextId(data.streams),
+      is_live: 1,
+      started_at: Date.now(),
+      ...stream
+    };
     data.streams.push(newStream);
     write(data);
     return newStream;
   },
+
   stopStream(room, userId, force = false) {
     const data = read();
     let stopped = false;
+
     data.streams.forEach(stream => {
-      if (stream.room === room && stream.is_live === 1 &&
-          (force || String(stream.user_id) === String(userId))) {
+      if (
+        stream.room === room &&
+        stream.is_live === 1 &&
+        (force || String(stream.user_id) === String(userId))
+      ) {
         stream.is_live = 0;
         stream.stopped_at = Date.now();
         stopped = true;
       }
     });
+
     if (stopped) {
       data.cohostRequests.forEach(request => {
-        if (request.room === room && ['pending','approved'].includes(request.status)) {
+        if (
+          request.room === room &&
+          ['pending', 'approved'].includes(request.status)
+        ) {
           request.status = 'ended';
           request.updated_at = Date.now();
         }
       });
     }
+
     write(data);
     return stopped;
   },
-  getLiveStreams() { return read().streams.filter(s => s.is_live === 1); },
-  getAllStreams() { return read().streams; },
+
+  getLiveStreams() {
+    return read().streams.filter(s => s.is_live === 1);
+  },
+
+  getAllStreams() {
+    return read().streams;
+  },
+
   findLiveByRoom(room) {
     return read().streams.find(s => s.room === room && s.is_live === 1);
   },
 
   getCohostRequest(room, userId) {
     return read().cohostRequests.find(
-      r => r.room === room && String(r.user_id) === String(userId)
+      request =>
+        request.room === room && String(request.user_id) === String(userId)
     );
   },
+
   getCohostRequests(room) {
     return read().cohostRequests.filter(
-      r => r.room === room && r.status === 'pending'
+      request => request.room === room && request.status === 'pending'
     );
   },
+
   requestCohost(room, userId) {
     const data = read();
     let request = data.cohostRequests.find(
-      i => i.room === room && String(i.user_id) === String(userId)
+      item =>
+        item.room === room && String(item.user_id) === String(userId)
     );
-    if (request && ['pending','approved'].includes(request.status)) return request;
+    if (request && ['pending', 'approved'].includes(request.status)) {
+      return request;
+    }
     if (request) {
       request.status = 'pending';
       request.requested_at = Date.now();
       request.updated_at = Date.now();
     } else {
-      request = { room, user_id: userId, status: 'pending', requested_at: Date.now() };
+      request = {
+        room,
+        user_id: userId,
+        status: 'pending',
+        requested_at: Date.now()
+      };
       data.cohostRequests.push(request);
     }
     write(data);
     return request;
   },
+
   setCohostStatus(room, userId, status) {
-    const allowed = ['pending','approved','declined','ended'];
+    const allowed = ['pending', 'approved', 'declined', 'ended'];
     if (!allowed.includes(status)) throw new Error('Invalid co-host status.');
+
     const data = read();
     const request = data.cohostRequests.find(
-      i => i.room === room && String(i.user_id) === String(userId)
+      item =>
+        item.room === room && String(item.user_id) === String(userId)
     );
     if (!request) return null;
+
     request.status = status;
     request.updated_at = Date.now();
     write(data);
     return request;
   },
 
-  getChat(room) { return read().chats[room] || []; },
+  getChat(room) {
+    return read().chats[room] || [];
+  },
+
   addChat(room, email, text) {
     const data = read();
     if (!data.chats[room]) data.chats[room] = [];
+
     const message = {
-      email: String(email || '').slice(0,120),
-      text: String(text || '').slice(0,500),
+      email: String(email || '').slice(0, 120),
+      text: String(text || '').slice(0, 500),
       time: Date.now()
     };
+
     data.chats[room].push(message);
-    if (data.chats[room].length > 200) data.chats[room] = data.chats[room].slice(-200);
+    if (data.chats[room].length > 200) {
+      data.chats[room] = data.chats[room].slice(-200);
+    }
+
     write(data);
     return message;
   },
 
   addGift(gift) {
     const data = read();
-    const newGift = { id: nextId(data.gifts), time: Date.now(), ...gift };
+    const newGift = {
+      id: nextId(data.gifts),
+      time: Date.now(),
+      ...gift
+    };
     data.gifts.push(newGift);
-    if (data.gifts.length > 10000) data.gifts = data.gifts.slice(-10000);
+    if (data.gifts.length > 10000) {
+      data.gifts = data.gifts.slice(-10000);
+    }
     write(data);
     return newGift;
   },
-  getGifts(room) { return read().gifts.filter(g => g.room === room); },
-  getAllGifts() { return read().gifts; },
+
+  getGifts(room) {
+    return read().gifts.filter(gift => gift.room === room);
+  },
+
+  getAllGifts() {
+    return read().gifts;
+  },
 
   // ---- FOLLOWS ----
   follow(followerId, followeeId) {
     const data = read();
     const exists = data.follows.some(
-      f => String(f.follower_id) === String(followerId) &&
-           String(f.followee_id) === String(followeeId)
+      f =>
+        String(f.follower_id) === String(followerId) &&
+        String(f.followee_id) === String(followeeId)
     );
     if (!exists) {
       data.follows.push({
@@ -214,26 +300,38 @@ const db = {
     }
     return true;
   },
+
   unfollow(followerId, followeeId) {
     const data = read();
     data.follows = data.follows.filter(
-      f => !(String(f.follower_id) === String(followerId) &&
-             String(f.followee_id) === String(followeeId))
+      f =>
+        !(
+          String(f.follower_id) === String(followerId) &&
+          String(f.followee_id) === String(followeeId)
+        )
     );
     write(data);
     return true;
   },
+
   isFollowing(followerId, followeeId) {
     return read().follows.some(
-      f => String(f.follower_id) === String(followerId) &&
-           String(f.followee_id) === String(followeeId)
+      f =>
+        String(f.follower_id) === String(followerId) &&
+        String(f.followee_id) === String(followeeId)
     );
   },
+
   getFollowers(userId) {
-    return read().follows.filter(f => String(f.followee_id) === String(userId));
+    return read().follows.filter(
+      f => String(f.followee_id) === String(userId)
+    );
   },
+
   getFollowing(userId) {
-    return read().follows.filter(f => String(f.follower_id) === String(userId));
+    return read().follows.filter(
+      f => String(f.follower_id) === String(userId)
+    );
   },
 
   // ---- LIKES ----
@@ -246,14 +344,21 @@ const db = {
     }
     return data.likes[room].length;
   },
+
   unlikeRoom(room, userId) {
     const data = read();
     if (!data.likes[room]) return 0;
-    data.likes[room] = data.likes[room].filter(id => String(id) !== String(userId));
+    data.likes[room] = data.likes[room].filter(
+      id => String(id) !== String(userId)
+    );
     write(data);
     return data.likes[room].length;
   },
-  getLikeCount(room) { return (read().likes[room] || []).length; },
+
+  getLikeCount(room) {
+    return (read().likes[room] || []).length;
+  },
+
   hasLiked(room, userId) {
     return (read().likes[room] || []).map(String).includes(String(userId));
   }
