@@ -1,987 +1,225 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#180b13">
-  <meta name="description" content="HILLIX LIVE — watch live streams, chat and send virtual gifts.">
-  <title>HILLIX LIVE — Watch</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<title>HILLIX LIVE</title>
+<link rel="icon" href="/assets/hillix-live-icon.svg">
+<style>
+:root{color-scheme:dark;--gold:#f5c84b;--gold-deep:#b77a24;--ink:#090a0c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transparent 38%),#090a0c}
 
-  <link rel="icon" href="/assets/hillix-live-icon.svg">
-  <link rel="stylesheet" href="/assets/app-theme.css">
+.topbar{height:64px;position:fixed;z-index:30;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(180deg,rgba(9,10,12,.88),transparent)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.02em}
+.brand img{width:38px;height:38px}
+.brand b:last-child{color:var(--gold)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.top-actions a,.top-actions button{height:38px;border:0;border-radius:8px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;color:#fff;background:rgba(255,255,255,.09);font-weight:700;font-size:13px}
+.top-actions .live-link{background:linear-gradient(135deg,#ffe58a,#c58a2e)!important;color:#211706!important}
+.top-actions .icon-btn{width:38px;padding:0;justify-content:center;font-size:18px}
 
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+.feed{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;padding-bottom:72px}
+.stream-screen{position:relative;height:calc(100vh - 72px);min-height:520px;scroll-snap-align:start;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 20%,#34273d 0,#15131a 55%,#090a0c 100%)}
+.stream-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+.stream-screen.no-stream::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(245,200,75,.18),transparent 38%)}
+.empty-live{position:relative;text-align:center;z-index:2}
+.empty-live .pulse{width:74px;height:74px;border:1px solid rgba(255,255,255,.18);border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:32px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+.empty-live h1{margin:0 0 8px;font-size:26px}
+.empty-live p{margin:0;color:rgba(255,255,255,.68)}
 
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #180b13;
-      color: #f8eaf1;
-      min-height: 100vh;
-    }
+.stream-meta{position:absolute;z-index:4;left:18px;right:78px;bottom:20px;text-shadow:0 1px 6px #000}
+.creator{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.creator img,.creator-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#333}
+.creator strong{font-size:15px}
+.creator .follow{border:0;border-radius:5px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:800;font-size:12px;padding:6px 9px}
+.creator .follow.following{background:rgba(255,255,255,.2);color:#fff}
+.creator .meta-line{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+.caption{font-size:14px;font-weight:650}
 
-    header {
-      background: #24101b;
-      border-bottom: 1px solid #4a2638;
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
+.rail{position:absolute;z-index:5;right:10px;bottom:18px;width:56px;display:flex;flex-direction:column;align-items:center;gap:15px}
+.rail button{border:0;background:none;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-shadow:0 1px 5px #000}
+.rail .icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.56);backdrop-filter:blur(8px);font-size:22px;transition:.15s}
+.rail button.liked .icon{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
 
-    .brand { display: flex; align-items: center; }
-    .brand-logo { height: 42px; width: auto; }
+.chat-drawer{position:absolute;z-index:8;left:0;right:0;bottom:0;height:46%;transform:translateY(102%);transition:.25s ease;background:rgba(12,12,14,.94);border-radius:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.12);padding:12px 12px 90px}
+.chat-drawer.open{transform:none}
+.chat-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px;font-weight:800}
+.chat-head button{border:0;background:none;color:#fff;font-size:22px}
+.messages{height:calc(100% - 38px);overflow-y:auto}
+.chat-line{padding:7px 0;font-size:13px}
+.chat-line b{color:var(--gold)}
+.chat-gift{padding:6px 0;font-size:13px;color:#ffe58a;font-weight:700}
+.chat-compose{position:fixed;z-index:12;left:10px;right:10px;bottom:82px;display:none}
+.chat-compose.open{display:flex}
+.chat-compose input{flex:1;height:42px;border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:0 15px;background:rgba(20,20,20,.92);color:#fff}
+.chat-compose button{width:42px;height:42px;border:0;border-radius:50%;margin-left:7px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
 
-    nav { display: flex; gap: 16px; flex-wrap: wrap; }
-    nav a {
-      color: #d6afc4;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    nav a:hover { color: white; }
+.bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:72px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:rgba(8,9,11,.96);border-top:1px solid rgba(255,255,255,.09)}
+.bottom-nav a,.bottom-nav button{border:0;background:none;color:rgba(255,255,255,.68);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}
+.bottom-nav .active{color:#fff}
+.bottom-nav .create{width:46px;height:34px;border-radius:9px;background:linear-gradient(90deg,#9f6f24 0 42%,#ffe58a 58%);position:relative}
+.bottom-nav .create::after{content:"+";position:absolute;inset:4px;border-radius:7px;background:#fff;color:#111;font-size:24px;line-height:26px}
 
-    main { max-width: 1100px; margin: auto; padding: 28px 20px; }
-    h1 { font-size: 22px; margin-bottom: 16px; }
-    h2, h3 { margin-bottom: 14px; }
+.auth-modal,.gift-modal{position:fixed;z-index:100;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px)}
+.auth-modal.open,.gift-modal.open{display:grid}
+.auth-card,.gift-card{position:relative;width:min(390px,100%);border-radius:18px;background:#18191d;border:1px solid rgba(255,255,255,.12);padding:22px}
+.auth-card h2,.gift-card h2{margin:0 0 5px}
+.auth-card p,.gift-card p{margin:0 0 18px;color:#aaa}
+.auth-card input{width:100%;height:48px;border:1px solid #34353b;border-radius:9px;background:#111216;color:#fff;padding:0 13px;margin-bottom:9px}
+.auth-card button{width:100%;height:48px;border:0;border-radius:9px;font-weight:800}
+.auth-card .login{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.auth-card .register{margin-top:8px;background:#303136;color:#fff}
+.auth-card .close,.gift-card .close{position:absolute;right:14px;top:12px;width:36px;height:36px;background:none;color:#aaa;font-size:22px;border:0}
+.auth-msg{min-height:20px;font-size:13px;color:#ff7a93;margin-top:10px}
 
-    .card {
-      background: #2a1522;
-      border: 1px solid #4c2b3c;
-      padding: 22px;
-      border-radius: 14px;
-      margin-bottom: 22px;
-    }
+.gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.gift-item{border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#111216;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff}
+.gift-item .emoji{font-size:26px}
+.gift-item .name{font-size:10px;color:#ccc}
+.gift-item .price{font-size:10px;color:#f5c84b;font-weight:700}
+.gift-item.selected{border-color:#f5c84b;background:#1c1a12}
+.coins-line{display:flex;justify-content:space-between;font-size:13px;color:#ccc;margin-bottom:8px}
+.gift-send{width:100%;height:46px;border:0;border-radius:9px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:900}
 
-    input {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #613d52;
-      background: #1a0d15;
-      color: #fff1f7;
-      margin-bottom: 8px;
-      width: 100%;
-      max-width: 340px;
-    }
+.settings-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.2s}
+.settings-backdrop.open{opacity:1;pointer-events:auto}
+.settings-drawer{position:fixed;z-index:91;top:0;right:0;bottom:0;width:min(340px,88vw);background:#121317;border-left:1px solid rgba(255,255,255,.1);transform:translateX(102%);transition:.25s ease;display:flex;flex-direction:column}
+.settings-drawer.open{transform:none}
+.settings-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.settings-head h3{margin:0;font-size:16px}
+.settings-head button{border:0;background:none;color:#aaa;font-size:22px}
+.settings-body{padding:10px 14px;overflow-y:auto;flex:1}
+.settings-section{margin-bottom:18px}
+.settings-section h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a92}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.set-row .sub{font-size:11px;color:#8a8a92;margin-top:2px}
+.set-row button{height:34px;border:0;border-radius:7px;padding:0 12px;background:#2a2c32;color:#fff;font-size:12px;font-weight:700}
+.set-row button.gold{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.set-row .danger{background:#5a2a2a;color:#ffb4b4}
+.switch{position:relative;width:44px;height:24px;border-radius:12px;background:#33353c;border:0;cursor:pointer;transition:.2s;flex-shrink:0}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:linear-gradient(135deg,#ffe58a,#c58a2e)}
+.switch.on::after{left:23px}
+.profile-box{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#0e0f12;border:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+.profile-box img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#333}
+.profile-box .email{font-size:13px;font-weight:700}
+.profile-box .role{font-size:11px;color:#8a8a92}
 
-    button {
-      background: #cf347b;
-      color: white;
-      border: 0;
-      padding: 10px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      margin: 4px;
-    }
-
-    button:hover { background: #b92768; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-
-    button.gray { background: #503145; }
-    button.gray:hover { background: #68405a; }
-
-    button.gold { background: #f59e0b; color: #111; }
-    button.gold:hover { background: #d97706; }
-
-    .msg {
-      color: #f87171;
-      margin-top: 8px;
-      min-height: 20px;
-      font-size: 14px;
-    }
-
-    .success-msg { color: #86efac; }
-
-    .profile-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .profile-bar span { color: #d6afc4; font-size: 14px; }
-    .coins { color: #f59e0b !important; font-weight: 700; }
-
-    .avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      object-fit: cover;
-      vertical-align: middle;
-      background: #503145;
-    }
-
-    .avatar-lg { width: 44px; height: 44px; }
-
-    .live-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border-bottom: 1px solid #49283a;
-    }
-
-    .live-item:last-child { border-bottom: 0; }
-
-    .live-info {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .badge {
-      display: inline-block;
-      background: #dc2626;
-      color: white;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 5px;
-    }
-
-    .viewer-pill { color: #d6afc4; font-size: 13px; }
-
-    .watch-layout { display: flex; gap: 16px; flex-wrap: wrap; }
-    .watch-left { flex: 1; min-width: 280px; }
-
-    video {
-      width: 100%;
-      max-width: 760px;
-      background: black;
-      border-radius: 12px;
-      margin-top: 12px;
-      aspect-ratio: 16 / 9;
-      object-fit: contain;
-    }
-
-    .viewer-count { color: #d6afc4; margin-top: 8px; font-size: 14px; }
-
-    .chat-box {
-      width: 300px;
-      background: #1b1018;
-      border: 1px solid #49283a;
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      min-height: 360px;
-    }
-
-    .chat-messages {
-      flex: 1;
-      height: 300px;
-      max-height: 380px;
-      overflow-y: auto;
-      margin-bottom: 8px;
-      font-size: 14px;
-      overflow-wrap: anywhere;
-    }
-
-    .chat-msg {
-      padding: 7px 0;
-      border-bottom: 1px solid #49283a;
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-    }
-
-    .chat-msg b { color: #f9a8d4; }
-    .gift-msg {
-      padding: 7px 0;
-      border-bottom: 1px solid #49283a;
-      color: #f59e0b;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-
-    .gift-panel {
-      display: none;
-      background: #1b1018;
-      border: 1px solid #49283a;
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-
-    .gift-panel.open { display: block; }
-
-    .gift-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .gift-btn {
-      background: #2a1522;
-      border: 1px solid #613d52;
-      padding: 8px 4px;
-      border-radius: 8px;
-      text-align: center;
-      color: #f8eaf1;
-      font-size: 12px;
-      margin: 0;
-    }
-
-    .gift-btn:hover { border-color: #f59e0b; }
-    .gift-btn .ic { font-size: 22px; display: block; }
-
-    .welcome-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgb(0 0 0 / 72%);
-    }
-
-    .welcome-overlay.open { display: flex; }
-
-    .welcome-card {
-      width: min(460px, 100%);
-      padding: 34px 28px;
-      border: 1px solid #71465f;
-      border-radius: 20px;
-      background: linear-gradient(145deg, #3a1c30, #1d1019);
-      text-align: center;
-    }
-
-    .welcome-mark {
-      margin-bottom: 10px;
-      color: #f9a8d4;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: .18em;
-    }
-
-    .welcome-card h1 { font-size: clamp(24px, 6vw, 34px); }
-    .welcome-card p { margin-bottom: 22px; color: #e6bfd3; }
-    .welcome-card button { margin: 0; padding: 12px 24px; }
-
-    @media (max-width: 700px) {
-      header { padding: 12px 14px; flex-wrap: wrap; }
-      .brand-logo { height: 36px; }
-      main { padding: 16px 12px; }
-      .card { padding: 16px; }
-      .watch-layout { flex-direction: column; }
-      .chat-box { width: 100%; }
-      video { max-width: 100%; }
-      .live-item { align-items: flex-start; }
-    }
-  </style>
+@media(min-width:760px){
+.feed{width:430px;margin:auto;border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}
+.topbar{padding-left:max(22px,calc((100vw - 430px)/2));padding-right:max(22px,calc((100vw - 430px)/2));}
+.bottom-nav{width:430px;left:50%;transform:translateX(-50%)}
+}
+</style>
 </head>
-
 <body>
-<header>
-  <div class="brand">
-    <img class="brand-logo" src="/assets/hillix-live-logo.svg" alt="HILLIX LIVE">
-  </div>
 
-  <nav>
-    <a href="/">Watch</a>
-    <a href="/host.html">Go Live</a>
-    <a href="/admin.html">Owner</a>
-  </nav>
+<header class="topbar">
+  <div class="brand"><img src="/assets/hillix-live-icon.svg" alt=""><span>HILLIX <b>LIVE</b></span></div>
+  <div class="top-actions">
+    <a href="/" class="active">For You</a>
+    <a href="/host.html" class="live-link">Go LIVE</a>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+  </div>
 </header>
 
-<div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true">
-  <div class="welcome-card">
-    <div class="welcome-mark">HILLIX LIVE</div>
-    <h1>WELCOME TO HILLIX LIVE</h1>
-    <p>THE ROOMS OF FANS</p>
-    <button id="enterButton" type="button">Enter HILLIX LIVE</button>
-  </div>
-</div>
+<main class="feed">
+  <section class="stream-screen no-stream" id="screen">
+    <video id="remoteVideo" autoplay muted playsinline></video>
+    <div class="empty-live" id="emptyLive"><div class="pulse">▶</div><h1>Live Now</h1><p id="emptyText">No live streams right now</p></div>
 
-<main>
-  <h1>HILLIX LIVE — Watch Live Streams</h1>
-
-  <section id="loginBox" class="card">
-    <h3>Login or Register to Watch</h3>
-
-    <input id="email" type="email" autocomplete="email" placeholder="Email address">
-    <input id="password" type="password" autocomplete="current-password" placeholder="Password">
-
-    <div>
-      <button id="loginButton">Login</button>
-      <button id="registerButton" class="gray">Register</button>
-    </div>
-
-    <div id="loginMsg" class="msg" role="status"></div>
-  </section>
-
-  <section id="watchBox" class="card" style="display:none">
-    <div class="profile-bar">
-      <img id="myAvatar" class="avatar avatar-lg" alt="My avatar" style="display:none">
-      <span id="myEmail"></span>
-      <span class="coins" id="myCoins">🪙 0</span>
-
-      <button id="changeAvatarButton" class="gray">Change Avatar</button>
-      <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
-
-      <button id="logoutButton" class="gray">Logout</button>
-    </div>
-
-    <h2>🔴 Live Now</h2>
-    <div id="liveList" aria-live="polite">Loading live streams...</div>
-
-    <div id="videoWrap" style="display:none; margin-top:16px">
-      <div class="watch-layout">
-        <div class="watch-left">
-          <button id="leaveButton" class="gray">Stop Watching</button>
-
-          <div id="viewerCount" class="viewer-count" role="status">
-            👀 Viewers: ...
-          </div>
-
-          <video id="remoteVideo" autoplay playsinline controls></video>
-          <div id="watchMsg" class="msg" role="status"></div>
-        </div>
-
-        <div class="chat-box" id="chatBox" style="display:none">
-          <h3>💬 Chat</h3>
-
-          <div class="chat-messages" id="chatMessages"></div>
-
-          <div class="gift-panel" id="giftPanel">
-            <div class="gift-grid" id="giftGrid"></div>
-          </div>
-
-          <input id="chatInput" maxlength="500" placeholder="Type message...">
-
-          <div>
-            <button id="sendChatButton">Send</button>
-            <button id="giftToggleButton" class="gold">🎁 Gift</button>
-          </div>
-
-          <div id="chatMsg" class="msg" role="status"></div>
+    <div class="stream-meta" id="streamMeta" style="display:none">
+      <div class="creator">
+        <img id="hostAvatar" alt="">
+        <div>
+          <strong id="hostName"></strong>
+          <button class="follow" id="followBtn">Follow</button>
+          <div class="meta-line"><span id="followerCount">0</span> followers · <span id="hostCoins">0</span> coins</div>
         </div>
       </div>
+      <div class="caption" id="streamTitle"></div>
     </div>
+
+    <div class="rail" id="rail" style="display:none">
+      <button id="likeBtn"><span class="icon">♥</span><span id="likeCount">0</span></button>
+      <button id="chatBtn"><span class="icon">◉</span><span>Chat</span></button>
+      <button id="giftBtn"><span class="icon">🎁</span><span>Gift</span></button>
+      <button id="cohostBtn"><span class="icon">👥</span><span id="cohostLabel">Co-host</span></button>
+      <button id="leaveBtn"><span class="icon">×</span><span>Leave</span></button>
+    </div>
+
+    <aside class="chat-drawer" id="chatDrawer">
+      <div class="chat-head"><span>Live chat</span><button id="chatClose">×</button></div>
+      <div class="messages" id="messages"></div>
+    </aside>
+    <form class="chat-compose" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Say something..."><button type="submit">➤</button></form>
   </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-
-<script>
-'use strict';
-
-const $ = id => document.getElementById(id);
-
-let token = localStorage.getItem('hillix_token') || '';
-let room = null;
-let currentRoomId = null;
-let pollTimer = null;
-let chatTimer = null;
-let heartbeatTimer = null;
-let giftTypes = [];
-let loadingRoom = false;
-
-function setMessage(id, text, success = false) {
-  const el = $(id);
-  el.textContent = text;
-  el.classList.toggle('success-msg', success);
-}
-
-async function api(url, options = {}) {
-  const headers = {
-    ...(options.headers || {})
-  };
-
-  if (token) headers.authorization = 'Bearer ' + token;
-
-  if (options.body && !headers['content-type']) {
-    headers['content-type'] = 'application/json';
-  }
-
-  const response = await fetch(url, {
-    ...options,
-    headers
-  });
-
-  let data = {};
-
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
-
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
-  }
-
-  return data;
-}
-
-function saveToken(newToken) {
-  token = newToken;
-  localStorage.setItem('hillix_token', token);
-}
-
-function clearToken() {
-  token = '';
-  localStorage.removeItem('hillix_token');
-}
-
-function showWatch() {
-  $('loginBox').style.display = 'none';
-  $('watchBox').style.display = 'block';
-}
-
-function showLogin() {
-  $('loginBox').style.display = 'block';
-  $('watchBox').style.display = 'none';
-}
-
-async function login() {
-  setMessage('loginMsg', 'Logging in...');
-
-  try {
-    const data = await api('/api/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        email: $('email').value.trim(),
-        password: $('password').value
-      })
-    });
-
-    if (!data.token) {
-      throw new Error('Login failed. Please try again.');
-    }
-
-    saveToken(data.token);
-    await initializeViewer();
-
-  } catch (error) {
-    setMessage('loginMsg', error.message);
-  }
-}
-
-async function register() {
-  setMessage('loginMsg', 'Creating account...');
-
-  try {
-    const data = await api('/api/register', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        email: $('email').value.trim(),
-        password: $('password').value,
-        wantHost: false
-      })
-    });
-
-    setMessage('loginMsg', data.success
-      ? 'Registered successfully. Please login.'
-      : 'Registration complete. Please login.', true);
-
-  } catch (error) {
-    setMessage('loginMsg', error.message);
-  }
-}
-
-async function initializeViewer() {
-  showWatch();
-
-  try {
-    await loadMe();
-    await loadGiftTypes();
-    await loadLive();
-
-    if (!pollTimer) {
-      pollTimer = setInterval(() => {
-        loadLive().catch(console.error);
-      }, 5000);
-    }
-
-  } catch (error) {
-    if (error.message.toLowerCase().includes('session') ||
-        error.message.toLowerCase().includes('token')) {
-      clearToken();
-      showLogin();
-      setMessage('loginMsg', 'Session expired. Please login again.');
-      return;
-    }
-
-    setMessage('watchMsg', error.message);
-  }
-}
-
-async function loadMe() {
-  const user = await api('/api/me');
-
-  $('myEmail').textContent = user.email || '';
-  $('myCoins').textContent = '🪙 ' + Number(user.coins || 0);
-
-  if (user.avatar) {
-    $('myAvatar').src = user.avatar;
-    $('myAvatar').style.display = 'block';
-  } else {
-    $('myAvatar').style.display = 'none';
-  }
-}
-
-async function loadGiftTypes() {
-  const data = await api('/api/gift/types');
-
-  if (!Array.isArray(data)) {
-    throw new Error('Could not load gift list.');
-  }
-
-  giftTypes = data;
-  const grid = $('giftGrid');
-  grid.replaceChildren();
-
-  giftTypes.forEach(gift => {
-    const button = document.createElement('button');
-    button.className = 'gift-btn';
-
-    const icon = document.createElement('span');
-    icon.className = 'ic';
-    icon.textContent = gift.icon;
-
-    const label = document.createElement('span');
-    label.textContent = `${gift.name} · 🪙${gift.price}`;
-
-    button.append(icon, label);
-
-    button.addEventListener('click', () => {
-      sendGift(gift.id).catch(error => setMessage('chatMsg', error.message));
-    });
-
-    grid.appendChild(button);
-  });
-}
-
-function toggleGifts() {
-  $('giftPanel').classList.toggle('open');
-}
-
-async function sendGift(giftId) {
-  if (!currentRoomId) {
-    setMessage('chatMsg', 'Join a live stream first.');
-    return;
-  }
-
-  setMessage('chatMsg', 'Sending gift...');
-
-  try {
-    const data = await api('/api/gift/send', {
-      method: 'POST',
-      body: JSON.stringify({
-        room: currentRoomId,
-        giftId
-      })
-    });
-
-    $('myCoins').textContent = '🪙 ' + Number(data.coinsLeft || 0);
-    $('giftPanel').classList.remove('open');
-
-    setMessage('chatMsg', 'Gift sent!', true);
-    await loadChat();
-
-  } catch (error) {
-    setMessage('chatMsg', error.message);
-  }
-}
-
-async function uploadAvatar(event) {
-  const file = event.target.files?.[0];
-
-  if (!file) return;
-
-  if (file.size > 500000) {
-    alert('Image too big. Maximum 500 KB.');
-    event.target.value = '';
-    return;
-  }
-
-  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
-    alert('Please choose a PNG, JPG, WEBP or GIF image.');
-    event.target.value = '';
-    return;
-  }
-
-  try {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('Could not read image.'));
-      reader.readAsDataURL(file);
-    });
-
-    await api('/api/avatar', {
-      method: 'POST',
-      body: JSON.stringify({ avatar: dataUrl })
-    });
-
-    $('myAvatar').src = dataUrl;
-    $('myAvatar').style.display = 'block';
-
-    setMessage('watchMsg', 'Avatar updated.', true);
-    await loadMe();
-    await loadLive();
-
-  } catch (error) {
-    setMessage('watchMsg', error.message);
-  }
-
-  event.target.value = '';
-}
-
-async function loadLive() {
-  const list = await api('/api/streams/live');
-
-  if (!Array.isArray(list)) {
-    throw new Error('Invalid live stream list.');
-  }
-
-  const el = $('liveList');
-  el.replaceChildren();
-
-  if (!list.length) {
-    const p = document.createElement('p');
-    p.style.color = '#a87892';
-    p.textContent = 'No live streams right now.';
-    el.appendChild(p);
-    return;
-  }
-
-  list.forEach(stream => {
-    const item = document.createElement('div');
-    item.className = 'live-item';
-
-    const info = document.createElement('div');
-    info.className = 'live-info';
-
-    if (stream.avatar) {
-      const avatar = document.createElement('img');
-      avatar.className = 'avatar';
-      avatar.src = stream.avatar;
-      avatar.alt = 'Host avatar';
-      info.appendChild(avatar);
-    }
-
-    const badge = document.createElement('span');
-    badge.className = 'badge';
-    badge.textContent = 'LIVE';
-
-    const title = document.createElement('b');
-    title.textContent = stream.title || 'Live Stream';
-
-    const host = document.createElement('span');
-    host.textContent = ' — ' + (stream.host || 'Host');
-
-    const viewers = document.createElement('span');
-    viewers.className = 'viewer-pill';
-    viewers.textContent = `👁️ ${Number(stream.viewers || 0)} watching`;
-
-    info.append(badge, title, host, viewers);
-
-    const button = document.createElement('button');
-    button.textContent = 'Watch';
-    button.addEventListener('click', () => {
-      watch(stream.room).catch(error => setMessage('watchMsg', error.message));
-    });
-
-    item.append(info, button);
-    el.appendChild(item);
-  });
-}
-
-function clearRoomTimers() {
-  if (chatTimer) clearInterval(chatTimer);
-  if (heartbeatTimer) clearInterval(heartbeatTimer);
-
-  chatTimer = null;
-  heartbeatTimer = null;
-}
-
-async function disconnectRoom() {
-  clearRoomTimers();
-
-  if (room) {
-    try {
-      await room.disconnect();
-    } catch (error) {
-      console.error('Room disconnect:', error);
-    }
-
-    room = null;
-  }
-
-  currentRoomId = null;
-
-  $('remoteVideo').srcObject = null;
-  $('videoWrap').style.display = 'none';
-  $('chatBox').style.display = 'none';
-  $('chatMessages').replaceChildren();
-  $('viewerCount').textContent = '';
-  $('giftPanel').classList.remove('open');
-}
-
-async function watch(roomId) {
-  if (!token) {
-    setMessage('loginMsg', 'Please login to watch.');
-    showLogin();
-    return;
-  }
-
-  if (loadingRoom) return;
-
-  loadingRoom = true;
-  setMessage('watchMsg', 'Connecting to live stream...');
-
-  try {
-    await disconnectRoom();
-
-    const data = await api('/api/stream/join', {
-      method: 'POST',
-      body: JSON.stringify({ room: roomId })
-    });
-
-    if (!window.LivekitClient) {
-      throw new Error('LiveKit SDK failed to load. Refresh the page.');
-    }
-
-    room = new LivekitClient.Room({
-      adaptiveStream: true,
-      dynacast: true
-    });
-
-    room.on('trackSubscribed', (track, publication, participant) => {
-      attachRemoteTrack(track, participant);
-    });
-
-    room.on('trackUnsubscribed', track => {
-      track.detach().forEach(element => element.remove());
-    });
-
-    room.on('disconnected', () => {
-      $('watchMsg').textContent = 'Disconnected from live stream.';
-    });
-
-    await room.connect(data.url, data.token);
-
-    room.remoteParticipants.forEach(participant => {
-      participant.trackPublications.forEach(publication => {
-        if (publication.track) {
-          attachRemoteTrack(publication.track, participant);
-        }
-      });
-    });
-
-    currentRoomId = roomId;
-
-    $('videoWrap').style.display = 'block';
-    $('chatBox').style.display = 'flex';
-
-    await loadChat();
-
-    chatTimer = setInterval(() => {
-      loadChat().catch(console.error);
-    }, 2500);
-
-    await sendHeartbeat();
-
-    heartbeatTimer = setInterval(() => {
-      sendHeartbeat().catch(console.error);
-    }, 5000);
-
-    setMessage('watchMsg', 'Connected. Waiting for host video...', true);
-
-  } catch (error) {
-    await disconnectRoom();
-    setMessage('watchMsg', error.message);
-
-  } finally {
-    loadingRoom = false;
-  }
-}
-
-function attachRemoteTrack(track, participant) {
-  if (track.kind === 'video') {
-    const video = $('remoteVideo');
-    track.attach(video);
-    video.autoplay = true;
-    video.playsInline = true;
-    video.play().catch(() => {
-      setMessage('watchMsg', 'Tap the video play button to start playback.');
-    });
-  } else if (track.kind === 'audio') {
-    const audio = track.attach();
-    audio.autoplay = true;
-    audio.dataset.participant = participant.identity;
-    document.body.appendChild(audio);
-  }
-}
-
-async function sendHeartbeat() {
-  if (!currentRoomId || !token) return;
-
-  await api('/api/viewer/heartbeat', {
-    method: 'POST',
-    body: JSON.stringify({ room: currentRoomId })
-  });
-
-  const data = await api('/api/viewers/' + encodeURIComponent(currentRoomId));
-
-  $('viewerCount').textContent = '👁️ ' + Number(data.count || 0) + ' watching';
-}
-
-async function loadChat() {
-  if (!currentRoomId) return;
-
-  const [messages, gifts] = await Promise.all([
-    api('/api/chat/' + encodeURIComponent(currentRoomId)),
-    api('/api/gift/list/' + encodeURIComponent(currentRoomId))
-  ]);
-
-  if (!Array.isArray(messages) || !Array.isArray(gifts)) {
-    throw new Error('Chat data unavailable.');
-  }
-
-  const lines = [
-    ...messages.map(message => ({
-      type: 'chat',
-      time: Number(message.time || 0),
-      message
-    })),
-    ...gifts.map(gift => ({
-      type: 'gift',
-      time: Number(gift.time || 0),
-      gift
-    }))
-  ].sort((a, b) => a.time - b.time);
-
-  const box = $('chatMessages');
-  box.replaceChildren();
-
-  lines.forEach(line => {
-    if (line.type === 'chat') {
-      const row = document.createElement('div');
-      row.className = 'chat-msg';
-
-      if (line.message.avatar) {
-        const avatar = document.createElement('img');
-        avatar.className = 'avatar';
-        avatar.src = line.message.avatar;
-        avatar.alt = '';
-        row.appendChild(avatar);
-      }
-
-      const text = document.createElement('span');
-      const name = document.createElement('b');
-
-      name.textContent = (line.message.email || 'Viewer').split('@')[0] + ': ';
-      text.appendChild(name);
-      text.appendChild(document.createTextNode(String(line.message.text || '')));
-
-      row.appendChild(text);
-      box.appendChild(row);
-
-    } else {
-      const row = document.createElement('div');
-      row.className = 'gift-msg';
-
-      row.textContent =
-        `${line.gift.icon || '🎁'} ${(line.gift.fromEmail || 'Viewer').split('@')[0]} sent ` +
-        `${line.gift.name || 'a gift'} 🪙${Number(line.gift.price || 0)}`;
-
-      box.appendChild(row);
-    }
-  });
-
-  box.scrollTop = box.scrollHeight;
-}
-
-async function sendChat() {
-  const input = $('chatInput');
-  const text = input.value.trim();
-
-  if (!text || !currentRoomId) return;
-
-  try {
-    await api('/api/chat/' + encodeURIComponent(currentRoomId), {
-      method: 'POST',
-      body: JSON.stringify({ text })
-    });
-
-    input.value = '';
-    setMessage('chatMsg', '');
-    await loadChat();
-
-  } catch (error) {
-    setMessage('chatMsg', error.message);
-  }
-}
-
-async function logout() {
-  await disconnectRoom();
-
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = null;
-
-  clearToken();
-  showLogin();
-
-  $('myEmail').textContent = '';
-  $('myCoins').textContent = '🪙 0';
-  $('myAvatar').style.display = 'none';
-
-  setMessage('loginMsg', 'Logged out successfully.', true);
-}
-
-function dismissWelcome() {
-  $('welcomeOverlay').classList.remove('open');
-  sessionStorage.setItem('hillix_welcome_seen', '1');
-}
-
-$('enterButton').addEventListener('click', dismissWelcome);
-
-$('welcomeOverlay').addEventListener('click', event => {
-  if (event.target === event.currentTarget) dismissWelcome();
-});
-
-$('loginButton').addEventListener('click', login);
-$('registerButton').addEventListener('click', register);
-$('changeAvatarButton').addEventListener('click', () => $('avatarFile').click());
-$('avatarFile').addEventListener('change', uploadAvatar);
-$('leaveButton').addEventListener('click', disconnectRoom);
-$('sendChatButton').addEventListener('click', sendChat);
-$('giftToggleButton').addEventListener('click', toggleGifts);
-$('logoutButton').addEventListener('click', logout);
-
-$('chatInput').addEventListener('keydown', event => {
-  if (event.key === 'Enter') sendChat();
-});
-
-if (!sessionStorage.getItem('hillix_welcome_seen')) {
-  $('welcomeOverlay').classList.add('open');
-}
-
-const urlRoom = new URLSearchParams(location.search).get('room');
-
-if (token) {
-  initializeViewer().then(() => {
-    if (urlRoom) {
-      setTimeout(() => {
-        watch(urlRoom).catch(console.error);
-      }, 500);
-    }
-  });
-}
-</script>
-</body>
-</html>
+<nav class="bottom-nav">
+  <a class="active" href="/">⌂<span>Home</span></a>
+  <a href="/host.html">⌕<span>Discover</span></a>
+  <button id="navCreate" class="create" aria-label="Go live"></button>
+  <button id="navInbox">▱<span>Inbox</span></button>
+  <button id="navProfile">☻<span>Profile</span></button>
+</nav>
+
+<div class="auth-modal" id="authModal"><div class="auth-card">
+  <button class="close" id="authClose">×</button>
+  <h2>Welcome to HILLIX</h2>
+  <p>Login to watch and join the chat.</p>
+  <input id="email" type="email" autocomplete="email" placeholder="Email">
+  <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+  <button class="login" id="loginBtn">Log in</button>
+  <button class="register" id="registerBtn">Create account</button>
+  <div class="auth-msg" id="authMsg"></div>
+</div></div>
+
+<div class="gift-modal" id="giftModal"><div class="gift-card">
+  <button class="close" id="giftClose">×</button>
+  <h2>Send a gift</h2>
+  <p>Support the streamer with coins.</p>
+  <div class="coins-line"><span>Your coins: <b id="myCoins">0</b></span><span id="giftSelectedName"></span></div>
+  <div class="gift-grid" id="giftGrid"></div>
+  <button class="gift-send" id="giftSend">Send gift</button>
+</div></div>
+
+<div class="settings-backdrop" id="settingsBackdrop"></div>
+<aside class="settings-drawer" id="settingsDrawer">
+  <div class="settings-head"><h3>Settings</h3><button id="settingsClose">×</button></div>
+  <div class="settings-body">
+    <div class="profile-box" id="profileBox" style="display:none">
+      <img id="settingsAvatar" alt="">
+      <div>
+        <div class="email" id="settingsEmail"></div>
+        <div class="role" id="settingsRole"></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h4>Account</h4>
+      <div class="set-row"><div><div>Change avatar</div><div class="sub">Upload a profile image</div></div><button id="avatarBtn" class="gold">Upload</button></div>
+      <div class="set-row"><div><div>Followers</div><div class="sub" id="settingsFollowers">0 followers</div></div><button id="followersBtn">View</button></div>
+      <div class="set-row"><div><div>Log out</div><div class="sub">End this session</div></div><button id="logoutBtn" class="danger">Log out</button></div>
+    </div>
+
+    <div class="settings-section">
+      <h4>Playback</h4>
+      <div class="set-row"><div><div>Autoplay</div><div class="sub">Play streams automatically</div></div><button class="switch on" id="autoplaySwitch" aria-label="Autoplay"></button></div>
+      <div class="set-row"><div><div>Low data mode</div><div class="sub">Reduce video quality</div></div><button class="switch" id="lowDataSwitch" aria-label="Low data"></button></div>
+      <div class="set-row"><div><div>Mute by default</div><div class="sub">Start with sound off</div></div><button class="switch on" id="muteSwitch" aria-label="Mute"></button></div>
+    </div>
+
+    <div class="settings-section">
+      <h4>Notifications</h4>
+      <div class="set-row"><div><div>Live alerts</div><div class="sub">Notify when followed hosts go live</div></div><button class="switch on" id="notifySwitch" aria-label="Notifications"></button></div>
+      <div class="set-row"><div><div>Gift alerts</div><div class="sub">Notify when you receive a gift</div></div><button class="switch on" id="giftNotifySwitch" aria-label="Gift notifications"></button></div>
+    </div>
+
+    <div class="settings-section">
+      <h4>About</h4>
+      <div class="set-row"><div><div>Version</div><div class
