@@ -1,47 +1,290 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#090a0c">
-  <title>Owner — HILLIX LIVE</title>
-  <link rel="icon" href="/assets/hillix-live-icon.svg">
-  <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#090a0c;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}
-    .topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #24262b}.brand{display:flex;align-items:center;gap:8px;font-weight:900}.brand img{width:36px}.topbar a{color:#aaa;text-decoration:none;font-size:13px}
-    main{max-width:1180px;margin:auto;padding:18px}.auth{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:20px;background:#090a0c}.auth-card{width:min(390px,100%);padding:22px;border:1px solid #303136;border-radius:16px;background:#111216}.auth-card h1{font-size:22px;margin:0 0 6px}.auth-card p{color:#aaa;margin:0 0 16px}.auth-card input{width:100%;height:48px;margin-bottom:8px;border:1px solid #34363d;border-radius:9px;background:#0b0c0e;color:#fff;padding:0 12px}.auth-card button,.toolbar button{width:100%;height:48px;border:0;border-radius:9px;background:#fe2c55;color:#fff;font-weight:800}.auth-msg{min-height:20px;margin-top:8px;color:#ff7a93;font-size:13px}.hidden{display:none!important}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.stat{border:1px solid #26282e;border-radius:14px;background:#111216;padding:15px;color:#aaa}.stat strong{display:block;margin-top:6px;font-size:30px;color:#fff}.panel{border:1px solid #26282e;border-radius:14px;background:#111216;margin-bottom:12px;padding:16px}.panel h2{margin:0 0 4px;font-size:18px}.panel p{margin:0 0 12px;color:#aaa;font-size:13px}.toolbar{display:flex;gap:8px;margin:12px 0}.toolbar button{width:auto;padding:0 14px}.toolbar .secondary{background:#303136}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #24262b;font-size:13px}th{color:#25f4ee}.row-actions{display:flex;gap:6px}.row-actions button{height:34px;border:0;border-radius:7px;padding:0 9px;background:#303136;color:#fff;font-weight:700}.row-actions .approve{background:#25f4ee;color:#111}.row-actions .danger{background:#fe2c55}.status{color:#aaa;font-size:13px}
-    @media(max-width:600px){main{padding:10px}.stats{grid-template-columns:1fr}.topbar{padding:0 12px}.toolbar{flex-wrap:wrap}.toolbar button{flex:1}}
-    body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transparent 38%),#090a0c}
-    .auth-card button,.toolbar button,.row-actions .approve{background:linear-gradient(135deg,#ffe58a,#c58a2e)!important;color:#211706!important}
-    .row-actions .danger{background:#9b4b32!important;color:#fff!important}
-    th{color:#f5c84b}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<title>Owner — HILLIX LIVE</title>
+<link rel="icon" href="/assets/hillix-live-icon.svg">
+<style>
+:root{color-scheme:dark;--gold:#f5c84b;--ink:#090a0c}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;background:#090a0c;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+button,input{font:inherit}
+.app-shell{display:flex;height:100vh;height:100dvh;width:100vw;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:240px;flex-shrink:0;background:#0b0c0f;border-right:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;padding:16px 12px;overflow-y:auto;z-index:45;transition:transform .25s ease}
+.side-brand{display:flex;align-items:center;gap:9px;font-weight:900;padding:4px 8px 18px}
+.side-brand img{width:34px;height:34px}
+.side-brand b:last-child{color:var(--gold)}
+.side-nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav-item{display:flex;align-items:center;gap:14px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#e8e8ee;font-size:15px;font-weight:700;text-align:left;cursor:pointer;position:relative}
+.nav-item:hover{background:rgba(255,255,255,.06)}
+.nav-item .ico{width:24px;height:24px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.nav-item.active{color:#fe2c55}
+.nav-item .red-dot{position:absolute;left:22px;top:10px;width:7px;height:7px;border-radius:50%;background:#fe2c55}
+.side-login{width:100%;height:46px;border:0;border-radius:8px;margin:14px 0 12px;background:#fe2c55;color:#fff;font-weight:900;font-size:15px;cursor:pointer}
+.side-bottom-pills{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.side-pill{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;border-radius:20px;background:#1d1f26;color:#fff;font-size:12px;font-weight:800;border:0;cursor:pointer}
+.side-pill .coin-ico{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;display:grid;place-items:center;font-size:11px;font-weight:900}
+
+.main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.topbar{height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:rgba(9,10,12,.92);border-bottom:1px solid rgba(255,255,255,.06)}
+.top-left{display:flex;align-items:center;gap:10px}
+.menu-btn{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:none;place-items:center;cursor:pointer}
+.page-title{font-size:15px;font-weight:900}
+.topbar a{color:#ddd;text-decoration:none;font-size:13px}
+
+main{flex:1;overflow-y:auto;max-width:1180px;width:100%;margin:auto;padding:18px}
+
+.auth{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:20px;background:#090a0c}
+.auth.hidden{display:none}
+.auth-card{width:min(390px,100%);padding:22px;border:1px solid #303136;border-radius:16px;background:#111216}
+.auth-card h1{font-size:22px;margin:0 0 6px}
+.auth-card p{color:#aaa;margin:0 0 16px}
+.auth-card input{width:100%;height:48px;margin-bottom:8px;border:1px solid #34363d;border-radius:9px;background:#0b0c0e;color:#fff;padding:0 12px}
+.auth-card button,.toolbar button{height:48px;border:0;border-radius:9px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:800;cursor:pointer;padding:0 16px}
+.auth-msg{min-height:20px;margin-top:8px;color:#ff7a93;font-size:13px}
+.hidden{display:none!important}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{border:1px solid #26282e;border-radius:14px;background:#111216;padding:15px;color:#aaa}
+.stat strong{display:block;margin-top:6px;font-size:30px;color:#fff}
+.panel{border:1px solid #26282e;border-radius:14px;background:#111216;margin-bottom:12px;padding:16px}
+.panel h2{margin:0 0 4px;font-size:18px}
+.panel p{margin:0 0 12px;color:#aaa;font-size:13px}
+.toolbar{display:flex;gap:8px;margin:12px 0}
+.toolbar .secondary{background:#303136;color:#fff}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #24262b;font-size:13px}
+th{color:#f5c84b}
+.row-actions{display:flex;gap:6px}
+.row-actions button{height:34px;border:0;border-radius:7px;padding:0 9px;background:#303136;color:#fff;font-weight:700;cursor:pointer}
+.row-actions .approve{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.row-actions .danger{background:#9b4b32;color:#fff}
+
+.sidebar-backdrop{position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.2s}
+.sidebar-backdrop.open{opacity:1;pointer-events:auto}
+@media(max-width:820px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-102%);width:250px}
+  .sidebar.open{transform:none}
+  .menu-btn{display:grid}
+  main{padding:10px}
+  .stats{grid-template-columns:1fr}
+  .toolbar{flex-wrap:wrap}
+  .toolbar button{flex:1}
+}
+</style>
 </head>
 <body>
-  <header class="topbar"><div class="brand"><img src="/assets/hillix-live-icon.svg" alt=""><span>Owner Center</span></div><a href="/">Open app</a></header>
-  <section class="auth" id="auth"><div class="auth-card"><h1>Owner login</h1><p>Manage hosts and live streams.</p><input id="email" type="email" placeholder="Owner email"><input id="password" type="password" placeholder="Password"><button id="loginBtn">Log in</button><div class="auth-msg" id="authMsg"></div></div></section>
-  <main id="dashboard" class="hidden">
-    <div class="stats"><div class="stat">Users<strong id="userCount">0</strong></div><div class="stat">Live streams<strong id="streamCount">0</strong></div><div class="stat">Hosts<strong id="hostCount">0</strong></div></div>
-    <div class="toolbar"><button id="refreshBtn">Refresh</button><button class="secondary" id="logoutBtn">Log out</button></div>
-    <section class="panel"><h2>User management</h2><p>Approve, revoke or remove accounts.</p><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Host status</th><th>Actions</th></tr></thead><tbody id="usersTable"></tbody></table></div></section>
-    <section class="panel"><h2>Live stream management</h2><p>Stop a live room if it needs moderation.</p><div class="table-wrap"><table><thead><tr><th>Stream</th><th>Host</th><th>Room</th><th>Status</th><th>Action</th></tr></thead><tbody id="streamsTable"></tbody></table></div></section>
-  </main>
-  <script>
-  (()=>{"use strict";
-    const $=id=>document.getElementById(id);let token=localStorage.getItem("hillix_token")||"",refreshing=false;
-    async function api(path,options={}){const h={"Content-Type":"application/json",...(options.headers||{})};if(token)h.Authorization="Bearer "+token;const r=await fetch(path,{...options,headers:h});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"Request failed");return d}
-    function show(d){$("auth").classList.toggle("hidden",d);$("dashboard").classList.toggle("hidden",!d)}
-    async function login(){$("authMsg").textContent="Signing in...";try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});token=d.token;localStorage.setItem("hillix_token",token);const me=await api("/api/me");if(me.role!=="owner")throw new Error("Owner access required");show(true);await refresh()}catch(e){token="";localStorage.removeItem("hillix_token");show(false);$("authMsg").textContent=e.message}}
-    function logout(){token="";localStorage.removeItem("hillix_token");show(false)}
-    async function refresh(){if(refreshing)return;refreshing=true;$("refreshBtn").disabled=true;try{await Promise.all([loadUsers(),loadStreams()])}catch(e){$("authMsg").textContent=e.message}finally{refreshing=false;$("refreshBtn").disabled=false}}
-    async function loadUsers(){const users=await api("/api/admin/users");$("userCount").textContent=users.length;$("hostCount").textContent=users.filter(u=>u.role==="host"||u.role==="owner").length;const b=$("usersTable");b.replaceChildren();users.forEach(u=>{const tr=document.createElement("tr");tr.innerHTML="<td></td><td></td><td></td><td></td><td></td>";tr.children[0].textContent=u.email?.split("@")[0]||"User";tr.children[1].textContent=u.email||"";tr.children[2].textContent=u.role||"viewer";tr.children[3].textContent=u.role==="host"&&u.approved?"Approved":u.role==="owner"?"Owner":"Not a host";const actions=document.createElement("div");actions.className="row-actions";if(u.role==="owner")actions.textContent="Protected";else{if(u.role!=="host"||!u.approved){const a=document.createElement("button");a.className="approve";a.textContent="Approve";a.onclick=()=>action("approve",u.id);actions.appendChild(a)}if(u.role==="host"||u.approved){const r=document.createElement("button");r.textContent="Revoke";r.onclick=()=>action("revoke",u.id);actions.appendChild(r)}const x=document.createElement("button");x.className="danger";x.textContent="Delete";x.onclick=()=>action("delete",u.id);actions.appendChild(x)}tr.children[4].appendChild(actions);b.appendChild(tr)})}
-    async function action(kind,id){const label={approve:"Approve host access?",revoke:"Revoke host access?",delete:"Delete this account?"}[kind];if(!confirm(label))return;try{await api("/api/admin/users/"+kind,{method:"POST",body:JSON.stringify({id,userId:id})});await refresh()}catch(e){alert(e.message)}}
-    async function loadStreams(){const streams=await api("/api/admin/streams");const live=streams.filter(s=>s.is_live===1);$("streamCount").textContent=live.length;const b=$("streamsTable");b.replaceChildren();if(!live.length){const tr=document.createElement("tr");tr.innerHTML='<td colspan="5">No live streams.</td>';b.appendChild(tr);return}live.forEach(s=>{const tr=document.createElement("tr");tr.innerHTML="<td></td><td></td><td></td><td>Live</td><td></td>";tr.children[0].textContent=s.title||"Live Stream";tr.children[1].textContent=s.host||"Host";tr.children[2].textContent=s.room||"";const actions=document.createElement("div");actions.className="row-actions";const stop=document.createElement("button");stop.className="danger";stop.textContent="Stop";stop.onclick=()=>stopStream(s.room);actions.appendChild(stop);tr.children[4].appendChild(actions);b.appendChild(tr)})}
-    async function stopStream(room){if(!confirm("Stop this live stream?"))return;try{await api("/api/admin/streams/stop",{method:"POST",body:JSON.stringify({room})});await refresh()}catch(e){alert(e.message)}}
-    $("loginBtn").addEventListener("click",login);$("logoutBtn").addEventListener("click",logout);$("refreshBtn").addEventListener("click",refresh);$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-    (async()=>{if(!token){show(false);return}try{const me=await api("/api/me");if(me.role!=="owner")throw new Error();show(true);await refresh()}catch{token="";localStorage.removeItem("hillix_token");show(false)}})();
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <img src="/assets/hillix-live-icon.svg" alt="">
+      <span>HILLIX <b>LIVE</b></span>
+    </div>
+    <nav class="side-nav">
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">🏠</span>For You</button>
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">🧭</span>Explore</button>
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">👤←</span>Following</button>
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">🎞️</span>Short dramas</button>
+      <button class="nav-item" onclick="location.href='/host.html'"><span class="ico">📺</span>LIVE</button>
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">➕</span>Upload</button>
+      <button class="nav-item" onclick="location.href='/'"><span class="ico">👤</span>Profile</button>
+      <button class="nav-item active" onclick="location.href='/admin.html'"><span class="ico">⋯</span>More<span class="red-dot"></span></button>
+    </nav>
+    <button class="side-login" onclick="location.href='/'">Back to app</button>
+    <div class="side-bottom-pills">
+      <button class="side-pill"><span class="coin-ico">🪙</span>Get Coins</button>
+      <button class="side-pill">📱 Get App</button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="menu-btn" id="menuBtn">☰</button>
+        <span class="page-title">Owner Center</span>
+      </div>
+      <a href="/">Open app</a>
+    </header>
+
+    <main id="dashboard" class="hidden">
+      <div class="stats">
+        <div class="stat">Users<strong id="userCount">0</strong></div>
+        <div class="stat">Live streams<strong id="streamCount">0</strong></div>
+        <div class="stat">Hosts<strong id="hostCount">0</strong></div>
+      </div>
+      <div class="toolbar">
+        <button id="refreshBtn">Refresh</button>
+        <button class="secondary" id="logoutBtn">Log out</button>
+      </div>
+      <section class="panel">
+        <h2>User management</h2>
+        <p>Approve, revoke or remove accounts.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Host status</th><th>Actions</th></tr></thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Live stream management</h2>
+        <p>Stop a live room if it needs moderation.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Stream</th><th>Host</th><th>Room</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="streamsTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<section class="auth" id="auth">
+  <div class="auth-card">
+    <h1>Owner login</h1>
+    <p>Manage hosts and live streams.</p>
+    <input id="email" type="email" placeholder="Owner email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginBtn">Log in</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</section>
+
+<script>
+(()=>{"use strict";
+  const $=id=>document.getElementById(id);
+  let token=localStorage.getItem("hillix_token")||"", refreshing=false;
+  async function api(path,options={}){
+    const h={"Content-Type":"application/json",...(options.headers||{})};
+    if(token) h.Authorization="Bearer "+token;
+    const r=await fetch(path,{...options,headers:h});
+    let d={}; try{d=await r.json()}catch{}
+    if(!r.ok) throw new Error(d.error||"Request failed");
+    return d;
+  }
+  function show(d){
+    $("auth").classList.toggle("hidden",d);
+    $("dashboard").classList.toggle("hidden",!d);
+  }
+  $("menuBtn").onclick=()=>{ $("sidebar").classList.add("open"); $("sidebarBackdrop").classList.add("open"); };
+  $("sidebarBackdrop").onclick=()=>{ $("sidebar").classList.remove("open"); $("sidebarBackdrop").classList.remove("open"); };
+
+  async function login(){
+    $("authMsg").textContent="Signing in...";
+    try{
+      const d=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});
+      token=d.token; localStorage.setItem("hillix_token",token);
+      const me=await api("/api/me");
+      if(me.role!=="owner") throw new Error("Owner access required");
+      show(true); await refresh();
+    }catch(e){
+      token=""; localStorage.removeItem("hillix_token"); show(false);
+      $("authMsg").textContent=e.message;
+    }
+  }
+  function logout(){ token=""; localStorage.removeItem("hillix_token"); show(false); }
+  async function refresh(){
+    if(refreshing) return;
+    refreshing=true; $("refreshBtn").disabled=true;
+    try{ await Promise.all([loadUsers(),loadStreams()]) }
+    catch(e){ $("authMsg").textContent=e.message }
+    finally{ refreshing=false; $("refreshBtn").disabled=false }
+  }
+  async function loadUsers(){
+    const users=await api("/api/admin/users");
+    $("userCount").textContent=users.length;
+    $("hostCount").textContent=users.filter(u=>u.role==="host"||u.role==="owner").length;
+    const b=$("usersTable"); b.replaceChildren();
+    users.forEach(u=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML="<td></td><td></td><td></td><td></td><td></td>";
+      tr.children[0].textContent=(u.email||"").split("@")[0]||"User";
+      tr.children[1].textContent=u.email||"";
+      tr.children[2].textContent=u.role||"viewer";
+      tr.children[3].textContent=u.role==="host"&&u.approved?"Approved":u.role==="owner"?"Owner":"Not a host";
+      const actions=document.createElement("div");
+      actions.className="row-actions";
+      if(u.role==="owner") actions.textContent="Protected";
+      else{
+        if(u.role!=="host"||!u.approved){
+          const a=document.createElement("button"); a.className="approve"; a.textContent="Approve";
+          a.onclick=()=>action("approve",u.id); actions.appendChild(a);
+        }
+        if(u.role==="host"||u.approved){
+          const r=document.createElement("button"); r.textContent="Revoke";
+          r.onclick=()=>action("revoke",u.id); actions.appendChild(r);
+        }
+        const x=document.createElement("button"); x.className="danger"; x.textContent="Delete";
+        x.onclick=()=>action("delete",u.id); actions.appendChild(x);
+      }
+      tr.children[4].appendChild(actions);
+      b.appendChild(tr);
+    });
+  }
+  async function action(kind,id){
+    const label={approve:"Approve host access?",revoke:"Revoke host access?",delete:"Delete this account?"}[kind];
+    if(!confirm(label)) return;
+    try{
+      await api("/api/admin/users/"+kind,{method:"POST",body:JSON.stringify({id,userId:id})});
+      await refresh();
+    }catch(e){ alert(e.message) }
+  }
+  async function loadStreams(){
+    const streams=await api("/api/admin/streams");
+    const live=streams.filter(s=>s.is_live===1);
+    $("streamCount").textContent=live.length;
+    const b=$("streamsTable"); b.replaceChildren();
+    if(!live.length){
+      const tr=document.createElement("tr");
+      tr.innerHTML='<td colspan="5">No live streams.</td>';
+      b.appendChild(tr); return;
+    }
+    live.forEach(s=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML="<td></td><td></td><td></td><td>Live</td><td></td>";
+      tr.children[0].textContent=s.title||"Live Stream";
+      tr.children[1].textContent=s.host||"Host";
+      tr.children[2].textContent=s.room||"";
+      const actions=document.createElement("div");
+      actions.className="row-actions";
+      const stop=document.createElement("button");
+      stop.className="danger"; stop.textContent="Stop";
+      stop.onclick=()=>stopStream(s.room);
+      actions.appendChild(stop);
+      tr.children[4].appendChild(actions);
+      b.appendChild(tr);
+    });
+  }
+  async function stopStream(room){
+    if(!confirm("Stop this live stream?")) return;
+    try{
+      await api("/api/admin/streams/stop",{method:"POST",body:JSON.stringify({room})});
+      await refresh();
+    }catch(e){ alert(e.message) }
+  }
+  $("loginBtn").onclick=login;
+  $("logoutBtn").onclick=logout;
+  $("refreshBtn").onclick=refresh;
+  $("password").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
+  (async()=>{
+    if(!token){ show(false); return; }
+    try{
+      const me=await api("/api/me");
+      if(me.role!=="owner") throw new Error();
+      show(true); await refresh();
+    }catch{
+      token=""; localStorage.removeItem("hillix_token"); show(false);
+    }
   })();
-  </script>
+})();
+</script>
 </body>
 </html>
