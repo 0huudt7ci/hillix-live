@@ -484,13 +484,27 @@ body{background:#000}
       room.on(LivekitClient.RoomEvent.Disconnected,()=>{ if(live) status("LiveKit connection lost.","error"); });
       await room.connect(d.url,d.token);
       publishedTracks=[];
-      for(const track of cameraStream.getTracks()){
-        const lt = track.kind==="video"
-          ? await LivekitClient.createLocalVideoTrack({videoTrack:track})
-          : await LivekitClient.createLocalAudioTrack({audioTrack:track});
-        await room.localParticipant.publishTrack(lt);
-        publishedTracks.push(lt);
+
+      // FIX: Wrap the existing native MediaStreamTracks directly with
+      // LocalVideoTrack / LocalAudioTrack constructors.
+      // The old createLocalVideoTrack({videoTrack}) / createLocalAudioTrack({audioTrack})
+      // path internally calls structuredClone on the native MediaStreamTrack,
+      // which throws: "Failed to execute 'structuredClone' on 'Window':
+      // MediaStreamTrack object could not be cloned."
+      const vTrack = cameraStream.getVideoTracks()[0];
+      const aTrack = cameraStream.getAudioTracks()[0];
+
+      if(vTrack){
+        const lv = new LivekitClient.LocalVideoTrack(vTrack);
+        await room.localParticipant.publishTrack(lv);
+        publishedTracks.push(lv);
       }
+      if(aTrack){
+        const la = new LivekitClient.LocalAudioTrack(aTrack);
+        await room.localParticipant.publishTrack(la);
+        publishedTracks.push(la);
+      }
+
       live=true;
       $("liveTag").style.display="inline-block";
       $("stopBtn").style.display="inline-block";
