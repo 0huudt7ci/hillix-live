@@ -1,110 +1,692 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090a0c">
-  <title>HILLIX LIVE</title>
-  <link rel="icon" href="/assets/hillix-live-icon.svg">
-  <style>
-    :root{color-scheme:dark;--cyan:#f7d77a;--pink:#d89a32;--gold:#f5c84b;--gold-deep:#b77a24;--ink:#090a0c}
-    *{box-sizing:border-box} html,body{margin:0;min-height:100%;background:var(--ink);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    button,input{font:inherit} button{cursor:pointer}
-    .topbar{height:64px;position:fixed;z-index:30;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(180deg,rgba(9,10,12,.88),transparent)}
-    .brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.02em}.brand img{width:38px;height:38px}.brand b:last-child{color:var(--pink)}
-    .top-actions{display:flex;align-items:center;gap:8px}.top-actions a,.top-actions button{height:38px;border:0;border-radius:8px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;color:#fff;background:rgba(255,255,255,.09);font-weight:700;font-size:13px}
-    .top-actions .live-link{background:var(--pink)}
-    .feed{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;padding-bottom:72px}.stream-screen{position:relative;height:calc(100vh - 72px);min-height:520px;scroll-snap-align:start;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 20%,#34273d 0,#15131a 55%,#090a0c 100%)}
-    .stream-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
-    .stream-screen.no-stream::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(254,44,85,.18),transparent 38%)}
-    .empty-live{position:relative;text-align:center;z-index:2}.empty-live .pulse{width:74px;height:74px;border:1px solid rgba(255,255,255,.18);border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:32px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px)}
-    .empty-live h1{margin:0 0 8px;font-size:26px}.empty-live p{margin:0;color:rgba(255,255,255,.68)}
-    .stream-meta{position:absolute;z-index:4;left:18px;right:78px;bottom:20px;text-shadow:0 1px 6px #000}.creator{display:flex;align-items:center;gap:9px;margin-bottom:12px}.creator img,.creator-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#333}.creator strong{font-size:15px}.creator .follow{border:0;border-radius:5px;background:var(--pink);color:#fff;font-weight:800;font-size:12px;padding:6px 9px}.caption{font-size:14px;font-weight:650}.caption small{display:block;margin-top:4px;color:rgba(255,255,255,.72)}
-    .rail{position:absolute;z-index:5;right:10px;bottom:18px;width:56px;display:flex;flex-direction:column;align-items:center;gap:15px}.rail button{border:0;background:none;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-shadow:0 1px 5px #000}.rail .icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.56);backdrop-filter:blur(8px);font-size:22px}
-    .chat-drawer{position:absolute;z-index:8;left:0;right:0;bottom:0;height:46%;transform:translateY(102%);transition:.25s ease;background:rgba(12,12,14,.94);border-radius:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.12);padding:12px 12px 90px}.chat-drawer.open{transform:none}.chat-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px;font-weight:800}.chat-head button{border:0;background:none;color:#fff;font-size:22px}.messages{height:calc(100% - 38px);overflow-y:auto}.chat-line{padding:7px 0;font-size:13px}.chat-line b{color:var(--cyan)}
-    .chat-compose{position:fixed;z-index:12;left:10px;right:10px;bottom:82px;display:none}.chat-compose.open{display:flex}.chat-compose input{flex:1;height:42px;border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:0 15px;background:rgba(20,20,20,.92);color:#fff}.chat-compose button{width:42px;height:42px;border:0;border-radius:50%;margin-left:7px;background:var(--pink);color:#fff}
-    .bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:72px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:rgba(8,9,11,.96);border-top:1px solid rgba(255,255,255,.09)}.bottom-nav a,.bottom-nav button{border:0;background:none;color:rgba(255,255,255,.68);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}.bottom-nav .active{color:#fff}.bottom-nav .create{width:46px;height:34px;border-radius:9px;background:linear-gradient(90deg,var(--cyan) 0 42%,var(--pink) 58%);position:relative}.bottom-nav .create::after{content:"+";position:absolute;inset:4px;border-radius:7px;background:#fff;color:#111;font-size:24px;line-height:26px}
-    .auth-modal{position:fixed;z-index:100;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px)}.auth-modal.open{display:grid}.auth-card{width:min(390px,100%);border-radius:18px;background:#18191d;border:1px solid rgba(255,255,255,.12);padding:22px}.auth-card h2{margin:0 0 5px}.auth-card p{margin:0 0 18px;color:#aaa}.auth-card input{width:100%;height:48px;border:1px solid #34353b;border-radius:9px;background:#111216;color:#fff;padding:0 13px;margin-bottom:9px}.auth-card button{width:100%;height:48px;border:0;border-radius:9px;font-weight:800}.auth-card .login{background:var(--pink);color:#fff}.auth-card .register{margin-top:8px;background:#303136;color:#fff}.auth-card .close{position:absolute;right:20px;top:14px;width:36px;background:none;color:#aaa;font-size:20px}.auth-msg{min-height:20px;font-size:13px;color:#ff7a93;margin-top:10px}
-    .profile-chip{position:absolute;z-index:6;top:74px;left:14px;display:none;align-items:center;gap:8px;padding:6px 9px 6px 6px;border-radius:30px;background:rgba(20,20,20,.52);backdrop-filter:blur(8px)}.profile-chip.show{display:flex}.profile-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover}.profile-chip span{font-size:12px}.profile-chip button{border:0;background:none;color:#ddd;font-size:18px}
-    @media(min-width:760px){.feed{width:430px;margin:auto;border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}.topbar{padding-left:max(22px,calc((100vw - 430px)/2));padding-right:max(22px,calc((100vw - 430px)/2));}.bottom-nav{width:430px;left:50%;transform:translateX(-50%)}}
-    body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transparent 38%),#090a0c}
-    .brand b:last-child,.creator .follow,.top-actions .live-link,.chat-compose button,.chat-line b{color:#211706}
-    .brand b:last-child{color:var(--gold)}
-    .top-actions .live-link,.creator .follow,.chat-compose button{background:linear-gradient(135deg,#ffe58a,#c58a2e)!important}
-    .chat-line b{color:var(--gold)}
-    .bottom-nav .create{background:linear-gradient(90deg,#9f6f24 0 42%,#ffe58a 58%)}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<title>HILLIX LIVE</title>
+<link rel="icon" href="/assets/hillix-live-icon.svg">
+<style>
+:root{color-scheme:dark;--gold:#f5c84b;--gold-deep:#b77a24;--ink:#090a0c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transparent 38%),#090a0c}
+
+.topbar{height:64px;position:fixed;z-index:30;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(180deg,rgba(9,10,12,.88),transparent)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.02em}
+.brand img{width:38px;height:38px}
+.brand b:last-child{color:var(--gold)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.top-actions a,.top-actions button{height:38px;border:0;border-radius:8px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;color:#fff;background:rgba(255,255,255,.09);font-weight:700;font-size:13px}
+.top-actions .live-link{background:linear-gradient(135deg,#ffe58a,#c58a2e)!important;color:#211706!important}
+.top-actions .icon-btn{width:38px;padding:0;justify-content:center;font-size:18px}
+
+.feed{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;padding-bottom:72px}
+.stream-screen{position:relative;height:calc(100vh - 72px);min-height:520px;scroll-snap-align:start;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 20%,#34273d 0,#15131a 55%,#090a0c 100%)}
+.stream-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+.stream-screen.no-stream::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(245,200,75,.18),transparent 38%)}
+.empty-live{position:relative;text-align:center;z-index:2}
+.empty-live .pulse{width:74px;height:74px;border:1px solid rgba(255,255,255,.18);border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:32px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+.empty-live h1{margin:0 0 8px;font-size:26px}
+.empty-live p{margin:0;color:rgba(255,255,255,.68)}
+
+.stream-meta{position:absolute;z-index:4;left:18px;right:78px;bottom:20px;text-shadow:0 1px 6px #000}
+.creator{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.creator img,.creator-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#333}
+.creator strong{font-size:15px}
+.creator .follow{border:0;border-radius:5px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:800;font-size:12px;padding:6px 9px}
+.creator .follow.following{background:rgba(255,255,255,.2);color:#fff}
+.creator .meta-line{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+.caption{font-size:14px;font-weight:650}
+
+.rail{position:absolute;z-index:5;right:10px;bottom:18px;width:56px;display:flex;flex-direction:column;align-items:center;gap:15px}
+.rail button{border:0;background:none;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-shadow:0 1px 5px #000}
+.rail .icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.56);backdrop-filter:blur(8px);font-size:22px;transition:.15s}
+.rail button.liked .icon{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+
+.chat-drawer{position:absolute;z-index:8;left:0;right:0;bottom:0;height:46%;transform:translateY(102%);transition:.25s ease;background:rgba(12,12,14,.94);border-radius:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.12);padding:12px 12px 90px}
+.chat-drawer.open{transform:none}
+.chat-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px;font-weight:800}
+.chat-head button{border:0;background:none;color:#fff;font-size:22px}
+.messages{height:calc(100% - 38px);overflow-y:auto}
+.chat-line{padding:7px 0;font-size:13px}
+.chat-line b{color:var(--gold)}
+.chat-gift{padding:6px 0;font-size:13px;color:#ffe58a;font-weight:700}
+.chat-compose{position:fixed;z-index:12;left:10px;right:10px;bottom:82px;display:none}
+.chat-compose.open{display:flex}
+.chat-compose input{flex:1;height:42px;border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:0 15px;background:rgba(20,20,20,.92);color:#fff}
+.chat-compose button{width:42px;height:42px;border:0;border-radius:50%;margin-left:7px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+
+.bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:72px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:rgba(8,9,11,.96);border-top:1px solid rgba(255,255,255,.09)}
+.bottom-nav a,.bottom-nav button{border:0;background:none;color:rgba(255,255,255,.68);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}
+.bottom-nav .active{color:#fff}
+.bottom-nav .create{width:46px;height:34px;border-radius:9px;background:linear-gradient(90deg,#9f6f24 0 42%,#ffe58a 58%);position:relative}
+.bottom-nav .create::after{content:"+";position:absolute;inset:4px;border-radius:7px;background:#fff;color:#111;font-size:24px;line-height:26px}
+
+.auth-modal,.gift-modal{position:fixed;z-index:100;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px)}
+.auth-modal.open,.gift-modal.open{display:grid}
+.auth-card,.gift-card{position:relative;width:min(390px,100%);border-radius:18px;background:#18191d;border:1px solid rgba(255,255,255,.12);padding:22px}
+.auth-card h2,.gift-card h2{margin:0 0 5px}
+.auth-card p,.gift-card p{margin:0 0 18px;color:#aaa}
+.auth-card input{width:100%;height:48px;border:1px solid #34353b;border-radius:9px;background:#111216;color:#fff;padding:0 13px;margin-bottom:9px}
+.auth-card button{width:100%;height:48px;border:0;border-radius:9px;font-weight:800}
+.auth-card .login{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.auth-card .register{margin-top:8px;background:#303136;color:#fff}
+.auth-card .close,.gift-card .close{position:absolute;right:14px;top:12px;width:36px;height:36px;background:none;color:#aaa;font-size:22px;border:0}
+.auth-msg{min-height:20px;font-size:13px;color:#ff7a93;margin-top:10px}
+
+.gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.gift-item{border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#111216;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff}
+.gift-item .emoji{font-size:26px}
+.gift-item .name{font-size:10px;color:#ccc}
+.gift-item .price{font-size:10px;color:#f5c84b;font-weight:700}
+.gift-item.selected{border-color:#f5c84b;background:#1c1a12}
+.coins-line{display:flex;justify-content:space-between;font-size:13px;color:#ccc;margin-bottom:8px}
+.gift-send{width:100%;height:46px;border:0;border-radius:9px;background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706;font-weight:900}
+
+.settings-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.2s}
+.settings-backdrop.open{opacity:1;pointer-events:auto}
+.settings-drawer{position:fixed;z-index:91;top:0;right:0;bottom:0;width:min(340px,88vw);background:#121317;border-left:1px solid rgba(255,255,255,.1);transform:translateX(102%);transition:.25s ease;display:flex;flex-direction:column}
+.settings-drawer.open{transform:none}
+.settings-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.settings-head h3{margin:0;font-size:16px}
+.settings-head button{border:0;background:none;color:#aaa;font-size:22px}
+.settings-body{padding:10px 14px;overflow-y:auto;flex:1}
+.settings-section{margin-bottom:18px}
+.settings-section h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a92}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.set-row .sub{font-size:11px;color:#8a8a92;margin-top:2px}
+.set-row button{height:34px;border:0;border-radius:7px;padding:0 12px;background:#2a2c32;color:#fff;font-size:12px;font-weight:700}
+.set-row button.gold{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
+.set-row .danger{background:#5a2a2a;color:#ffb4b4}
+.switch{position:relative;width:44px;height:24px;border-radius:12px;background:#33353c;border:0;cursor:pointer;transition:.2s;flex-shrink:0}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:linear-gradient(135deg,#ffe58a,#c58a2e)}
+.switch.on::after{left:23px}
+.profile-box{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#0e0f12;border:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+.profile-box img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#333}
+.profile-box .email{font-size:13px;font-weight:700}
+.profile-box .role{font-size:11px;color:#8a8a92}
+
+@media(min-width:760px){
+.feed{width:430px;margin:auto;border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}
+.topbar{padding-left:max(22px,calc((100vw - 430px)/2));padding-right:max(22px,calc((100vw - 430px)/2));}
+.bottom-nav{width:430px;left:50%;transform:translateX(-50%)}
+}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><img src="/assets/hillix-live-icon.svg" alt=""><span>HILLIX <b>LIVE</b></span></div>
-    <div class="top-actions"><a href="/" class="active">For You</a><a href="/host.html" class="live-link">Go LIVE</a></div>
-  </header>
 
-  <main class="feed">
-    <section class="stream-screen no-stream" id="screen">
-      <video id="remoteVideo" autoplay muted playsinline></video>
-      <div class="empty-live" id="emptyLive"><div class="pulse">▶</div><h1>Live Now</h1><p id="emptyText">No live streams right now</p></div>
-      <div class="profile-chip" id="profileChip"><img id="profileAvatar" alt=""><span id="profileEmail"></span><button id="profileLogout" title="Logout">×</button></div>
-      <div class="stream-meta" id="streamMeta" style="display:none">
-        <div class="creator"><img id="hostAvatar" alt=""><div><strong id="hostName"></strong><button class="follow" id="followBtn">Follow</button></div></div>
-        <div class="caption" id="streamTitle"></div>
+<header class="topbar">
+  <div class="brand"><img src="/assets/hillix-live-icon.svg" alt=""><span>HILLIX <b>LIVE</b></span></div>
+  <div class="top-actions">
+    <a href="/" class="active">For You</a>
+    <a href="/host.html" class="live-link">Go LIVE</a>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="feed">
+  <section class="stream-screen no-stream" id="screen">
+    <video id="remoteVideo" autoplay muted playsinline></video>
+    <div class="empty-live" id="emptyLive"><div class="pulse">▶</div><h1>Live Now</h1><p id="emptyText">No live streams right now</p></div>
+
+    <div class="stream-meta" id="streamMeta" style="display:none">
+      <div class="creator">
+        <img id="hostAvatar" alt="">
+        <div>
+          <strong id="hostName"></strong>
+          <button class="follow" id="followBtn">Follow</button>
+          <div class="meta-line"><span id="followerCount">0</span> followers · <span id="hostCoins">0</span> coins</div>
+        </div>
       </div>
-      <div class="rail" id="rail" style="display:none">
-        <button id="likeBtn"><span class="icon">♥</span><span id="likeCount">0</span></button>
-        <button id="chatBtn"><span class="icon">◉</span><span id="chatCount">Chat</span></button>
-        <button id="giftBtn"><span class="icon">🎁</span><span>Gift</span></button>
-        <button id="leaveBtn"><span class="icon">×</span><span>Leave</span></button>
+      <div class="caption" id="streamTitle"></div>
+    </div>
+
+    <div class="rail" id="rail" style="display:none">
+      <button id="likeBtn"><span class="icon">♥</span><span id="likeCount">0</span></button>
+      <button id="chatBtn"><span class="icon">◉</span><span>Chat</span></button>
+      <button id="giftBtn"><span class="icon">🎁</span><span>Gift</span></button>
+      <button id="cohostBtn"><span class="icon">👥</span><span id="cohostLabel">Co-host</span></button>
+      <button id="leaveBtn"><span class="icon">×</span><span>Leave</span></button>
+    </div>
+
+    <aside class="chat-drawer" id="chatDrawer">
+      <div class="chat-head"><span>Live chat</span><button id="chatClose">×</button></div>
+      <div class="messages" id="messages"></div>
+    </aside>
+    <form class="chat-compose" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Say something..."><button type="submit">➤</button></form>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <a class="active" href="/">⌂<span>Home</span></a>
+  <a href="/host.html">⌕<span>Discover</span></a>
+  <button id="navCreate" class="create" aria-label="Go live"></button>
+  <button id="navInbox">▱<span>Inbox</span></button>
+  <button id="navProfile">☻<span>Profile</span></button>
+</nav>
+
+<div class="auth-modal" id="authModal"><div class="auth-card">
+  <button class="close" id="authClose">×</button>
+  <h2>Welcome to HILLIX</h2>
+  <p>Login to watch and join the chat.</p>
+  <input id="email" type="email" autocomplete="email" placeholder="Email">
+  <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+  <button class="login" id="loginBtn">Log in</button>
+  <button class="register" id="registerBtn">Create account</button>
+  <div class="auth-msg" id="authMsg"></div>
+</div></div>
+
+<div class="gift-modal" id="giftModal"><div class="gift-card">
+  <button class="close" id="giftClose">×</button>
+  <h2>Send a gift</h2>
+  <p>Support the streamer with coins.</p>
+  <div class="coins-line"><span>Your coins: <b id="myCoins">0</b></span><span id="giftSelectedName"></span></div>
+  <div class="gift-grid" id="giftGrid"></div>
+  <button class="gift-send" id="giftSend">Send gift</button>
+</div></div>
+
+<div class="settings-backdrop" id="settingsBackdrop"></div>
+<aside class="settings-drawer" id="settingsDrawer">
+  <div class="settings-head"><h3>Settings</h3><button id="settingsClose">×</button></div>
+  <div class="settings-body">
+    <div class="profile-box" id="profileBox" style="display:none">
+      <img id="settingsAvatar" alt="">
+      <div>
+        <div class="email" id="settingsEmail"></div>
+        <div class="role" id="settingsRole"></div>
       </div>
-      <aside class="chat-drawer" id="chatDrawer"><div class="chat-head"><span>Live chat</span><button id="chatClose">×</button></div><div class="messages" id="messages"></div></aside>
-      <form class="chat-compose" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Say something..."><button type="submit">➤</button></form>
-    </section>
-  </main>
+    </div>
 
-  <nav class="bottom-nav">
-    <a class="active" href="/">⌂<span>Home</span></a>
-    <a href="/host.html">⌕<span>Discover</span></a>
-    <button id="navCreate" class="create" aria-label="Go live"></button>
-    <button id="navInbox">▱<span>Inbox</span></button>
-    <button id="navProfile">☻<span>Profile</span></button>
-  </nav>
+    <div class="settings-section">
+      <h4>Account</h4>
+      <div class="set-row"><div><div>Change avatar</div><div class="sub">Upload a profile image</div></div><button id="avatarBtn" class="gold">Upload</button></div>
+      <div class="set-row"><div><div>Followers</div><div class="sub" id="settingsFollowers">0 followers</div></div><button id="followersBtn">View</button></div>
+      <div class="set-row"><div><div>Log out</div><div class="sub">End this session</div></div><button id="logoutBtn" class="danger">Log out</button></div>
+    </div>
 
-  <div class="auth-modal" id="authModal"><div class="auth-card">
-    <button class="close" id="authClose" aria-label="Close">×</button><h2 id="authTitle">Welcome to HILLIX</h2><p>Login to watch and join the chat.</p>
-    <input id="email" type="email" autocomplete="email" placeholder="Email">
-    <input id="password" type="password" autocomplete="current-password" placeholder="Password">
-    <button class="login" id="loginBtn">Log in</button><button class="register" id="registerBtn">Create account</button><div class="auth-msg" id="authMsg"></div>
-  </div></div>
+    <div class="settings-section">
+      <h4>Playback</h4>
+      <div class="set-row"><div><div>Autoplay</div><div class="sub">Play streams automatically</div></div><button class="switch on" id="autoplaySwitch" aria-label="Autoplay"></button></div>
+      <div class="set-row"><div><div>Low data mode</div><div class="sub">Reduce video quality</div></div><button class="switch" id="lowDataSwitch" aria-label="Low data"></button></div>
+      <div class="set-row"><div><div>Mute by default</div><div class="sub">Start with sound off</div></div><button class="switch on" id="muteSwitch" aria-label="Mute"></button></div>
+    </div>
 
-  <script src="/assets/livekit-client.umd.js"></script>
-  <script>
-  (()=>{"use strict";
-    const $=id=>document.getElementById(id);
-    let token=localStorage.getItem("hillix_token")||"",room=null,currentRoom=null,pollTimer=null,chatTimer=null,heartbeatTimer=null,loading=false;
-    async function api(path,options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(token)headers.Authorization="Bearer "+token;const response=await fetch(path,{...options,headers});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"Request failed");return data}
-    function openAuth(){if(!token)$("authModal").classList.add("open")}
-    function closeAuth(){$("authModal").classList.remove("open")}
-    function setAuthMsg(text){$("authMsg").textContent=text}
-    async function login(){setAuthMsg("Logging in...");try{const data=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});token=data.token;localStorage.setItem("hillix_token",token);closeAuth();await loadMe();await loadStreams()}catch(e){setAuthMsg(e.message)}}
-    async function register(){setAuthMsg("Creating account...");try{await api("/api/register",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value,wantHost:false})});setAuthMsg("Account created. Log in to continue.")}catch(e){setAuthMsg(e.message)}}
-    async function loadMe(){if(!token){$("profileChip").classList.remove("show");return}try{const u=await api("/api/me");$("profileChip").classList.add("show");$("profileEmail").textContent=u.email.split("@")[0];$("profileAvatar").src=u.avatar||"/assets/hillix-live-icon.svg"}catch{token="";localStorage.removeItem("hillix_token")}}
-    async function logout(){await leaveStream();token="";localStorage.removeItem("hillix_token");$("profileChip").classList.remove("show");openAuth()}
-    function clearTimers(){clearInterval(pollTimer);clearInterval(chatTimer);clearInterval(heartbeatTimer);pollTimer=chatTimer=heartbeatTimer=null}
-    async function leaveStream(){clearTimers();if(room){try{await room.disconnect()}catch{}room=null}currentRoom=null;$("remoteVideo").srcObject=null;$("remoteVideo").style.display="none";$("streamMeta").style.display="none";$("rail").style.display="none";$("chatDrawer").classList.remove("open");$("chatForm").classList.remove("open");$("emptyLive").style.display="block";$("emptyText").textContent="Choose a live stream";$("screen").classList.add("no-stream")}
-    async function loadStreams(){if(!token)return;try{const streams=await api("/api/streams/live");if(!streams.length||currentRoom){if(!streams.length&&!currentRoom){$("emptyText").textContent="No live streams right now"}}else{await watch(streams[0].room)}}catch(e){$("emptyText").textContent=e.message}}
-    async function watch(roomId){if(!token){openAuth();return}if(loading)return;loading=true;try{await leaveStream();const data=await api("/api/stream/join",{method:"POST",body:JSON.stringify({room:roomId})});if(!window.LivekitClient&&window.LiveKitClient)window.LivekitClient=window.LiveKitClient;if(!window.LivekitClient)throw new Error("LiveKit failed to load");room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});room.on("trackSubscribed",(track)=>attach(track));room.on("trackUnsubscribed",(track)=>track.detach().forEach(el=>el.remove()));await room.connect(data.url,data.token);room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{if(pub.track)attach(pub.track)}));currentRoom=roomId;$("emptyLive").style.display="none";$("remoteVideo").style.display="block";$("streamMeta").style.display="block";$("rail").style.display="flex";$("screen").className="stream-screen";await loadChat();chatTimer=setInterval(loadChat,2500);await heartbeat();heartbeatTimer=setInterval(heartbeat,5000)}catch(e){$("emptyText").textContent=e.message;$("emptyLive").style.display="block"}finally{loading=false}}
-    function attach(track){if(track.kind==="video"){track.attach($("remoteVideo"));$("remoteVideo").play().catch(()=>{})}else if(track.kind==="audio"){const el=track.attach();el.autoplay=true;document.body.appendChild(el)}}
-    async function heartbeat(){if(!currentRoom)return;try{await api("/api/viewer/heartbeat",{method:"POST",body:JSON.stringify({room:currentRoom})});const data=await api("/api/viewers/"+encodeURIComponent(currentRoom));$("likeCount").textContent=data.count||0}catch{}}
-    async function loadChat(){if(!currentRoom)return;try{const result=await api("/api/chat/"+encodeURIComponent(currentRoom));const box=$("messages");box.replaceChildren();result.forEach(m=>{const row=document.createElement("div");row.className="chat-line";const name=document.createElement("b");name.textContent=(m.email||"Viewer").split("@")[0]+"  ";row.append(name,document.createTextNode(m.text||""));box.appendChild(row)});box.scrollTop=box.scrollHeight}catch{}}
-    async function sendChat(e){e.preventDefault();const text=$("chatInput").value.trim();if(!text||!currentRoom)return;try{await api("/api/chat/"+encodeURIComponent(currentRoom),{method:"POST",body:JSON.stringify({text})});$("chatInput").value="";await loadChat()}catch(e){alert(e.message)}}
-    function openChat(){if(!token){openAuth();return}$("chatDrawer").classList.add("open");$("chatForm").classList.add("open")}
-    async function goLive(){if(!token)openAuth();else location.href="/host.html"}
-    $("loginBtn").addEventListener("click",login);$("registerBtn").addEventListener("click",register);$("authClose").addEventListener("click",closeAuth);$("authModal").addEventListener("click",e=>{if(e.target===e.currentTarget)closeAuth()});
-    $("profileLogout").addEventListener("click",logout);$("leaveBtn").addEventListener("click",leaveStream);$("chatBtn").addEventListener("click",openChat);$("chatClose").addEventListener("click",()=>{$("chatDrawer").classList.remove("open");$("chatForm").classList.remove("open")});$("chatForm").addEventListener("submit",sendChat);$("navCreate").addEventListener("click",goLive);$("navProfile").addEventListener("click",()=>token?$("profileChip").classList.toggle("show"):openAuth());
-    $("giftBtn").addEventListener("click",()=>{if(!currentRoom){openAuth();return}openChat();alert("Gift store will appear here in the live chat.")});
-    window.addEventListener("beforeunload",clearTimers);
-    loadMe().finally(()=>{if(token){loadStreams();pollTimer=setInterval(loadStreams,5000)}})
-  })();
-  </script>
+    <div class="settings-section">
+      <h4>Notifications</h4>
+      <div class="set-row"><div><div>Live alerts</div><div class="sub">Notify when followed hosts go live</div></div><button class="switch on" id="notifySwitch" aria-label="Notifications"></button></div>
+      <div class="set-row"><div><div>Gift alerts</div><div class="sub">Notify when you receive a gift</div></div><button class="switch on" id="giftNotifySwitch" aria-label="Gift notifications"></button></div>
+    </div>
+
+    <div class="settings-section">
+      <h4>About</h4>
+      <div class="set-row"><div><div>Version</div><div class="sub">HILLIX LIVE 1.0</div></div></div>
+      <div class="set-row"><div><div>Privacy</div><div class="sub">Your data stays on this device</div></div></div>
+    </div>
+  </div>
+</aside>
+
+<input type="file" id="avatarFile" accept="image/*" hidden>
+
+<script src="/assets/livekit-client.umd.js"></script>
+<script>
+(()=>{"use strict";
+  const $=id=>document.getElementById(id);
+  let token=localStorage.getItem("hillix_token")||"";
+  let me=null, room=null, currentRoom=null, currentStream=null;
+  let pollTimer=null, chatTimer=null, heartbeatTimer=null, cohostTimer=null;
+  let loading=false, userLeft=false;
+  let giftTypes=[], selectedGift=null, giftFeed=[];
+  let cohostState="none";
+  let liked=false;
+
+  async function api(path, options={}){
+    const headers={"Content-Type":"application/json",...(options.headers||{})};
+    if(token) headers.Authorization="Bearer "+token;
+    const r=await fetch(path,{...options,headers});
+    let d={}; try{d=await r.json()}catch{}
+    if(!r.ok) throw new Error(d.error||"Request failed");
+    return d;
+  }
+  function openAuth(){$("authModal").classList.add("open")}
+  function closeAuth(){$("authModal").classList.remove("open")}
+  function setAuthMsg(t){$("authMsg").textContent=t}
+
+  async function login(){
+    setAuthMsg("Logging in...");
+    try{
+      const d=await api("/api/login",{method:"POST",body:JSON.stringify({
+        email:$("email").value.trim(), password:$("password").value
+      })});
+      token=d.token; localStorage.setItem("hillix_token",token);
+      closeAuth(); await loadMe(); await loadStreams();
+    }catch(e){ setAuthMsg(e.message); }
+  }
+  async function register(){
+    setAuthMsg("Creating account...");
+    try{
+      await api("/api/register",{method:"POST",body:JSON.stringify({
+        email:$("email").value.trim(), password:$("password").value, wantHost:false
+      })});
+      setAuthMsg("Account created. Log in to continue.");
+    }catch(e){ setAuthMsg(e.message); }
+  }
+  async function loadMe(){
+    if(!token){ $("profileBox").style.display="none"; return; }
+    try{
+      me=await api("/api/me");
+      $("profileBox").style.display="flex";
+      $("settingsEmail").textContent=me.email;
+      $("settingsRole").textContent=me.role+" · "+me.coins+" coins";
+      $("settingsAvatar").src=me.avatar||"/assets/hillix-live-icon.svg";
+      $("myCoins").textContent=me.coins;
+      const followers=await api("/api/followers/"+encodeURIComponent(me.id));
+      $("settingsFollowers").textContent=followers.length+" followers";
+    }catch{ token=""; localStorage.removeItem("hillix_token"); }
+  }
+  async function logout(){
+    await leaveStream();
+    token=""; localStorage.removeItem("hillix_token");
+    me=null; $("profileBox").style.display="none";
+    $("settingsDrawer").classList.remove("open");
+    $("settingsBackdrop").classList.remove("open");
+    openAuth();
+  }
+
+  function clearTimers(){
+    clearInterval(pollTimer); clearInterval(chatTimer);
+    clearInterval(heartbeatTimer); clearInterval(cohostTimer);
+    pollTimer=chatTimer=heartbeatTimer=cohostTimer=null;
+  }
+
+  async function leaveStream(){
+    clearTimers();
+    if(room){ try{await room.disconnect()}catch{} room=null; }
+    currentRoom=null; currentStream=null; cohostState="none";
+    $("remoteVideo").srcObject=null;
+    $("remoteVideo").style.display="none";
+    $("streamMeta").style.display="none";
+    $("rail").style.display="none";
+    $("chatDrawer").classList.remove("open");
+    $("chatForm").classList.remove("open");
+    $("emptyLive").style.display="block";
+    $("emptyText").textContent="Choose a live stream";
+    $("screen").classList.add("no-stream");
+  }
+
+  async function loadStreams(){
+    if(!token) return;
+    if(userLeft) return;
+    try{
+      const streams=await api("/api/streams/live");
+      if(!streams.length){
+        if(!currentRoom){
+          $("emptyText").textContent="No live streams right now";
+          $("emptyLive").style.display="block";
+        }
+        return;
+      }
+      if(!currentRoom) await watch(streams[0]);
+    }catch(e){ $("emptyText").textContent=e.message; }
+  }
+
+  async function watch(stream){
+    if(!token){ openAuth(); return; }
+    if(loading) return;
+    loading=true;
+    try{
+      await leaveStream();
+      const data=await api("/api/stream/join",{method:"POST",body:JSON.stringify({room:stream.room})});
+      if(!window.LivekitClient) throw new Error("LiveKit failed to load");
+      room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+      room.on("trackSubscribed",(track)=>attach(track));
+      room.on("trackUnsubscribed",(track)=>track.detach().forEach(el=>el.remove()));
+      await room.connect(data.url,data.token);
+      room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{
+        if(pub.track) attach(pub.track);
+      }));
+      currentRoom=stream.room; currentStream=stream;
+      $("emptyLive").style.display="none";
+      $("remoteVideo").style.display="block";
+      $("streamMeta").style.display="block";
+      $("rail").style.display="flex";
+      $("screen").className="stream-screen";
+      $("hostName").textContent=(stream.host||"Host").split("@")[0];
+      $("hostAvatar").src=stream.avatar||"/assets/hillix-live-icon.svg";
+      $("streamTitle").textContent=stream.title||"Live Stream";
+      $("followerCount").textContent=stream.followers||0;
+      $("hostCoins").textContent=stream.coins||0;
+      liked=false;
+      $("likeBtn").classList.remove("liked");
+      await loadLikeState();
+      await loadFollowState();
+      await loadChat();
+      await loadGiftFeed();
+      chatTimer=setInterval(()=>{loadChat();loadGiftFeed();},2500);
+      await heartbeat();
+      heartbeatTimer=setInterval(heartbeat,5000);
+      startCohostPolling();
+    }catch(e){
+      $("emptyText").textContent=e.message;
+      $("emptyLive").style.display="block";
+      $("screen").classList.add("no-stream");
+    }finally{ loading=false; }
+  }
+
+  function attach(track){
+    if(track.kind==="video"){
+      track.attach($("remoteVideo"));
+      $("remoteVideo").play().catch(()=>{});
+    } else if(track.kind==="audio"){
+      const el=track.attach(); el.autoplay=true;
+      el.muted=false; document.body.appendChild(el);
+    }
+  }
+
+  async function heartbeat(){
+    if(!currentRoom) return;
+    try{
+      await api("/api/viewer/heartbeat",{method:"POST",body:JSON.stringify({room:currentRoom})});
+    }catch{}
+  }
+
+  async function loadLikeState(){
+    if(!currentRoom) return;
+    try{
+      const d=await api("/api/likes/"+encodeURIComponent(currentRoom));
+      $("likeCount").textContent=d.count||0;
+    }catch{}
+  }
+
+  async function loadFollowState(){
+    if(!currentStream || !token) return;
+    try{
+      const d=await api("/api/follow/status/"+encodeURIComponent(currentStream.hostId));
+      $("followerCount").textContent=d.followers||0;
+      if(d.following){
+        $("followBtn").textContent="Following";
+        $("followBtn").classList.add("following");
+      } else {
+        $("followBtn").textContent="Follow";
+        $("followBtn").classList.remove("following");
+      }
+    }catch{}
+  }
+
+  async function toggleFollow(){
+    if(!token){ openAuth(); return; }
+    if(!currentStream) return;
+    const isFollowing=$("followBtn").classList.contains("following");
+    try{
+      const d=await api(isFollowing?"/api/unfollow":"/api/follow",{
+        method:"POST", body:JSON.stringify({userId:currentStream.hostId})
+      });
+      $("followerCount").textContent=d.followers||0;
+      if(d.following){
+        $("followBtn").textContent="Following";
+        $("followBtn").classList.add("following");
+      } else {
+        $("followBtn").textContent="Follow";
+        $("followBtn").classList.remove("following");
+      }
+    }catch(e){ alert(e.message); }
+  }
+
+  async function toggleLike(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      const d=await api(liked?"/api/unlike":"/api/like",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      liked=!liked;
+      $("likeCount").textContent=d.count||0;
+      $("likeBtn").classList.toggle("liked",liked);
+    }catch(e){ alert(e.message); }
+  }
+
+  async function loadChat(){
+    if(!currentRoom) return;
+    try{
+      const result=await api("/api/chat/"+encodeURIComponent(currentRoom));
+      const box=$("messages");
+      box.replaceChildren();
+      result.forEach(m=>{
+        const row=document.createElement("div");
+        row.className="chat-line";
+        const name=document.createElement("b");
+        name.textContent=(m.email||"Viewer").split("@")[0]+"  ";
+        row.append(name,document.createTextNode(m.text||""));
+        box.appendChild(row);
+      });
+      giftFeed.forEach(g=>{
+        const row=document.createElement("div");
+        row.className="chat-gift";
+        row.textContent=`${g.fromEmail?.split("@")[0]||"Someone"} sent ${g.icon} ${g.name}!`;
+        box.appendChild(row);
+      });
+      box.scrollTop=box.scrollHeight;
+    }catch{}
+  }
+
+  async function loadGiftFeed(){
+    if(!currentRoom) return;
+    try{
+      giftFeed=await api("/api/gift/feed/"+encodeURIComponent(currentRoom));
+    }catch{}
+  }
+
+  async function sendChat(e){
+    e.preventDefault();
+    const text=$("chatInput").value.trim();
+    if(!text||!currentRoom) return;
+    try{
+      await api("/api/chat/"+encodeURIComponent(currentRoom),{
+        method:"POST", body:JSON.stringify({text})
+      });
+      $("chatInput").value="";
+      await loadChat();
+    }catch(e){ alert(e.message); }
+  }
+
+  function openChat(){
+    if(!token){ openAuth(); return; }
+    $("chatDrawer").classList.add("open");
+    $("chatForm").classList.add("open");
+  }
+
+  async function openGiftModal(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      giftTypes=await api("/api/gift/types");
+      renderGiftGrid();
+      const meData=await api("/api/me");
+      $("myCoins").textContent=meData.coins;
+      selectedGift=null;
+      $("giftSelectedName").textContent="";
+      $("giftModal").classList.add("open");
+    }catch(e){ alert(e.message); }
+  }
+  function renderGiftGrid(){
+    const grid=$("giftGrid");
+    grid.replaceChildren();
+    giftTypes.forEach(g=>{
+      const btn=document.createElement("button");
+      btn.className="gift-item";
+      btn.type="button";
+      btn.innerHTML=`<span class="emoji">${g.icon}</span><span class="name">${g.name}</span><span class="price">${g.price} 🪙</span>`;
+      btn.onclick=()=>{
+        selectedGift=g;
+        grid.querySelectorAll(".gift-item").forEach(x=>x.classList.remove("selected"));
+        btn.classList.add("selected");
+        $("giftSelectedName").textContent=`Selected: ${g.icon} ${g.name}`;
+      };
+      grid.appendChild(btn);
+    });
+  }
+  async function sendGift(){
+    if(!selectedGift){ alert("Pick a gift first."); return; }
+    if(!currentRoom) return;
+    try{
+      const d=await api("/api/gift/send",{
+        method:"POST", body:JSON.stringify({room:currentRoom,giftId:selectedGift.id})
+      });
+      $("myCoins").textContent=d.coinsLeft;
+      $("giftModal").classList.remove("open");
+      await loadGiftFeed();
+      await loadChat();
+    }catch(e){ alert(e.message); }
+  }
+
+  function startCohostPolling(){
+    stopCohostPolling();
+    if(!currentRoom) return;
+    cohostTimer=setInterval(pollCohost,3000);
+    pollCohost();
+  }
+  function stopCohostPolling(){
+    clearInterval(cohostTimer); cohostTimer=null;
+  }
+  async function pollCohost(){
+    if(!currentRoom||!token) return;
+    try{
+      const d=await api("/api/cohost/status/"+encodeURIComponent(currentRoom));
+      const prev=cohostState;
+      cohostState=d.status||"none";
+      if(cohostState==="none"){
+        $("cohostLabel").textContent="Co-host";
+        $("cohostBtn").classList.remove("approved");
+      } else if(cohostState==="pending"){
+        $("cohostLabel").textContent="Requested";
+      } else if(cohostState==="approved"){
+        $("cohostLabel").textContent="Joining...";
+        if(prev!=="approved") await joinAsCohost();
+      } else if(cohostState==="declined"){
+        $("cohostLabel").textContent="Declined";
+      } else if(cohostState==="ended"){
+        $("cohostLabel").textContent="Ended";
+      }
+    }catch{}
+  }
+  async function requestCohost(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      await api("/api/cohost/request",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      $("cohostLabel").textContent="Requested";
+    }catch(e){ alert(e.message); }
+  }
+  async function joinAsCohost(){
+    if(!currentRoom) return;
+    try{
+      const d=await api("/api/cohost/join",{
+        method:"POST", body:JSON.stringify({room:currentRoom})
+      });
+      if(room){ try{await room.disconnect()}catch{} }
+      room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+      room.on("trackSubscribed",(track)=>attach(track));
+      room.on("trackUnsubscribed",(track)=>track.detach().forEach(el=>el.remove()));
+      await room.connect(d.url,d.token);
+      const tracks=await LivekitClient.createLocalTracks({audio:true,video:true});
+      for(const t of tracks) await room.localParticipant.publishTrack(t);
+      $("cohostLabel").textContent="Co-host";
+      $("cohostBtn").classList.add("approved");
+    }catch(e){ $("cohostLabel").textContent="Co-host"; }
+  }
+
+  function openSettings(){
+    $("settingsDrawer").classList.add("open");
+    $("settingsBackdrop").classList.add("open");
+  }
+  function closeSettings(){
+    $("settingsDrawer").classList.remove("open");
+    $("settingsBackdrop").classList.remove("open");
+  }
+  function bindSwitch(el,key){
+    const on=localStorage.getItem(key)!=="0";
+    el.classList.toggle("on",on);
+    el.onclick=()=>{
+      const next=!el.classList.contains("on");
+      el.classList.toggle("on",next);
+      localStorage.setItem(key,next?"1":"0");
+    };
+  }
+
+  async function uploadAvatar(){
+    $("avatarFile").click();
+  }
+  $("avatarFile").addEventListener("change",async ()=>{
+    const file=$("avatarFile").files[0];
+    if(!file||!token) return;
+    if(file.size>900000){ alert("Image too large (max ~900KB)."); return; }
+    const reader=new FileReader();
+    reader.onload=async ()=>{
+      try{
+        await api("/api/avatar",{method:"POST",body:JSON.stringify({avatar:reader.result})});
+        await loadMe();
+        alert("Avatar updated.");
+      }catch(e){ alert(e.message); }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("loginBtn").onclick=login;
+  $("registerBtn").onclick=register;
+  $("authClose").onclick=closeAuth;
+  $("authModal").onclick=e=>{ if(e.target===e.currentTarget) closeAuth(); };
+  $("password").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
+
+  $("followBtn").onclick=toggleFollow;
+  $("likeBtn").onclick=toggleLike;
+  $("giftBtn").onclick=openGiftModal;
+  $("giftClose").onclick=()=>$("giftModal").classList.remove("open");
+  $("giftSend").onclick=sendGift;
+  $("cohostBtn").onclick=requestCohost;
+  $("leaveBtn").onclick=()=>{
+    userLeft=true;
+    stopCohostPolling();
+    leaveStream();
+  };
+  $("chatBtn").onclick=openChat;
+  $("chatClose").onclick=()=>{
+    $("chatDrawer").classList.remove("open");
+    $("chatForm").classList.remove("open");
+  };
+  $("chatForm").addEventListener("submit",sendChat);
+
+  $("navCreate").onclick=()=>{ if(!token) openAuth(); else location.href="/host.html"; };
+  $("navProfile").onclick=()=>{ if(!token) openAuth(); else openSettings(); };
+
+  $("settingsBtn").onclick=openSettings;
+  $("settingsClose").onclick=closeSettings;
+  $("settingsBackdrop").onclick=closeSettings;
+  $("avatarBtn").onclick=uploadAvatar;
+  $("logoutBtn").onclick=logout;
+  $("followersBtn").onclick=()=>{
+    if(!me) return;
+    alert("Open Settings → Followers. (List view coming soon.)");
+  };
+
+  bindSwitch($("autoplaySwitch"),"hillix_autoplay");
+  bindSwitch($("lowDataSwitch"),"hillix_lowdata");
+  bindSwitch($("muteSwitch"),"hillix_mute");
+  bindSwitch($("notifySwitch"),"hillix_notify");
+  bindSwitch($("giftNotifySwitch"),"hillix_giftnotify");
+
+  window.addEventListener("beforeunload",clearTimers);
+
+  loadMe().finally(()=>{
+    if(token){
+      loadStreams();
+      pollTimer=setInterval(loadStreams,5000);
+    }
+  });
+})();
+</script>
 </body>
 </html>
