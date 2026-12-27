@@ -317,6 +317,33 @@ app.post('/api/admin/delete', auth, ownerOnly, (req, res) => {
   res.json({ success: true });
 });
 
+// Backward-compatible admin action aliases used by the dashboard.
+app.post('/api/admin/users/approve', auth, ownerOnly, (req, res) => {
+  const id = req.body.id ?? req.body.userId;
+  const user = db.findUserById(id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  db.updateUser(id, { role: 'host', approved: 1 });
+  res.json({ success: true });
+});
+
+app.post('/api/admin/users/revoke', auth, ownerOnly, (req, res) => {
+  const id = req.body.id ?? req.body.userId;
+  const user = db.findUserById(id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  if (user.role === 'owner') return res.status(400).json({ error: 'Cannot revoke owner permissions.' });
+  db.updateUser(id, { role: 'viewer', approved: 0 });
+  res.json({ success: true });
+});
+
+app.post('/api/admin/users/delete', auth, ownerOnly, (req, res) => {
+  const id = req.body.id ?? req.body.userId;
+  const user = db.findUserById(id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  if (user.role === 'owner') return res.status(400).json({ error: 'Cannot delete owner account.' });
+  db.deleteUser(id);
+  res.json({ success: true });
+});
+
 // OWNER: STREAM LIST
 app.get('/api/admin/streams', auth, ownerOnly, (req, res) => {
   const streams = db.getAllStreams().map(stream => {
@@ -344,6 +371,14 @@ app.post('/api/admin/stop', auth, ownerOnly, (req, res) => {
     return res.status(404).json({ error: 'Live stream not found.' });
   }
 
+  res.json({ success: true });
+});
+
+app.post('/api/admin/streams/stop', auth, ownerOnly, (req, res) => {
+  const room = clean(req.body.room, 180);
+  if (!room) return res.status(400).json({ error: 'Room required.' });
+  const stopped = db.stopStream(room, req.user.id, true);
+  if (!stopped) return res.status(404).json({ error: 'Live stream not found.' });
   res.json({ success: true });
 });
 
