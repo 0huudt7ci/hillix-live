@@ -478,4 +478,54 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
     }catch{}
   }
 
-  async
+  async function sendChat(e){
+    e.preventDefault();
+    const text=$("chatInput").value.trim();
+    if(!text||!currentRoom) return;
+    try{
+      await api("/api/chat/"+encodeURIComponent(currentRoom),{
+        method:"POST", body:JSON.stringify({text})
+      });
+      $("chatInput").value="";
+      await loadChat();
+    }catch(e){ alert(e.message); }
+  }
+
+  function openChat(){
+    if(!token){ openAuth(); return; }
+    $("chatDrawer").classList.add("open");
+    $("chatForm").classList.add("open");
+  }
+
+  async function openGiftModal(){
+    if(!token){ openAuth(); return; }
+    if(!currentRoom) return;
+    try{
+      giftTypes=await api("/api/gift/types");
+      renderGiftGrid();
+      const meData=await api("/api/me");
+      $("myCoins").textContent=meData.coins;
+      selectedGift=null;
+      $("giftSelectedName").textContent="";
+      $("giftModal").classList.add("open");
+    }catch(e){ alert(e.message); }
+  }
+  function renderGiftGrid(){
+    const grid=$("giftGrid");
+    grid.replaceChildren();
+    giftTypes.forEach(g=>{
+      const btn=document.createElement("button");
+      btn.className="gift-item";
+      btn.type="button";
+      btn.innerHTML=`<span class="emoji">${g.icon}</span><span class="name">${g.name}</span><span class="price">${g.price} 🪙</span>`;
+      btn.onclick=()=>{
+        selectedGift=g;
+        grid.querySelectorAll(".gift-item").forEach(x=>x.classList.remove("selected"));
+        btn.classList.add("selected");
+        $("giftSelectedName").textContent=`Selected: ${g.icon} ${g.name}`;
+      };
+      grid.appendChild(btn);
+    });
+  }
+  async function sendGift(){
+    if(!selectedGift
