@@ -98,7 +98,7 @@ body{background:#090a0c}
 <div class="stage" id="stage">
   <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
   <video id="preview" autoplay muted playsinline></video>
-  <div class="zoom-badge" id="zoomBadge">1.0x</div>
+  <div class="zoom-badge" id="zoomBadge">0.8x</div>
 
   <div class="status-toast" id="streamStatus">Camera is not started.</div>
 
@@ -173,9 +173,12 @@ body{background:#090a0c}
   let videoEnabled=true, audioEnabled=true;
   let facingMode="user";
 
-  let zoomLevel=1;
-  let zoomCapabilities={min:1,max:1,step:0.1};
+  // Zoom & mirror defaults: start slightly pulled back (0.8x) and mirrored for selfie
+  const DEFAULT_DIGITAL_ZOOM=0.8;
+  const MIN_DIGITAL_ZOOM=0.6;
   const MAX_DIGITAL_ZOOM=3;
+  let zoomLevel=DEFAULT_DIGITAL_ZOOM;
+  let zoomCapabilities={min:1,max:1,step:0.1};
 
   async function api(path, options={}){
     const h={"Content-Type":"application/json",...(options.headers||{})};
@@ -263,8 +266,9 @@ body{background:#090a0c}
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
 
-      zoomLevel=1;
-      $("preview").style.transform="scale(1)";
+      // Reset to wide start
+      zoomCapabilities={min:1,max:1,step:0.1};
+      zoomLevel=DEFAULT_DIGITAL_ZOOM;
 
       const vt=cameraStream.getVideoTracks()[0];
       if(vt && typeof vt.getCapabilities==="function"){
@@ -274,6 +278,7 @@ body{background:#090a0c}
             zoomCapabilities.min=caps.zoom.min||1;
             zoomCapabilities.max=caps.zoom.max||1;
             zoomCapabilities.step=caps.zoom.step||0.1;
+            // Start at minimum hardware zoom for widest view
             zoomLevel=zoomCapabilities.min;
             vt.applyConstraints({advanced:[{zoom:zoomCapabilities.min}]}).catch(()=>{});
           }
@@ -295,21 +300,24 @@ body{background:#090a0c}
     cameraStream=null;
     $("preview").srcObject=null;
     facingMode=facingMode==="user"?"environment":"user";
-    zoomLevel=1;
     zoomCapabilities={min:1,max:1,step:0.1};
+    zoomLevel=DEFAULT_DIGITAL_ZOOM;
     await startCamera();
   }
 
   function applyZoom(){
+    const mirror = facingMode==="user" ? " scaleX(-1)" : " scaleX(1)";
     const vt=cameraStream && cameraStream.getVideoTracks()[0];
+
     if(vt && vt.getCapabilities && vt.getCapabilities().zoom){
       const caps=vt.getCapabilities().zoom;
       const clamped=Math.min(Math.max(zoomLevel,caps.min),caps.max);
       vt.applyConstraints({advanced:[{zoom:clamped}]}).catch(()=>{});
+      $("preview").style.transform = "scale(1)" + mirror;
       showZoomBadge(clamped);
     }else{
-      const cssScale=Math.min(Math.max(zoomLevel,1),MAX_DIGITAL_ZOOM);
-      $("preview").style.transform=`scale(${cssScale})`;
+      const cssScale=Math.min(Math.max(zoomLevel,MIN_DIGITAL_ZOOM),MAX_DIGITAL_ZOOM);
+      $("preview").style.transform = `scale(${cssScale})` + mirror;
       showZoomBadge(cssScale);
     }
   }
@@ -327,7 +335,7 @@ body{background:#090a0c}
     if(zoomCapabilities.max>zoomCapabilities.min){
       zoomLevel=Math.min(zoomLevel+zoomCapabilities.step,zoomCapabilities.max);
     }else{
-      zoomLevel=Math.min(zoomLevel+0.25,MAX_DIGITAL_ZOOM);
+      zoomLevel=Math.min(zoomLevel+0.1,MAX_DIGITAL_ZOOM);
     }
     applyZoom();
   }
@@ -336,7 +344,7 @@ body{background:#090a0c}
     if(zoomCapabilities.max>zoomCapabilities.min){
       zoomLevel=Math.max(zoomLevel-zoomCapabilities.step,zoomCapabilities.min);
     }else{
-      zoomLevel=Math.max(zoomLevel-0.25,1);
+      zoomLevel=Math.max(zoomLevel-0.1,MIN_DIGITAL_ZOOM);
     }
     applyZoom();
   }
@@ -595,7 +603,7 @@ body{background:#090a0c}
       if(zoomCapabilities.max>zoomCapabilities.min){
         zoomLevel=Math.min(Math.max(pinchStartZoom*scale,zoomCapabilities.min),zoomCapabilities.max);
       }else{
-        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,1),MAX_DIGITAL_ZOOM);
+        zoomLevel=Math.min(Math.max(pinchStartZoom*scale,MIN_DIGITAL_ZOOM),MAX_DIGITAL_ZOOM);
       }
       applyZoom();
     }
