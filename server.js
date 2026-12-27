@@ -718,4 +718,43 @@ app.get('/api/follow/status/:userId', auth, (req, res) => {
   });
 });
 
-app.get('/api/followers/:userId', auth, (req
+app.get('/api/followers/:userId', auth, (req, res) => {
+  const list = db.getFollowers(req.params.userId).map(f => {
+    const u = db.findUserById(f.follower_id);
+    return { id: u?.id, email: u?.email, avatar: u?.avatar || '' };
+  });
+  res.json(list);
+});
+
+// LIKES
+app.post('/api/like', auth, (req, res) => {
+  const room = clean(req.body.room, 180);
+  if (!liveStream(room)) return res.status(404).json({ error: 'Stream ended.' });
+  const count = db.likeRoom(room, req.user.id);
+  res.json({ success: true, liked: true, count });
+});
+
+app.post('/api/unlike', auth, (req, res) => {
+  const room = clean(req.body.room, 180);
+  const count = db.unlikeRoom(room, req.user.id);
+  res.json({ success: true, liked: false, count });
+});
+
+app.get('/api/likes/:room', (req, res) => {
+  res.json({ count: db.getLikeCount(clean(req.params.room, 180)) });
+});
+
+// GIFT FEED
+app.get('/api/gift/feed/:room', (req, res) => {
+  const room = clean(req.params.room, 180);
+  res.json(db.getGifts(room).slice(-50));
+});
+
+setupOwner().then(() => {
+  app.listen(PORT, () => {
+    console.log(`HILLIX LIVE server listening on port ${PORT}`);
+  });
+}).catch(error => {
+  console.error('Failed to start HILLIX LIVE server.', error);
+  process.exit(1);
+});
