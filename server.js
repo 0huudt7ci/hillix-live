@@ -1,13 +1,18 @@
+
 import 'dotenv/config';
 
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { AccessToken } from 'livekit-server-sdk';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import db from './db.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const SECRET = process.env.JWT_SECRET;
 const LIVEKIT_URL = process.env.LIVEKIT_URL;
@@ -24,14 +29,30 @@ if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
 }
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '1mb' }));
-app.use(express.static('public'));
 
+// Set security headers before serving pages or static assets.
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+
+// Serve public assets and the HTML pages stored beside server.js.
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/host', (req, res) => {
+  res.sendFile(path.join(__dirname, 'host.html'));
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
 const asyncRoute = fn => (req, res, next) =>
@@ -104,7 +125,7 @@ async function setupOwner() {
     process.exit(1);
   }
   if (!validEmail(email) || password.length < 12) {
-    console.error('Owner email or password is invalid. Use a strong password of at least 12 characters.');
+    console.error('Owner email or password is invalid. Use a strong password of at least 12 characters');
     process.exit(1);
   }
   let owner = db.findUserByEmail(email);
