@@ -803,7 +803,8 @@ body{background:radial-gradient(circle at 50% -20%,rgba(245,200,75,.10),transpar
     if(!currentRoom) return;
     spawnHeart(x,y);
     try{
-      const d=await api("/api/like",{method:"POST",body:JSON.stringify({room:currentRoom})});
+      // FIX: tap likes count per tap (not deduped by user)
+      const d=await api("/api/like/tap",{method:"POST",body:JSON.stringify({room:currentRoom})});
       liked=true; $("likeCount").textContent=d.count||0; $("likeBtn").classList.add("liked");
     }catch{}
   }
