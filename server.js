@@ -110,7 +110,6 @@ function liveStream(room) {
   return db.findLiveByRoom(clean(room, 180));
 }
 
-// FIXED: LiveKit token generation is asynchronous.
 async function issueLiveKitToken({
   identity,
   name,
@@ -454,7 +453,6 @@ app.post('/api/admin/streams/stop', auth, ownerOnly, (req, res) => {
 });
 
 // START STREAM
-// FIXED: Await the LiveKit token before sending it to the browser.
 app.post('/api/stream/start', auth, requireHost, asyncRoute(async (req, res) => {
   const title = clean(req.body.title || 'Live Stream', 100);
   const room = `hillix-${req.user.id}-${Date.now()}`;
@@ -545,7 +543,6 @@ app.get('/api/streams/live', (req, res) => {
 });
 
 // JOIN LIVE STREAM AS VIEWER
-// FIXED: Await token generation before returning the response.
 app.post('/api/stream/join', auth, asyncRoute(async (req, res) => {
   const room = clean(req.body.room, 180);
   const stream = liveStream(room);
@@ -718,7 +715,6 @@ app.post('/api/cohost/decline', auth, (req, res) => {
 });
 
 // CO-HOST JOIN
-// FIXED: Await token generation before returning the response.
 app.post('/api/cohost/join', auth, asyncRoute(async (req, res) => {
   const room = clean(req.body.room, 180);
   const stream = liveStream(room);
@@ -977,6 +973,25 @@ app.post('/api/like', auth, (req, res) => {
   }
 
   const count = db.likeRoom(room, req.user.id);
+
+  res.json({
+    success: true,
+    liked: true,
+    count
+  });
+});
+
+// TAP LIKE — increments on every tap (no per-user dedupe)
+app.post('/api/like/tap', auth, (req, res) => {
+  const room = clean(req.body.room, 180);
+
+  if (!liveStream(room)) {
+    return res.status(404).json({
+      error: 'Stream ended.'
+    });
+  }
+
+  const count = db.tapLike(room, req.user.id);
 
   res.json({
     success: true,
