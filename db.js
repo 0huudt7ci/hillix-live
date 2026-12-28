@@ -16,7 +16,8 @@ function ensureDatabase() {
       cohostRequests: [],
       follows: [],
       likes: {},
-      tapLikes: {}
+      tapLikes: {},
+      notifications: []
     });
   }
 }
@@ -33,6 +34,7 @@ function read() {
     data.follows ??= [];
     data.likes ??= {};
     data.tapLikes ??= {};
+    data.notifications ??= [];
     return data;
   } catch (error) {
     console.error('Database read failed:', error);
@@ -112,6 +114,9 @@ const db = {
       f =>
         String(f.follower_id) !== String(id) &&
         String(f.followee_id) !== String(id)
+    );
+    data.notifications = data.notifications.filter(
+      n => String(n.user_id) !== String(id) && String(n.from_user_id) !== String(id)
     );
     write(data);
   },
@@ -336,6 +341,45 @@ const db = {
     );
   },
 
+  // ---- NOTIFICATIONS ----
+  addNotification({ user_id, type, text, from_user_id = null }) {
+    const data = read();
+    const notif = {
+      id: nextId(data.notifications),
+      user_id,
+      type,
+      text,
+      from_user_id,
+      read: 0,
+      created_at: Date.now()
+    };
+    data.notifications.push(notif);
+    if (data.notifications.length > 5000) {
+      data.notifications = data.notifications.slice(-5000);
+    }
+    write(data);
+    return notif;
+  },
+
+  getNotifications(userId) {
+    return read()
+      .notifications.filter(n => String(n.user_id) === String(userId))
+      .sort((a, b) => b.created_at - a.created_at);
+  },
+
+  markNotificationsRead(userId) {
+    const data = read();
+    let changed = false;
+    data.notifications.forEach(n => {
+      if (String(n.user_id) === String(userId) && !n.read) {
+        n.read = 1;
+        changed = true;
+      }
+    });
+    if (changed) write(data);
+    return true;
+  },
+
   // ---- LIKES ----
   likeRoom(room, userId) {
     const data = read();
@@ -357,7 +401,6 @@ const db = {
     return this.getLikeCount(room);
   },
 
-  // TAP LIKE — increments unconditionally on every call (no per-user dedupe)
   tapLike(room, userId) {
     const data = read();
     if (!data.tapLikes[room]) data.tapLikes[room] = { total: 0, byUser: {} };
@@ -366,9 +409,7 @@ const db = {
     data.tapLikes[room].byUser[key] =
       Number(data.tapLikes[room].byUser[key] || 0) + 1;
     write(data);
-    return data.likes[room]
-      ? data.likes[room].length + data.tapLikes[room].total
-      : data.tapLikes[room].total;
+    return (data.likes[room]?.length || 0) + data.tapLikes[room].total;
   },
 
   getTapCount(room) {
