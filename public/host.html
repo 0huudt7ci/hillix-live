@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -115,140 +114,123 @@ body{background:#000}
 .auth-card .login{background:linear-gradient(135deg,#ffe58a,#c58a2e);color:#211706}
 .auth-card .register{margin-top:8px;background:#303136;color:#fff}
 .auth-msg{min-height:20px;color:#ff7a93;font-size:13px;margin-top:8px}
-.auth-msg.success{color:#f5c84b}
-.auth-msg.pending{color:#f5c84b}
+.auth-msg.success,.auth-msg.pending{color:#f5c84b}
 @media(max-width:820px){
-  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-102%);width:250px}
-  .sidebar.open{transform:none}
-  .menu-btn{display:grid}
-  .topbar{position:absolute;top:0;left:0;right:0;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent);border:0;z-index:20}
-  .stage-wrap{position:fixed;inset:0;width:100vw;height:100dvh}
-  .stage{width:100vw;height:100dvh}
+.sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-102%);width:250px}
+.sidebar.open{transform:none}
+.menu-btn{display:grid}
+.topbar{position:absolute;top:0;left:0;right:0;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent);border:0;z-index:20}
+.stage-wrap{position:fixed;inset:0;width:100vw;height:100dvh}
+.stage{width:100vw;height:100dvh}
 }
 @media(max-width:520px){
-  .top-right{gap:4px}
-  .top-pill{padding:0 7px;font-size:11px}
-  .icon-chip{width:30px;height:30px}
-  .live-bottom{flex-wrap:wrap}
-  .title-input{flex-basis:100%;order:0}
-  .bottom-btns{width:100%;justify-content:center;gap:5px;order:1}
-  .round-btn{width:34px;height:34px}
-  .go-live-pill,.end-pill{padding:0 12px;font-size:12px}
+.top-right{gap:4px}
+.top-pill{padding:0 7px;font-size:11px}
+.icon-chip{width:30px;height:30px}
+.live-bottom{flex-wrap:wrap}
+.title-input{flex-basis:100%;order:0}
+.bottom-btns{width:100%;justify-content:center;gap:5px;order:1}
+.round-btn{width:34px;height:34px}
+.go-live-pill,.end-pill{padding:0 12px;font-size:12px}
 }
 </style>
 </head>
 <body>
 
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar">
-    <div class="side-brand">
-      <img src="/assets/hillix-live-icon.svg" alt="">
-      <span>HILLIX <b>LIVE</b></span>
-    </div>
-    <nav class="side-nav">
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">🏠</span>For You</button>
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">🧭</span>Explore</button>
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">👤←</span>Following</button>
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">🎞️</span>Short dramas</button>
-      <button class="nav-item active"><span class="ico">📺</span>LIVE</button>
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">➕</span>Upload</button>
-      <button class="nav-item" onclick="location.href='/'"><span class="ico">👤</span>Profile</button>
-      <button class="nav-item" onclick="location.href='/admin.html'"><span class="ico">⋯</span>More<span class="red-dot"></span></button>
-    </nav>
-    <button class="side-login" id="sideLoginBtn">Log in</button>
-    <div class="side-bottom-pills">
-      <button class="side-pill" onclick="alert('Coins balance shown in top bar')"><span class="coin-ico">🪙</span>Get Coins</button>
-      <button class="side-pill" onclick="alert('HILLIX LIVE web app is already installed in your browser.')">📱 Get App</button>
-    </div>
-  </aside>
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="sidebar" id="sidebar">
+<div class="side-brand"><img src="/assets/hillix-live-icon.svg" alt=""><span>HILLIX <b>LIVE</b></span></div>
+<nav class="side-nav">
+<button class="nav-item" onclick="location.href='/'"><span class="ico">🏠</span>For You</button>
+<button class="nav-item" onclick="location.href='/'"><span class="ico">🧭</span>Explore</button>
+<button class="nav-item" onclick="location.href='/'"><span class="ico">👤←</span>Following</button>
+<button class="nav-item" onclick="location.href='/'"><span class="ico">🎞️</span>Short dramas</button>
+<button class="nav-item active"><span class="ico">📺</span>LIVE</button>
+<button class="nav-item" onclick="location.href='/'"><span class="ico">➕</span>Upload</button>
+<button class="nav-item" onclick="location.href='/'"><span class="ico">👤</span>Profile</button>
+<button class="nav-item" onclick="location.href='/admin.html'"><span class="ico">⋯</span>More</button>
+</nav>
+<button class="side-login" id="sideLoginBtn">Log in</button>
+<div class="side-bottom-pills">
+<button class="side-pill" onclick="alert('Coins balance shown in top bar')"><span class="coin-ico">🪙</span>Get Coins</button>
+<button class="side-pill" onclick="alert('HILLIX LIVE web app is already installed in your browser.')">📱 Get App</button>
+</div>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <div class="main-area">
-    <header class="topbar">
-      <div class="top-left">
-        <button class="menu-btn" id="menuBtn">☰</button>
-        <span class="page-title">Creator Studio</span>
-      </div>
-      <div class="top-right">
-        <div class="top-pill">👥 <b id="followersCount">0</b></div>
-        <div class="top-pill">♥ <b id="likesCount">0</b></div>
-        <button class="icon-chip" id="requestsOpenBtn" title="Co-host requests">👥</button>
-        <button class="icon-chip" id="effectsBtn" title="Effects">⋯</button>
-        <button class="icon-chip" id="logoutBtn" title="Log out">⎋</button>
-      </div>
-    </header>
+<div class="main-area">
+<header class="topbar">
+<div class="top-left"><button class="menu-btn" id="menuBtn">☰</button><span class="page-title">Creator Studio</span></div>
+<div class="top-right">
+<div class="top-pill">👥 <b id="followersCount">0</b></div>
+<div class="top-pill">♥ <b id="likesCount">0</b></div>
+<button class="icon-chip" id="requestsOpenBtn" title="Co-host requests">👥</button>
+<button class="icon-chip" id="effectsBtn" title="Effects">⋯</button>
+<button class="icon-chip" id="logoutBtn" title="Log out">⎋</button>
+</div>
+</header>
 
-    <div class="stage-wrap">
-      <div class="stage" id="stage">
-        <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
-        <video id="preview" autoplay muted playsinline></video>
-        <video id="hostRemoteVideo" autoplay playsinline style="display:none"></video>
-        <video id="cohostVideo" autoplay playsinline muted></video>
-        <div class="tap-layer" id="tapLayer" title="Tap to like your own live"></div>
-        <div class="zoom-badge" id="zoomBadge">1.0x</div>
-        <div class="status-toast" id="streamStatus">Camera is not started.</div>
-
-        <div class="live-top">
-          <div class="host-pill">
-            <img id="hostAvatar" src="/assets/hillix-live-icon.svg" alt="">
-            <span class="name" id="userInfo">Host</span>
-            <span class="live-tag" id="liveTag" style="display:none">LIVE</span>
-          </div>
-        </div>
-
-        <div class="overlay-chat">
-          <div class="chat-messages" id="chatBox"></div>
-          <form class="chat-compose" id="chatForm">
-            <input id="chatInput" maxlength="500" placeholder="Add a comment...">
-            <button type="submit">➤</button>
-          </form>
-        </div>
-
-        <div class="live-bottom">
-          <input class="title-input" id="streamTitle" maxlength="100" placeholder="Add a stream title...">
-          <div class="bottom-btns">
-            <button class="round-btn" id="zoomOutBtn" title="Zoom out">−</button>
-            <button class="round-btn" id="zoomInBtn" title="Zoom in">+</button>
-            <button class="round-btn" id="cameraBtn" title="Flip camera">⇄</button>
-            <button class="round-btn" id="micBtn" title="Mic">♫</button>
-            <button class="round-btn" id="likeBtn" title="Like">♥</button>
-            <button class="go-live-pill" id="cameraStartBtn">Start camera</button>
-            <button class="go-live-pill" id="goLiveBtn" style="display:none" disabled>GO LIVE</button>
-            <button class="end-pill" id="stopBtn" style="display:none">End LIVE</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="stage-wrap">
+<div class="stage" id="stage">
+<div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
+<video id="preview" autoplay muted playsinline></video>
+<video id="hostRemoteVideo" autoplay playsinline style="display:none"></video>
+<video id="cohostVideo" autoplay playsinline></video>
+<div class="tap-layer" id="tapLayer" title="Tap to like your own live"></div>
+<div class="zoom-badge" id="zoomBadge">1.0x</div>
+<div class="status-toast" id="streamStatus">Please log in to Creator Studio.</div>
+<div class="live-top"><div class="host-pill">
+<img id="hostAvatar" src="/assets/hillix-live-icon.svg" alt="">
+<span class="name" id="userInfo">Host</span>
+<span class="live-tag" id="liveTag" style="display:none">LIVE</span>
+</div></div>
+<div class="overlay-chat">
+<div class="chat-messages" id="chatBox"></div>
+<form class="chat-compose" id="chatForm">
+<input id="chatInput" maxlength="500" placeholder="Add a comment...">
+<button type="submit">➤</button>
+</form>
+</div>
+<div class="live-bottom">
+<input class="title-input" id="streamTitle" maxlength="100" placeholder="Add a stream title...">
+<div class="bottom-btns">
+<button class="round-btn" id="zoomOutBtn" title="Zoom out">−</button>
+<button class="round-btn" id="zoomInBtn" title="Zoom in">+</button>
+<button class="round-btn" id="cameraBtn" title="Flip camera">⇄</button>
+<button class="round-btn" id="micBtn" title="Mic">♫</button>
+<button class="round-btn" id="likeBtn" title="Like">♥</button>
+<button class="go-live-pill" id="cameraStartBtn">Start camera</button>
+<button class="go-live-pill" id="goLiveBtn" style="display:none" disabled>GO LIVE</button>
+<button class="end-pill" id="stopBtn" style="display:none">End LIVE</button>
+</div>
+</div>
+</div>
+</div>
+</div>
 </div>
 
 <div class="effects-backdrop" id="effectsBackdrop"></div>
 <div class="effects-sheet" id="effectsSheet">
-  <div class="effects-head"><h3>Live effects</h3><button id="effectsClose">×</button></div>
-  <div class="effects-grid" id="effectsGrid"></div>
+<div class="effects-head"><h3>Live effects</h3><button id="effectsClose">×</button></div>
+<div class="effects-grid" id="effectsGrid"></div>
 </div>
 
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
 <div class="requests-sheet" id="requestsSheet">
-  <div class="sheet-head">
-    <h3>Co-host requests <span class="count" id="requestCount">0</span></h3>
-    <button id="requestsClose">×</button>
-  </div>
-  <div class="request-list" id="requestList">
-    <div class="request-empty">Go live to receive co-host requests.</div>
-  </div>
+<div class="sheet-head"><h3>Co-host requests <span class="count" id="requestCount">0</span></h3><button id="requestsClose">×</button></div>
+<div class="request-list" id="requestList"><div class="request-empty">Go live to receive co-host requests.</div></div>
 </div>
 
 <div class="auth open" id="auth">
-  <div class="auth-card">
-    <h2>Creator login</h2>
-    <p>Sign in or register a host account.</p>
-    <input id="email" type="email" placeholder="Email" autocomplete="email">
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
-    <button class="login" id="loginBtn">Log in</button>
-    <button class="register" id="registerBtn">Create host account</button>
-    <div class="auth-msg" id="authMsg"></div>
-  </div>
+<div class="auth-card">
+<h2>Creator login</h2>
+<p>Sign in or register a host account.</p>
+<input id="email" type="email" placeholder="Email" autocomplete="email">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button class="login" id="loginBtn">Log in</button>
+<button class="register" id="registerBtn">Create host account</button>
+<div class="auth-msg" id="authMsg"></div>
+</div>
 </div>
 
 <script src="/assets/livekit-client.umd.js"></script>
@@ -256,19 +238,16 @@ body{background:#000}
 (()=>{"use strict";
 
 const $=id=>document.getElementById(id);
-
 let token=localStorage.getItem("hillix_token")||"";
 let me=null,room=null,roomName="",live=false;
 let cameraStream=null,publishedTracks=[];
 let chatTimer=null,requestTimer=null,busy=false;
 let giftFeed=[],audioEnabled=true,facingMode="user";
-let liked=false,lastTap=0;
-let cohostAudioEls=[];
-let hostApproved=false;
+let lastTap=0,cohostAudioEls=[];
+let hostApproved=false,approvalPending=false;
 
-const DEFAULT_DIGITAL_ZOOM=1,MIN_DIGITAL_ZOOM=1,MAX_DIGITAL_ZOOM=3;
-let zoomLevel=DEFAULT_DIGITAL_ZOOM;
-let zoomCapabilities={min:1,max:1,step:.1};
+const MIN_ZOOM=1,MAX_ZOOM=3;
+let zoomLevel=1,zoomCapabilities={min:1,max:1,step:.1};
 
 const EFFECTS=[
 {id:"none",name:"Normal",icon:"👤",css:"none"},
@@ -284,1009 +263,468 @@ const EFFECTS=[
 let currentEffect="none";
 
 async function api(path,options={}){
-  const headers={"Content-Type":"application/json",...(options.headers||{})};
-  if(token) headers.Authorization="Bearer "+token;
-
-  const response=await fetch(path,{...options,headers});
-  let data={};
-
-  try{data=await response.json()}catch{}
-
-  if(!response.ok){
-    throw new Error(data.error||data.message||`Request failed (${response.status})`);
-  }
-
-  return data;
+const headers={"Content-Type":"application/json",...(options.headers||{})};
+if(token)headers.Authorization="Bearer "+token;
+const response=await fetch(path,{...options,headers});
+let data={};
+try{data=await response.json()}catch{}
+if(!response.ok)throw new Error(data.error||data.message||`Request failed (${response.status})`);
+return data;
 }
 
 function status(message,type=""){
-  const element=$("streamStatus");
-  element.textContent=message||"";
-  element.className="status-toast "+(type==="error"?"error":"");
+$("streamStatus").textContent=message||"";
+$("streamStatus").className="status-toast "+(type==="error"?"error":"");
 }
-
 function setAuth(message,type=""){
-  $("authMsg").textContent=message||"";
-  $("authMsg").className="auth-msg "+type;
+$("authMsg").textContent=message||"";
+$("authMsg").className="auth-msg "+type;
 }
-
-function openSidebar(){
-  $("sidebar").classList.add("open");
-  $("sidebarBackdrop").classList.add("open");
-}
-function closeSidebar(){
-  $("sidebar").classList.remove("open");
-  $("sidebarBackdrop").classList.remove("open");
-}
-
+function openSidebar(){$("sidebar").classList.add("open");$("sidebarBackdrop").classList.add("open")}
+function closeSidebar(){$("sidebar").classList.remove("open");$("sidebarBackdrop").classList.remove("open")}
 $("menuBtn").onclick=openSidebar;
 $("sidebarBackdrop").onclick=closeSidebar;
 
 function renderEffects(){
-  const grid=$("effectsGrid");
-  grid.replaceChildren();
-
-  EFFECTS.forEach(effect=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="effect-card"+(effect.id===currentEffect?" selected":"");
-    button.innerHTML=`<span class="preview-chip">${effect.icon}</span><span class="label">${effect.name}</span>`;
-
-    button.onclick=()=>{
-      currentEffect=effect.id;
-      applyEffect();
-      renderEffects();
-      status("Effect: "+effect.name);
-    };
-
-    grid.appendChild(button);
-  });
+const grid=$("effectsGrid");grid.replaceChildren();
+EFFECTS.forEach(effect=>{
+const button=document.createElement("button");
+button.type="button";button.className="effect-card"+(effect.id===currentEffect?" selected":"");
+button.innerHTML=`<span class="preview-chip">${effect.icon}</span><span class="label">${effect.name}</span>`;
+button.onclick=()=>{currentEffect=effect.id;applyEffect();renderEffects();status("Effect: "+effect.name)};
+grid.appendChild(button);
+});
 }
-
 function applyEffect(){
-  const effect=EFFECTS.find(item=>item.id===currentEffect)||EFFECTS[0];
-  const mirror=facingMode==="user"?" scaleX(-1)":" scaleX(1)";
-
-  $("preview").style.filter=effect.css==="none"?"none":effect.css;
-  $("preview").style.transform=`scale(${zoomLevel})`+mirror;
-  $("hostRemoteVideo").style.filter="none";
-  $("hostRemoteVideo").style.transform="none";
-  $("effectsBtn").classList.toggle("active",currentEffect!=="none");
+const effect=EFFECTS.find(item=>item.id===currentEffect)||EFFECTS[0];
+$("preview").style.filter=effect.css==="none"?"none":effect.css;
+$("preview").style.transform=`scale(${zoomLevel})`+(facingMode==="user"?" scaleX(-1)":"");
+$("effectsBtn").classList.toggle("active",currentEffect!=="none");
 }
-
-function openEffects(){
-  renderEffects();
-  $("effectsSheet").classList.add("open");
-  $("effectsBackdrop").classList.add("open");
-}
-function closeEffects(){
-  $("effectsSheet").classList.remove("open");
-  $("effectsBackdrop").classList.remove("open");
-}
-
+function openEffects(){renderEffects();$("effectsSheet").classList.add("open");$("effectsBackdrop").classList.add("open")}
+function closeEffects(){$("effectsSheet").classList.remove("open");$("effectsBackdrop").classList.remove("open")}
 $("effectsBtn").onclick=openEffects;
 $("effectsClose").onclick=closeEffects;
 $("effectsBackdrop").onclick=closeEffects;
 
-async function login(){
-  setAuth("Signing in...");
-
-  try{
-    const data=await api("/api/login",{
-      method:"POST",
-      body:JSON.stringify({
-        email:$("email").value.trim(),
-        password:$("password").value
-      })
-    });
-
-    if(!data.token) throw new Error("Login response did not contain a token.");
-
-    token=data.token;
-    localStorage.setItem("hillix_token",token);
-    await loadUser();
-  }catch(error){
-    setAuth(error.message,"error");
-  }
+function setHostControls(){
+const canHost=hostApproved&&!approvalPending;
+$("cameraStartBtn").disabled=!canHost;
+$("goLiveBtn").disabled=!canHost||!cameraStream||live||busy;
+$("cameraStartBtn").textContent=approvalPending?"Awaiting approval":"Start camera";
 }
 
+async function login(){
+setAuth("Signing in...");
+try{
+const data=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});
+if(!data.token)throw new Error("Login response did not contain a token.");
+token=data.token;localStorage.setItem("hillix_token",token);
+await loadUser();
+}catch(error){setAuth(error.message,"error")}
+}
 async function register(){
-  const email=$("email").value.trim();
-  const password=$("password").value;
-
-  if(!email||!password){
-    setAuth("Enter your email and password first.");
-    return;
-  }
-
-  setAuth("Creating host account...");
-
-  try{
-    await api("/api/register",{
-      method:"POST",
-      body:JSON.stringify({email,password,wantHost:true})
-    });
-
-    setAuth("Host account created. Log in to continue.","success");
-  }catch(error){
-    setAuth(error.message,"error");
-  }
+const email=$("email").value.trim(),password=$("password").value;
+if(!email||!password){setAuth("Enter your email and password first.");return}
+setAuth("Creating host account...");
+try{
+await api("/api/register",{method:"POST",body:JSON.stringify({email,password,wantHost:true})});
+setAuth("Host account created. Log in to continue.","success");
+}catch(error){setAuth(error.message,"error")}
 }
 
 async function loadUser(){
-  if(!token){
-    $("auth").classList.add("open");
-    setAuth("Please log in.");
-    return;
-  }
-
-  try{
-    const user=await api("/api/me");
-
-    if(!user||!user.id){
-      throw new Error("Invalid account response.");
-    }
-
-    me=user;
-
-    if(!["host","owner"].includes(user.role)){
-      hostApproved=false;
-      $("auth").classList.add("open");
-      setAuth("This account is not registered as a host. Please create or use a host account.");
-      return;
-    }
-
-    hostApproved=Number(user.approved)===1||user.role==="owner";
-
-    $("auth").classList.remove("open");
-    $("userInfo").textContent=(user.email||"Host").split("@")[0];
-
-    if(user.avatar) $("hostAvatar").src=user.avatar;
-
-    $("sideLoginBtn").textContent="Log out ("+(user.email||"Host").split("@")[0]+")";
-    $("sideLoginBtn").classList.add("logged-in");
-
-    if(hostApproved){
-      status("Creator account ready. Start your camera.");
-      $("goLiveBtn").disabled=true;
-    }else{
-      status("Your host account is waiting for owner approval.","error");
-      $("cameraStartBtn").disabled=true;
-      $("goLiveBtn").disabled=true;
-      $("cameraStartBtn").textContent="Awaiting approval";
-    }
-
-    loadFollowers();
-  }catch(error){
-    // Do not erase a token simply because the network or server is temporarily unavailable.
-    $("auth").classList.add("open");
-    setAuth(error.message,"error");
-  }
+if(!token){$("auth").classList.add("open");setAuth("Please log in.");return}
+try{
+const user=await api("/api/me");
+if(!user||!user.id)throw new Error("Invalid account response.");
+me=user;
+if(!["host","owner"].includes(user.role)){
+$("auth").classList.add("open");
+setAuth("This account is not registered as a host. Create or use a host account.");
+return;
 }
-
+hostApproved=Number(user.approved)===1||user.role==="owner";
+approvalPending=!hostApproved;
+$("auth").classList.remove("open");
+$("userInfo").textContent=(user.email||"Host").split("@")[0];
+if(user.avatar)$("hostAvatar").src=user.avatar;
+$("sideLoginBtn").textContent="Log out ("+(user.email||"Host").split("@")[0]+")";
+$("sideLoginBtn").classList.add("logged-in");
+setHostControls();
+if(hostApproved)status("Creator account approved. Start your camera.");
+else status("Your host account is waiting for owner approval.","error");
+loadFollowers();
+}catch(error){
+status("Could not load your account: "+error.message,"error");
+$("auth").classList.add("open");
+setAuth(error.message,"error");
+}
+}
 async function loadFollowers(){
-  if(!me) return;
-
-  try{
-    const followers=await api("/api/followers/"+encodeURIComponent(me.id));
-    $("followersCount").textContent=Array.isArray(followers)?followers.length:0;
-  }catch{}
+if(!me)return;
+try{
+const followers=await api("/api/followers/"+encodeURIComponent(me.id));
+$("followersCount").textContent=Array.isArray(followers)?followers.length:0;
+}catch{}
 }
 
 async function startCamera(){
-  if(!hostApproved){
-    status("Your host account must be approved first.","error");
-    return null;
-  }
-
-  if(cameraStream){
-    return cameraStream;
-  }
-
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    status("Camera access is unavailable. Open HILLIX LIVE using HTTPS or localhost.","error");
-    return null;
-  }
-
-  try{
-    cameraStream=await navigator.mediaDevices.getUserMedia({
-      video:{
-        facingMode:{ideal:facingMode},
-        width:{ideal:1280},
-        height:{ideal:960},
-        aspectRatio:{ideal:4/3}
-      },
-      audio:true
-    });
-
-    const video=$("preview");
-    video.srcObject=cameraStream;
-    video.style.display="block";
-
-    try{ await video.play(); }catch{}
-
-    $("previewEmpty").style.display="none";
-    $("cameraStartBtn").style.display="none";
-    $("goLiveBtn").style.display="inline-block";
-    $("goLiveBtn").disabled=false;
-
-    audioEnabled=true;
-    $("micBtn").classList.remove("off");
-
-    zoomCapabilities={min:1,max:1,step:.1};
-    zoomLevel=1;
-
-    const videoTrack=cameraStream.getVideoTracks()[0];
-
-    if(videoTrack&&typeof videoTrack.getCapabilities==="function"){
-      try{
-        const capabilities=videoTrack.getCapabilities();
-
-        if(capabilities.zoom){
-          zoomCapabilities.min=capabilities.zoom.min||1;
-          zoomCapabilities.max=capabilities.zoom.max||1;
-          zoomCapabilities.step=capabilities.zoom.step||.1;
-          zoomLevel=zoomCapabilities.min;
-
-          try{
-            await videoTrack.applyConstraints({
-              advanced:[{zoom:zoomCapabilities.min}]
-            });
-          }catch{}
-        }
-      }catch{}
-    }
-
-    applyZoom();
-    applyEffect();
-
-    status("Camera ready. Tap GO LIVE.");
-    return cameraStream;
-  }catch(error){
-    cameraStream=null;
-    status("Camera permission failed: "+error.message,"error");
-    return null;
-  }
+if(!token||!me){status("Please log in first.","error");return null}
+if(!hostApproved){status("Your host account must be approved first.","error");return null}
+if(cameraStream)return cameraStream;
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+status("Camera access requires HTTPS or localhost.","error");return null;
+}
+$("cameraStartBtn").disabled=true;
+status("Requesting camera and microphone permission...");
+try{
+cameraStream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}},
+audio:{echoCancellation:true,noiseSuppression:true}
+});
+const video=$("preview");
+video.srcObject=cameraStream;video.style.display="block";
+try{await video.play()}catch{}
+$("previewEmpty").style.display="none";
+$("cameraStartBtn").style.display="none";
+$("goLiveBtn").style.display="inline-block";
+zoomCapabilities={min:1,max:1,step:.1};zoomLevel=1;
+const videoTrack=cameraStream.getVideoTracks()[0];
+if(videoTrack&&videoTrack.getCapabilities){
+try{
+const caps=videoTrack.getCapabilities();
+if(caps.zoom){
+zoomCapabilities={min:caps.zoom.min||1,max:caps.zoom.max||1,step:caps.zoom.step||.1};
+zoomLevel=zoomCapabilities.min;
+await videoTrack.applyConstraints({advanced:[{zoom:zoomLevel}]});
+}
+}catch{}
+}
+applyZoom();applyEffect();setHostControls();
+status("Camera ready. Tap GO LIVE.");
+return cameraStream;
+}catch(error){
+cameraStream=null;
+$("cameraStartBtn").style.display="inline-block";
+setHostControls();
+status("Camera permission failed: "+error.message,"error");
+return null;
+}
 }
 
 async function flipCamera(){
-  if(live){
-    status("Stop LIVE before flipping camera.","error");
-    return;
-  }
-
-  const oldStream=cameraStream;
-
-  if(oldStream){
-    oldStream.getTracks().forEach(track=>track.stop());
-  }
-
-  cameraStream=null;
-  $("preview").srcObject=null;
-
-  facingMode=facingMode==="user"?"environment":"user";
-  zoomCapabilities={min:1,max:1,step:.1};
-  zoomLevel=1;
-
-  $("cameraStartBtn").style.display="inline-block";
-  $("goLiveBtn").style.display="none";
-
-  await startCamera();
+if(live){status("End LIVE before flipping the camera.","error");return}
+if(cameraStream){
+cameraStream.getTracks().forEach(track=>{try{track.stop()}catch{}});
+cameraStream=null;
+$("preview").srcObject=null;
 }
-
+facingMode=facingMode==="user"?"environment":"user";
+zoomCapabilities={min:1,max:1,step:.1};zoomLevel=1;
+$("previewEmpty").style.display="block";
+$("cameraStartBtn").style.display="inline-block";
+$("goLiveBtn").style.display="none";
+setHostControls();
+await startCamera();
+}
 function applyZoom(){
-  const mirror=facingMode==="user"?" scaleX(-1)":" scaleX(1)";
-  const videoTrack=cameraStream&&cameraStream.getVideoTracks()[0];
-
-  if(videoTrack&&typeof videoTrack.getCapabilities==="function"){
-    try{
-      const caps=videoTrack.getCapabilities().zoom;
-
-      if(caps){
-        const clamped=Math.min(Math.max(zoomLevel,caps.min),caps.max);
-        zoomLevel=clamped;
-
-        videoTrack.applyConstraints({advanced:[{zoom:clamped}]}).catch(()=>{});
-
-        $("preview").style.transform="scale(1)"+mirror;
-        showZoomBadge(clamped);
-        applyEffect();
-        return;
-      }
-    }catch{}
-  }
-
-  const cssScale=Math.min(Math.max(zoomLevel,1),MAX_DIGITAL_ZOOM);
-  $("preview").style.transform=`scale(${cssScale})`+mirror;
-  showZoomBadge(cssScale);
-  applyEffect();
+const track=cameraStream&&cameraStream.getVideoTracks()[0];
+if(track&&track.getCapabilities){
+try{
+const caps=track.getCapabilities().zoom;
+if(caps){
+zoomLevel=Math.min(Math.max(zoomLevel,caps.min),caps.max);
+track.applyConstraints({advanced:[{zoom:zoomLevel}]}).catch(()=>{});
+$("preview").style.transform="scale(1)"+(facingMode==="user"?" scaleX(-1)":"");
+showZoomBadge(zoomLevel);applyEffect();return;
 }
-
+}catch{}
+}
+const scale=Math.min(Math.max(zoomLevel,MIN_ZOOM),MAX_ZOOM);
+$("preview").style.transform=`scale(${scale})`+(facingMode==="user"?" scaleX(-1)":"");
+showZoomBadge(scale);applyEffect();
+}
 function showZoomBadge(level){
-  const badge=$("zoomBadge");
-  badge.textContent=Number(level).toFixed(1)+"x";
-  badge.style.display="block";
-
-  clearTimeout(showZoomBadge._timer);
-  showZoomBadge._timer=setTimeout(()=>{
-    badge.style.display="none";
-  },1200);
+const badge=$("zoomBadge");badge.textContent=Number(level).toFixed(1)+"x";badge.style.display="block";
+clearTimeout(showZoomBadge.timer);
+showZoomBadge.timer=setTimeout(()=>badge.style.display="none",1200);
 }
-
 function zoomIn(){
-  if(zoomCapabilities.max>zoomCapabilities.min){
-    zoomLevel=Math.min(zoomLevel+zoomCapabilities.step,zoomCapabilities.max);
-  }else{
-    zoomLevel=Math.min(zoomLevel+.1,MAX_DIGITAL_ZOOM);
-  }
-  applyZoom();
+zoomLevel=zoomCapabilities.max>zoomCapabilities.min?Math.min(zoomLevel+zoomCapabilities.step,zoomCapabilities.max):Math.min(zoomLevel+.1,MAX_ZOOM);
+applyZoom();
 }
-
 function zoomOut(){
-  if(zoomCapabilities.max>zoomCapabilities.min){
-    zoomLevel=Math.max(zoomLevel-zoomCapabilities.step,zoomCapabilities.min);
-  }else{
-    zoomLevel=Math.max(zoomLevel-.1,MIN_DIGITAL_ZOOM);
-  }
-  applyZoom();
+zoomLevel=zoomCapabilities.max>zoomCapabilities.min?Math.max(zoomLevel-zoomCapabilities.step,zoomCapabilities.min):Math.max(zoomLevel-.1,MIN_ZOOM);
+applyZoom();
 }
-
-function toggleTrack(kind){
-  if(!cameraStream||kind!=="audio") return;
-
-  audioEnabled=!audioEnabled;
-
-  cameraStream.getAudioTracks().forEach(track=>{
-    track.enabled=audioEnabled;
-  });
-
-  publishedTracks.forEach(track=>{
-    if(track.kind==="audio"&&track.enabled!==undefined){
-      track.enabled=audioEnabled;
-    }
-  });
-
-  $("micBtn").classList.toggle("off",!audioEnabled);
-  status(audioEnabled?"Microphone on":"Microphone muted");
+function toggleTrack(){
+if(!cameraStream)return;
+audioEnabled=!audioEnabled;
+cameraStream.getAudioTracks().forEach(track=>track.enabled=audioEnabled);
+publishedTracks.forEach(track=>{if(track.kind==="audio")track.enabled=audioEnabled});
+$("micBtn").classList.toggle("off",!audioEnabled);
+status(audioEnabled?"Microphone on":"Microphone muted");
 }
 
 /* CO-HOST MEDIA */
-
 function attachCohostVideo(track){
-  if(track.kind!=="video") return;
-
-  const video=$("cohostVideo");
-
-  try{
-    track.attach(video);
-    video.style.display="block";
-    video.play().catch(()=>{});
-  }catch(error){
-    console.error("Co-host video attach failed:",error);
-  }
+if(track.kind!=="video")return;
+const video=$("cohostVideo");
+try{track.attach(video);video.muted=true;video.style.display="block";video.play().catch(()=>{})}
+catch(error){console.error("Cohost video attach failed",error)}
 }
-
 function attachCohostAudio(track){
-  if(track.kind!=="audio") return;
-
-  try{
-    const element=track.attach();
-    element.autoplay=true;
-    element.muted=false;
-    element.style.display="none";
-    document.body.appendChild(element);
-    cohostAudioEls.push(element);
-  }catch(error){
-    console.error("Co-host audio attach failed:",error);
-  }
+if(track.kind!=="audio")return;
+try{
+const element=track.attach();element.autoplay=true;element.muted=false;element.style.display="none";
+document.body.appendChild(element);cohostAudioEls.push(element);
+}catch(error){console.error("Cohost audio attach failed",error)}
 }
-
 function clearCohostMedia(){
-  cohostAudioEls.forEach(element=>{
-    try{element.remove()}catch{}
-  });
-
-  cohostAudioEls=[];
-
-  try{
-    $("cohostVideo").srcObject=null;
-  }catch{}
-
-  $("cohostVideo").style.display="none";
+cohostAudioEls.forEach(element=>{try{element.remove()}catch{}});
+cohostAudioEls=[];
+try{$("cohostVideo").srcObject=null}catch{}
+$("cohostVideo").style.display="none";
 }
 
 /* LIKES */
-
 function spawnHeart(x,y){
-  const stage=$("stage");
-  const rect=stage.getBoundingClientRect();
-  const heart=document.createElement("div");
-
-  heart.className="heart-burst";
-  heart.textContent="♥";
-  heart.style.left=(x-rect.left)+"px";
-  heart.style.top=(y-rect.top)+"px";
-
-  stage.appendChild(heart);
-  setTimeout(()=>heart.remove(),900);
+const stage=$("stage"),rect=stage.getBoundingClientRect(),heart=document.createElement("div");
+heart.className="heart-burst";heart.textContent="♥";
+heart.style.left=(x-rect.left)+"px";heart.style.top=(y-rect.top)+"px";
+stage.appendChild(heart);setTimeout(()=>heart.remove(),900);
 }
-
 async function selfLike(x,y){
-  if(!roomName||!live) return;
-
-  if(typeof x==="number") spawnHeart(x,y);
-
-  try{
-    const data=await api("/api/like/tap",{
-      method:"POST",
-      body:JSON.stringify({room:roomName})
-    });
-
-    liked=true;
-    $("likesCount").textContent=data.count||0;
-    $("likeBtn").classList.add("active");
-  }catch{}
+if(!roomName||!live)return;
+if(typeof x==="number")spawnHeart(x,y);
+try{
+const data=await api("/api/like/tap",{method:"POST",body:JSON.stringify({room:roomName})});
+$("likesCount").textContent=data.count??0;
+$("likeBtn").classList.add("active");
+}catch{}
 }
-
 $("tapLayer").addEventListener("pointerdown",event=>{
-  if(!roomName||!live) return;
-
-  const now=Date.now();
-  const isDouble=now-lastTap<300;
-  lastTap=now;
-
-  if(isDouble){
-    selfLike(event.clientX,event.clientY-30);
-    selfLike(event.clientX-26,event.clientY+10);
-    selfLike(event.clientX+26,event.clientY+10);
-  }else{
-    selfLike(event.clientX,event.clientY);
-  }
+if(!roomName||!live)return;
+const now=Date.now(),double=now-lastTap<300;lastTap=now;
+if(double){
+selfLike(event.clientX,event.clientY-30);
+selfLike(event.clientX-26,event.clientY+10);
+selfLike(event.clientX+26,event.clientY+10);
+}else selfLike(event.clientX,event.clientY);
 });
-
 $("likeBtn").onclick=()=>selfLike();
 
 /* LIVE STREAM */
-
 async function goLive(){
-  if(busy||live) return;
-
-  if(!hostApproved){
-    status("Your host account is waiting for owner approval.","error");
-    return;
-  }
-
-  busy=true;
-  $("goLiveBtn").disabled=true;
-
-  let serverRoomCreated=false;
-
-  try{
-    if(!window.LivekitClient){
-      throw new Error("LiveKit client failed to load. Check /assets/livekit-client.umd.js");
-    }
-
-    const stream=await startCamera();
-
-    if(!stream){
-      throw new Error("Camera could not be started.");
-    }
-
-    status("Creating live room...");
-
-    const data=await api("/api/stream/start",{
-      method:"POST",
-      body:JSON.stringify({
-        title:$("streamTitle").value.trim()||"HILLIX LIVE Stream"
-      })
-    });
-
-    if(!data.room||!data.url||!data.token){
-      throw new Error("Server returned incomplete LiveKit room details.");
-    }
-
-    roomName=data.room;
-    serverRoomCreated=true;
-
-    room=new LivekitClient.Room({
-      adaptiveStream:true,
-      dynacast:true
-    });
-
-    room.on(LivekitClient.RoomEvent.Disconnected,()=>{
-      if(live){
-        status("LiveKit connection lost. Try ending the stream and reconnecting.","error");
-      }
-    });
-
-    room.on(LivekitClient.RoomEvent.TrackSubscribed,(track,publication,participant)=>{
-      if(!participant) return;
-
-      // The host's local preview is already shown; only attach other participants.
-      if(String(participant.identity)===String(me.id)) return;
-
-      if(track.kind==="video"){
-        attachCohostVideo(track);
-      }else if(track.kind==="audio"){
-        attachCohostAudio(track);
-      }
-    });
-
-    room.on(LivekitClient.RoomEvent.TrackUnsubscribed,(track,publication,participant)=>{
-      try{track.detach().forEach(element=>element.remove())}catch{}
-
-      if(participant&&String(participant.identity)!==String(me.id)){
-        if(track.kind==="video"){
-          $("cohostVideo").style.display="none";
-        }
-      }
-    });
-
-    room.on(LivekitClient.RoomEvent.ParticipantDisconnected,participant=>{
-      if(participant&&String(participant.identity)!==String(me.id)){
-        clearCohostMedia();
-      }
-    });
-
-    status("Connecting to LiveKit...");
-    await room.connect(data.url,data.token);
-
-    publishedTracks=[];
-
-    const videoTrack=stream.getVideoTracks()[0];
-    const audioTrack=stream.getAudioTracks()[0];
-
-    if(videoTrack){
-      await room.localParticipant.publishTrack(videoTrack);
-      publishedTracks.push(videoTrack);
-    }
-
-    if(audioTrack){
-      audioTrack.enabled=audioEnabled;
-      await room.localParticipant.publishTrack(audioTrack);
-      publishedTracks.push(audioTrack);
-    }
-
-    live=true;
-
-    $("liveTag").style.display="inline-block";
-    $("stopBtn").style.display="inline-block";
-    $("goLiveBtn").style.display="none";
-    $("tapLayer").classList.add("on");
-
-    status("YOU ARE LIVE — tap the screen to like");
-
-    startPolling();
-  }catch(error){
-    status(error.message||"Could not start stream.","error");
-
-    // Clean up a partial LiveKit connection.
-    if(room){
-      try{await room.disconnect()}catch{}
-      room=null;
-    }
-
-    publishedTracks=[];
-
-    // If the server created a stream record, try to close it.
-    if(serverRoomCreated&&roomName){
-      try{
-        await api("/api/stream/stop",{
-          method:"POST",
-          body:JSON.stringify({room:roomName})
-        });
-      }catch{}
-    }
-
-    roomName="";
-    live=false;
-    clearCohostMedia();
-
-    $("liveTag").style.display="none";
-    $("stopBtn").style.display="none";
-    $("tapLayer").classList.remove("on");
-    $("goLiveBtn").style.display="inline-block";
-    $("goLiveBtn").disabled=!cameraStream;
-  }finally{
-    busy=false;
-  }
+if(busy||live)return;
+if(!hostApproved){status("Your host account is waiting for approval.","error");return}
+busy=true;$("goLiveBtn").disabled=true;
+let serverRoomCreated=false;
+try{
+if(!window.LivekitClient)throw new Error("LiveKit client did not load. Check /assets/livekit-client.umd.js");
+const stream=await startCamera();
+if(!stream)throw new Error("Camera could not be started.");
+status("Creating live room...");
+const data=await api("/api/stream/start",{method:"POST",body:JSON.stringify({title:$("streamTitle").value.trim()||"HILLIX LIVE Stream"})});
+if(!data.room||!data.url||!data.token)throw new Error("Server returned incomplete LiveKit room details.");
+roomName=data.room;serverRoomCreated=true;
+room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+room.on(LivekitClient.RoomEvent.Disconnected,()=>{
+if(live)status("LiveKit disconnected. Please end and reconnect.","error");
+});
+room.on(LivekitClient.RoomEvent.TrackSubscribed,(track,publication,participant)=>{
+if(!participant||String(participant.identity)===String(me.id))return;
+if(track.kind==="video")attachCohostVideo(track);
+if(track.kind==="audio")attachCohostAudio(track);
+});
+room.on(LivekitClient.RoomEvent.TrackUnsubscribed",(track,publication,participant)=>{
+try{track.detach().forEach(element=>element.remove())}catch{}
+if(track.kind==="video")$("cohostVideo").style.display="none";
+});
+room.on(LivekitClient.RoomEvent.ParticipantDisconnected",participant=>{
+if(participant)clearCohostMedia();
+});
+status("Connecting to LiveKit...");
+await room.connect(data.url,data.token);
+publishedTracks=[];
+const videoTrack=stream.getVideoTracks()[0],audioTrack=stream.getAudioTracks()[0];
+if(videoTrack){await room.localParticipant.publishTrack(videoTrack);publishedTracks.push(videoTrack)}
+if(audioTrack){audioTrack.enabled=audioEnabled;await room.localParticipant.publishTrack(audioTrack);publishedTracks.push(audioTrack)}
+live=true;
+$("liveTag").style.display="inline-block";
+$("stopBtn").style.display="inline-block";
+$("goLiveBtn").style.display="none";
+$("tapLayer").classList.add("on");
+status("YOU ARE LIVE — tap the screen to like");
+startPolling();
+}catch(error){
+status(error.message||"Could not start stream.","error");
+if(room){try{await room.disconnect()}catch{}room=null}
+publishedTracks=[];
+if(serverRoomCreated&&roomName){
+try{await api("/api/stream/stop",{method:"POST",body:JSON.stringify({room:roomName})})}catch{}
+}
+roomName="";live=false;clearCohostMedia();
+$("liveTag").style.display="none";$("stopBtn").style.display="none";$("tapLayer").classList.remove("on");
+$("goLiveBtn").style.display="inline-block";
+setHostControls();
+}finally{busy=false;setHostControls()}
 }
 
 async function stopLive(){
-  if(busy) return;
-
-  busy=true;
-  $("stopBtn").disabled=true;
-  status("Ending stream...");
-
-  const oldRoomName=roomName;
-
-  // Reset the local live state even if the backend request fails.
-  stopPolling();
-
-  if(room){
-    try{await room.disconnect()}catch{}
-    room=null;
-  }
-
-  publishedTracks=[];
-  roomName="";
-  live=false;
-  liked=false;
-
-  clearCohostMedia();
-
-  $("liveTag").style.display="none";
-  $("stopBtn").style.display="none";
-  $("stopBtn").disabled=false;
-
-  $("goLiveBtn").style.display="inline-block";
-  $("goLiveBtn").disabled=!cameraStream||!hostApproved;
-
-  $("tapLayer").classList.remove("on");
-  $("hostRemoteVideo").style.display="none";
-  $("preview").style.display="block";
-  $("likeBtn").classList.remove("active");
-
-  try{
-    if(oldRoomName){
-      await api("/api/stream/stop",{
-        method:"POST",
-        body:JSON.stringify({room:oldRoomName})
-      });
-    }
-
-    status("Stream ended.");
-  }catch(error){
-    status("Stream ended locally, but server cleanup failed: "+error.message,"error");
-  }finally{
-    busy=false;
-  }
+if(busy)return;
+busy=true;$("stopBtn").disabled=true;status("Ending stream...");
+const oldRoomName=roomName;
+stopPolling();
+try{
+if(room){try{await room.disconnect()}catch{}room=null}
+publishedTracks=[];roomName="";live=false;clearCohostMedia();
+$("liveTag").style.display="none";$("stopBtn").style.display="none";$("stopBtn").disabled=false;
+$("goLiveBtn").style.display="inline-block";$("tapLayer").classList.remove("on");
+$("hostRemoteVideo").style.display="none";$("preview").style.display="block";$("likeBtn").classList.remove("active");
+if(oldRoomName)await api("/api/stream/stop",{method:"POST",body:JSON.stringify({room:oldRoomName})});
+status("Stream ended.");
+}catch(error){
+status("Stream ended locally; server cleanup failed: "+error.message,"error");
+}finally{
+busy=false;$("stopBtn").disabled=false;setHostControls();
+}
 }
 
-/* CHAT, GIFTS, REQUESTS, POLLING */
-
-function stopPolling(){
-  clearInterval(chatTimer);
-  clearInterval(requestTimer);
-  chatTimer=requestTimer=null;
-}
-
+/* CHAT, GIFTS, REQUESTS */
+function stopPolling(){clearInterval(chatTimer);clearInterval(requestTimer);chatTimer=requestTimer=null}
 function startPolling(){
-  stopPolling();
-
-  loadChat();
-  loadRequests();
-  loadLikes();
-  loadGiftFeed();
-
-  chatTimer=setInterval(()=>{
-    loadChat();
-    loadGiftFeed();
-  },3000);
-
-  requestTimer=setInterval(()=>{
-    loadRequests();
-    loadLikes();
-  },3000);
+stopPolling();loadChat();loadRequests();loadLikes();loadGiftFeed();
+chatTimer=setInterval(()=>{loadChat();loadGiftFeed()},3000);
+requestTimer=setInterval(()=>{loadRequests();loadLikes()},3000);
 }
-
 async function loadLikes(){
-  if(!roomName) return;
-
-  try{
-    const data=await api("/api/likes/"+encodeURIComponent(roomName));
-    $("likesCount").textContent=data.count||0;
-  }catch{}
+if(!roomName)return;
+try{const data=await api("/api/likes/"+encodeURIComponent(roomName));$("likesCount").textContent=data.count??0}catch{}
 }
-
 async function loadChat(){
-  if(!roomName) return;
-
-  try{
-    const messages=await api("/api/chat/"+encodeURIComponent(roomName));
-    const box=$("chatBox");
-    box.replaceChildren();
-
-    if(Array.isArray(messages)){
-      messages.forEach(message=>{
-        const row=document.createElement("div");
-        row.className="chat-line";
-
-        const name=document.createElement("b");
-        name.textContent=(message.email||"Viewer").split("@")[0]+"  ";
-
-        row.append(name,document.createTextNode(message.text||""));
-        box.appendChild(row);
-      });
-    }
-
-    giftFeed.forEach(gift=>{
-      const row=document.createElement("div");
-      row.className="chat-gift";
-      row.textContent=`${gift.fromEmail?.split("@")[0]||"Someone"} sent ${gift.icon||"🎁"} ${gift.name||"a gift"}!`;
-      box.appendChild(row);
-    });
-
-    box.scrollTop=box.scrollHeight;
-  }catch{}
+if(!roomName)return;
+try{
+const messages=await api("/api/chat/"+encodeURIComponent(roomName)),box=$("chatBox");
+box.replaceChildren();
+if(Array.isArray(messages))messages.forEach(message=>{
+const row=document.createElement("div");row.className="chat-line";
+const name=document.createElement("b");name.textContent=(message.email||"Viewer").split("@")[0]+" ";
+row.append(name,document.createTextNode(message.text||""));box.appendChild(row);
+});
+giftFeed.forEach(gift=>{
+const row=document.createElement("div");row.className="chat-gift";
+row.textContent=`${gift.fromEmail?.split("@")[0]||"Someone"} sent ${gift.icon||"🎁"} ${gift.name||"a gift"}!`;
+box.appendChild(row);
+});
+box.scrollTop=box.scrollHeight;
+}catch{}
 }
-
 async function loadGiftFeed(){
-  if(!roomName) return;
-
-  try{
-    const data=await api("/api/gift/feed/"+encodeURIComponent(roomName));
-    giftFeed=Array.isArray(data)?data:[];
-  }catch{}
+if(!roomName)return;
+try{
+const data=await api("/api/gift/feed/"+encodeURIComponent(roomName));
+giftFeed=Array.isArray(data)?data:[];
+}catch{}
 }
-
 async function sendChat(event){
-  event.preventDefault();
-
-  const text=$("chatInput").value.trim();
-  if(!text) return;
-
-  if(!roomName||!live){
-    status("Go LIVE first before chatting.","error");
-    return;
-  }
-
-  try{
-    await api("/api/chat/"+encodeURIComponent(roomName),{
-      method:"POST",
-      body:JSON.stringify({text})
-    });
-
-    $("chatInput").value="";
-    await loadChat();
-  }catch(error){
-    status(error.message,"error");
-  }
+event.preventDefault();
+const text=$("chatInput").value.trim();if(!text)return;
+if(!roomName||!live){status("Go LIVE first before chatting.","error");return}
+try{
+await api("/api/chat/"+encodeURIComponent(roomName),{method:"POST",body:JSON.stringify({text})});
+$("chatInput").value="";await loadChat();
+}catch(error){status(error.message,"error")}
 }
-
-function openSheet(){
-  $("requestsSheet").classList.add("open");
-  $("sheetBackdrop").classList.add("open");
-  loadRequests();
-}
-
-function closeSheet(){
-  $("requestsSheet").classList.remove("open");
-  $("sheetBackdrop").classList.remove("open");
-}
-
+function openSheet(){$("requestsSheet").classList.add("open");$("sheetBackdrop").classList.add("open");loadRequests()}
+function closeSheet(){$("requestsSheet").classList.remove("open");$("sheetBackdrop").classList.remove("open")}
 async function loadRequests(){
-  if(!roomName||!live){
-    $("requestCount").textContent="0";
-    return;
-  }
-
-  try{
-    const requests=await api("/api/cohost/requests/"+encodeURIComponent(roomName));
-    const list=Array.isArray(requests)?requests:[];
-    $("requestCount").textContent=list.length;
-    renderRequests(list);
-  }catch{}
+if(!roomName||!live){$("requestCount").textContent="0";return}
+try{
+const requests=await api("/api/cohost/requests/"+encodeURIComponent(roomName));
+const list=Array.isArray(requests)?requests:[];$("requestCount").textContent=list.length;renderRequests(list);
+}catch{}
 }
-
 function renderRequests(list){
-  const box=$("requestList");
-  box.replaceChildren();
-
-  if(!list.length){
-    const empty=document.createElement("div");
-    empty.className="request-empty";
-    empty.textContent="No requests yet.";
-    box.appendChild(empty);
-    return;
-  }
-
-  list.forEach(request=>{
-    const item=document.createElement("div");
-    item.className="request-item";
-
-    const who=document.createElement("div");
-    who.className="who";
-
-    const image=document.createElement("img");
-    image.src=request.avatar||"/assets/hillix-live-icon.svg";
-
-    const name=document.createElement("span");
-    name.className="email";
-    name.textContent=(request.email||"Viewer").split("@")[0];
-
-    who.append(image,name);
-
-    const actions=document.createElement("div");
-    actions.className="actions";
-
-    const approve=document.createElement("button");
-    approve.className="approve";
-    approve.textContent="Approve";
-    approve.onclick=()=>approveRequest(request.user_id);
-
-    const decline=document.createElement("button");
-    decline.className="decline";
-    decline.textContent="Decline";
-    decline.onclick=()=>declineRequest(request.user_id);
-
-    actions.append(approve,decline);
-    item.append(who,actions);
-    box.appendChild(item);
-  });
+const box=$("requestList");box.replaceChildren();
+if(!list.length){const empty=document.createElement("div");empty.className="request-empty";empty.textContent="No requests yet.";box.appendChild(empty);return}
+list.forEach(request=>{
+const item=document.createElement("div");item.className="request-item";
+const who=document.createElement("div");who.className="who";
+const image=document.createElement("img");image.src=request.avatar||"/assets/hillix-live-icon.svg";
+const name=document.createElement("span");name.className="email";name.textContent=(request.email||"Viewer").split("@")[0];
+who.append(image,name);
+const actions=document.createElement("div");actions.className="actions";
+const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve";approve.onclick=()=>approveRequest(request.user_id);
+const decline=document.createElement("button");decline.className="decline";decline.textContent="Decline";decline.onclick=()=>declineRequest(request.user_id);
+actions.append(approve,decline);item.append(who,actions);box.appendChild(item);
+});
 }
-
 async function approveRequest(userId){
-  if(!roomName||!live) return;
-
-  try{
-    await api("/api/cohost/approve",{
-      method:"POST",
-      body:JSON.stringify({room:roomName,userId})
-    });
-
-    await loadRequests();
-    status("Co-host approved.");
-  }catch(error){
-    status(error.message,"error");
-  }
+if(!roomName||!live)return;
+try{await api("/api/cohost/approve",{method:"POST",body:JSON.stringify({room:roomName,userId})});await loadRequests();status("Co-host approved.")}
+catch(error){status(error.message,"error")}
 }
-
 async function declineRequest(userId){
-  if(!roomName||!live) return;
-
-  try{
-    await api("/api/cohost/decline",{
-      method:"POST",
-      body:JSON.stringify({room:roomName,userId})
-    });
-
-    await loadRequests();
-  }catch(error){
-    status(error.message,"error");
-  }
+if(!roomName||!live)return;
+try{await api("/api/cohost/decline",{method:"POST",body:JSON.stringify({room:roomName,userId})});await loadRequests()}
+catch(error){status(error.message,"error")}
 }
 
 /* LOGOUT */
-
 async function logout(){
-  if(busy){
-    status("Please wait for the current operation to finish.","error");
-    return;
-  }
-
-  if(live){
-    await stopLive();
-  }
-
-  stopPolling();
-
-  if(cameraStream){
-    cameraStream.getTracks().forEach(track=>{
-      try{track.stop()}catch{}
-    });
-  }
-
-  cameraStream=null;
-  token="";
-  me=null;
-  hostApproved=false;
-
-  localStorage.removeItem("hillix_token");
-
-  $("auth").classList.add("open");
-  $("preview").srcObject=null;
-  $("preview").style.display="block";
-  $("hostRemoteVideo").srcObject=null;
-
-  $("previewEmpty").style.display="block";
-  $("cameraStartBtn").style.display="inline-block";
-  $("cameraStartBtn").disabled=false;
-  $("cameraStartBtn").textContent="Start camera";
-
-  $("goLiveBtn").style.display="none";
-  $("goLiveBtn").disabled=true;
-
-  $("sideLoginBtn").textContent="Log in";
-  $("sideLoginBtn").classList.remove("logged-in");
-
-  $("userInfo").textContent="Host";
-  $("hostAvatar").src="/assets/hillix-live-icon.svg";
-
-  clearCohostMedia();
-  setAuth("You have logged out.");
+if(busy){status("Please wait for the current operation to finish.","error");return}
+if(live)await stopLive();
+stopPolling();
+if(room){try{await room.disconnect()}catch{}room=null}
+if(cameraStream){cameraStream.getTracks().forEach(track=>{try{track.stop()}catch{}})}
+cameraStream=null;token="";me=null;hostApproved=false;approvalPending=false;
+localStorage.removeItem("hillix_token");
+$("auth").classList.add("open");$("preview").srcObject=null;$("preview").style.display="block";
+$("hostRemoteVideo").srcObject=null;$("previewEmpty").style.display="block";
+$("cameraStartBtn").style.display="inline-block";$("cameraStartBtn").disabled=false;$("cameraStartBtn").textContent="Start camera";
+$("goLiveBtn").style.display="none";$("goLiveBtn").disabled=true;
+$("sideLoginBtn").textContent="Log in";$("sideLoginBtn").classList.remove("logged-in");
+$("userInfo").textContent="Host";$("hostAvatar").src="/assets/hillix-live-icon.svg";
+clearCohostMedia();setAuth("You have logged out.");status("Logged out.");
 }
 
 /* PINCH ZOOM */
-
 let pinchStartDist=null,pinchStartZoom=1;
-
 $("preview").addEventListener("touchstart",event=>{
-  if(event.touches.length===2){
-    pinchStartDist=Math.hypot(
-      event.touches[0].clientX-event.touches[1].clientX,
-      event.touches[0].clientY-event.touches[1].clientY
-    );
-    pinchStartZoom=zoomLevel;
-  }
+if(event.touches.length===2){
+pinchStartDist=Math.hypot(event.touches[0].clientX-event.touches[1].clientX,event.touches[0].clientY-event.touches[1].clientY);
+pinchStartZoom=zoomLevel;
+}
 },{passive:true});
-
 $("preview").addEventListener("touchmove",event=>{
-  if(event.touches.length===2&&pinchStartDist){
-    const distance=Math.hypot(
-      event.touches[0].clientX-event.touches[1].clientX,
-      event.touches[0].clientY-event.touches[1].clientY
-    );
-
-    const scale=distance/pinchStartDist;
-
-    if(zoomCapabilities.max>zoomCapabilities.min){
-      zoomLevel=Math.min(
-        Math.max(pinchStartZoom*scale,zoomCapabilities.min),
-        zoomCapabilities.max
-      );
-    }else{
-      zoomLevel=Math.min(
-        Math.max(pinchStartZoom*scale,MIN_DIGITAL_ZOOM),
-        MAX_DIGITAL_ZOOM
-      );
-    }
-
-    applyZoom();
-  }
+if(event.touches.length===2&&pinchStartDist){
+const distance=Math.hypot(event.touches[0].clientX-event.touches[1].clientX,event.touches[0].clientY-event.touches[1].clientY);
+const scale=distance/pinchStartDist;
+zoomLevel=zoomCapabilities.max>zoomCapabilities.min?
+Math.min(Math.max(pinchStartZoom*scale,zoomCapabilities.min),zoomCapabilities.max):
+Math.min(Math.max(pinchStartZoom*scale,MIN_ZOOM),MAX_ZOOM);
+applyZoom();
+}
 },{passive:true});
-
-$("preview").addEventListener("touchend",()=>{
-  pinchStartDist=null;
-});
+$("preview").addEventListener("touchend",()=>pinchStartDist=null);
 
 /* BUTTONS */
-
-$("sideLoginBtn").onclick=()=>{
-  if(token){
-    logout();
-  }else{
-    $("auth").classList.add("open");
-  }
-};
-
-$("loginBtn").onclick=login;
-$("registerBtn").onclick=register;
-$("cameraStartBtn").onclick=startCamera;
-$("cameraBtn").onclick=flipCamera;
-$("micBtn").onclick=()=>toggleTrack("audio");
-$("zoomInBtn").onclick=zoomIn;
-$("zoomOutBtn").onclick=zoomOut;
-$("goLiveBtn").onclick=goLive;
-$("stopBtn").onclick=stopLive;
-$("chatForm").addEventListener("submit",sendChat);
-$("logoutBtn").onclick=logout;
-$("requestsOpenBtn").onclick=openSheet;
-$("requestsClose").onclick=closeSheet;
-$("sheetBackdrop").onclick=closeSheet;
-
-$("password").addEventListener("keydown",event=>{
-  if(event.key==="Enter") login();
-});
-
+$("sideLoginBtn").onclick=()=>token?logout():$("auth").classList.add("open");
+$("loginBtn").onclick=login;$("registerBtn").onclick=register;
+$("cameraStartBtn").onclick=startCamera;$("cameraBtn").onclick=flipCamera;
+$("micBtn").onclick=toggleTrack;$("zoomInBtn").onclick=zoomIn;$("zoomOutBtn").onclick=zoomOut;
+$("goLiveBtn").onclick=goLive;$("stopBtn").onclick=stopLive;
+$("chatForm").addEventListener("submit",sendChat);$("logoutBtn").onclick=logout;
+$("requestsOpenBtn").onclick=openSheet;$("requestsClose").onclick=closeSheet;$("sheetBackdrop").onclick=closeSheet;
+$("password").addEventListener("keydown",event=>{if(event.key==="Enter")login()});
 window.addEventListener("beforeunload",()=>{
-  stopPolling();
-
-  if(room){
-    try{room.disconnect()}catch{}
-  }
-
-  if(cameraStream){
-    cameraStream.getTracks().forEach(track=>{
-      try{track.stop()}catch{}
-    });
-  }
+stopPolling();
+if(room){try{room.disconnect()}catch{}}
+if(cameraStream)cameraStream.getTracks().forEach(track=>{try{track.stop()}catch{}});
 });
-
-renderEffects();
-loadUser();
-
+renderEffects();loadUser();
 })();
 </script>
 </body>
