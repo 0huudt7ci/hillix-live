@@ -86,6 +86,12 @@ body{background:#000}
 .status-toast.error{color:#ff7a93}
 .status-toast:empty{display:none}
 
+/* HOST TAP LAYER + FLOATING HEARTS */
+.tap-layer{position:absolute;inset:0;z-index:9;cursor:pointer;display:none}
+.tap-layer.on{display:block}
+.heart-burst{position:absolute;z-index:16;pointer-events:none;font-size:34px;color:#ffe58a;text-shadow:0 2px 12px rgba(245,200,75,.8);animation:floatUp .9s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-160%) scale(1.7)}}
+
 /* THREE-DOTS EFFECTS PANEL */
 .effects-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s}
 .effects-backdrop.open{opacity:1;pointer-events:auto}
@@ -95,14 +101,8 @@ body{background:#000}
 .effects-head h3{margin:0;font-size:15px}
 .effects-head button{border:0;background:none;color:#aaa;font-size:22px}
 .effects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px 22px;overflow-y:auto}
-.effect-card{
-  border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#0e0f12;padding:10px 6px;
-  display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:#fff;
-}
-.effect-card .preview-chip{
-  width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:20px;
-  background:radial-gradient(circle at 50% 30%,#3a2742,#121216);
-}
+.effect-card{border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#0e0f12;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:#fff}
+.effect-card .preview-chip{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:radial-gradient(circle at 50% 30%,#3a2742,#121216)}
 .effect-card .label{font-size:11px;font-weight:700;text-align:center;line-height:1.2}
 .effect-card.selected{border-color:#f5c84b;background:#1c1a12}
 .effect-card.selected .label{color:#f5c84b}
@@ -196,7 +196,12 @@ body{background:#000}
     <div class="stage-wrap">
       <div class="stage" id="stage">
         <div class="preview-empty" id="previewEmpty"><div><b>Camera preview</b><span>Tap Start camera to prepare</span></div></div>
+        <!-- Local camera preview (before LIVE) -->
         <video id="preview" autoplay muted playsinline></video>
+        <!-- Remote host video (the LiveKit-forwarded track, "what viewers see") -->
+        <video id="hostRemoteVideo" autoplay playsinline style="display:none"></video>
+        <!-- Tap layer to self-like while live -->
+        <div class="tap-layer" id="tapLayer" title="Tap to like your own live"></div>
         <div class="zoom-badge" id="zoomBadge">1.0x</div>
         <div class="status-toast" id="streamStatus">Camera is not started.</div>
 
@@ -223,6 +228,7 @@ body{background:#000}
             <button class="round-btn" id="zoomInBtn" title="Zoom in">+</button>
             <button class="round-btn" id="cameraBtn" title="Flip camera">⇄</button>
             <button class="round-btn" id="micBtn" title="Mic">♫</button>
+            <button class="round-btn" id="likeBtn" title="Like">♥</button>
             <button class="go-live-pill" id="cameraStartBtn">Start camera</button>
             <button class="go-live-pill" id="goLiveBtn" style="display:none" disabled>GO LIVE</button>
             <button class="end-pill" id="stopBtn" style="display:none">End LIVE</button>
@@ -275,9 +281,8 @@ body{background:#000}
   let cameraStream=null, publishedTracks=[];
   let chatTimer=null, requestTimer=null, busy=false;
   let giftFeed=[], audioEnabled=true, facingMode="user";
+  let liked=false, lastTap=0;
 
-  // FIX: default zoom = 1 (no shrink). Previous 0.5/0.4 made the preview
-  // look like the camera wasn't opening (scaled to half size).
   const DEFAULT_DIGITAL_ZOOM=1, MIN_DIGITAL_ZOOM=1, MAX_DIGITAL_ZOOM=3;
   let zoomLevel=DEFAULT_DIGITAL_ZOOM;
   let zoomCapabilities={min:1,max:1,step:0.1};
@@ -332,11 +337,12 @@ body{background:#000}
   }
   function applyEffect(){
     const fx=EFFECTS.find(e=>e.id===currentEffect)||EFFECTS[0];
-    // Mirror only the local preview (selfie view). Viewers receive the
-    // un-mirrored track from LiveKit, so they see the correct orientation.
     const mirror=facingMode==="user"?" scaleX(-1)":" scaleX(1)";
     $("preview").style.filter = fx.css==="none" ? "none" : fx.css;
     $("preview").style.transform = `scale(${zoomLevel})`+mirror;
+    // The remote "viewer view" element should not be mirrored/zoomed
+    $("hostRemoteVideo").style.filter = "none";
+    $("hostRemoteVideo").style.transform = "none";
     $("effectsBtn").classList.toggle("active", currentEffect!=="none");
   }
   function openEffects(){
@@ -400,7 +406,6 @@ body{background:#000}
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=false;
 
-      // FIX: start at 1x so the preview fills the stage immediately.
       zoomCapabilities={min:1,max:1,step:0.1};
       zoomLevel=1;
       const vt=cameraStream.getVideoTracks()[0];
@@ -428,7 +433,6 @@ body{background:#000}
     if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
     cameraStream=null; $("preview").srcObject=null;
     facingMode=facingMode==="user"?"environment":"user";
-    // FIX: reset to 1x, not 0.5
     zoomCapabilities={min:1,max:1,step:0.1}; zoomLevel=1;
     await startCamera();
   }
@@ -443,7 +447,6 @@ body{background:#000}
       $("preview").style.transform="scale(1)"+mirror;
       showZoomBadge(clamped);
     }else{
-      // FIX: never scale below 1 (was MIN_DIGITAL_ZOOM=0.4 -> tiny preview)
       const cssScale=Math.min(Math.max(zoomLevel,1),MAX_DIGITAL_ZOOM);
       $("preview").style.transform=`scale(${cssScale})`+mirror;
       showZoomBadge(cssScale);
@@ -481,6 +484,51 @@ body{background:#000}
     }
   }
 
+  /* ---------- HOST SELF-VIEW + SELF-LIKE ---------- */
+  function attachRemoteHostVideo(track){
+    if(track.kind==="video"){
+      track.attach($("hostRemoteVideo"));
+      $("hostRemoteVideo").style.display="block";
+      $("preview").style.display="none";
+      $("hostRemoteVideo").play().catch(()=>{});
+    } else if(track.kind==="audio"){
+      // Don't append audio element for the host's own audio (would echo).
+    }
+  }
+  function spawnHeart(x,y){
+    const stage=$("stage");
+    const rect=stage.getBoundingClientRect();
+    const heart=document.createElement("div");
+    heart.className="heart-burst"; heart.textContent="♥";
+    heart.style.left=(x-rect.left)+"px"; heart.style.top=(y-rect.top)+"px";
+    stage.appendChild(heart);
+    setTimeout(()=>heart.remove(),900);
+  }
+  async function selfLike(x,y){
+    if(!roomName) return;
+    if(typeof x==="number") spawnHeart(x,y);
+    try{
+      const d=await api("/api/like",{method:"POST",body:JSON.stringify({room:roomName})});
+      liked=true;
+      $("likesCount").textContent=d.count||0;
+      $("likeBtn").classList.add("active");
+    }catch(e){ /* ignore */ }
+  }
+  $("tapLayer").addEventListener("pointerdown",(e)=>{
+    if(!roomName) return;
+    const now=Date.now();
+    const isDouble=now-lastTap<300;
+    lastTap=now;
+    if(isDouble){
+      selfLike(e.clientX,e.clientY-30);
+      selfLike(e.clientX-26,e.clientY+10);
+      selfLike(e.clientX+26,e.clientY+10);
+    } else {
+      selfLike(e.clientX,e.clientY);
+    }
+  });
+  $("likeBtn").onclick=()=>{ selfLike(); };
+
   async function goLive(){
     if(busy||live) return;
     busy=true; $("goLiveBtn").disabled=true;
@@ -492,14 +540,18 @@ body{background:#000}
       roomName=d.room;
       room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
       room.on(LivekitClient.RoomEvent.Disconnected,()=>{ if(live) status("LiveKit connection lost.","error"); });
+
+      // Host joins as a participant AND receives their own forwarded track,
+      // so the "viewer view" element shows what viewers actually see.
+      room.on("trackSubscribed",(track, publication, participant)=>{
+        if(participant && participant.identity===String(me && me.id)){
+          attachRemoteHostVideo(track);
+        }
+      });
+
       await room.connect(d.url,d.token);
       publishedTracks=[];
 
-      // FIX: publish native MediaStreamTracks directly.
-      // Passing the native track to publishTrack avoids both:
-      //  1) createLocalVideoTrack({videoTrack}) -> structuredClone crash
-      //  2) new LocalVideoTrack(vTrack) -> track not actually sent to viewers
-      // LiveKit's publishTrack accepts MediaStreamTrack and wraps it internally.
       const vTrack = cameraStream.getVideoTracks()[0];
       const aTrack = cameraStream.getAudioTracks()[0];
 
@@ -516,7 +568,8 @@ body{background:#000}
       $("liveTag").style.display="inline-block";
       $("stopBtn").style.display="inline-block";
       $("goLiveBtn").style.display="none";
-      status("YOU ARE LIVE");
+      $("tapLayer").classList.add("on");
+      status("YOU ARE LIVE — tap the screen to like");
       startPolling();
     }catch(e){
       status(e.message,"error");
@@ -530,19 +583,20 @@ body{background:#000}
     try{
       stopPolling();
       for(const t of publishedTracks){
-        try{
-          if(typeof t.stop==="function") await t.stop();
-          else if(typeof t.stop==="function") t.stop();
-        }catch{}
+        try{ if(typeof t.stop==="function") await t.stop(); else if(typeof t.stop==="function") t.stop(); }catch{}
       }
       publishedTracks=[];
       if(room){ try{await room.disconnect()}catch{} room=null; }
       if(roomName){ await api("/api/stream/stop",{method:"POST",body:JSON.stringify({room:roomName})}) }
-      roomName=""; live=false;
+      roomName=""; live=false; liked=false;
       $("liveTag").style.display="none";
       $("stopBtn").style.display="none";
       $("goLiveBtn").style.display="inline-block";
       $("goLiveBtn").disabled=!cameraStream;
+      $("tapLayer").classList.remove("on");
+      $("hostRemoteVideo").style.display="none";
+      $("preview").style.display="block";
+      $("likeBtn").classList.remove("active");
       status("Stream ended.");
     }catch(e){ status("Stop error: "+e.message,"error"); }
     finally{ busy=false; }
@@ -637,6 +691,7 @@ body{background:#000}
     if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
     cameraStream=null; token=""; localStorage.removeItem("hillix_token");
     $("auth").classList.add("open"); $("preview").srcObject=null;
+    $("hostRemoteVideo").srcObject=null;
   }
 
   let pinchStartDist=null, pinchStartZoom=1;
@@ -653,7 +708,6 @@ body{background:#000}
       if(zoomCapabilities.max>zoomCapabilities.min){
         zoomLevel=Math.min(Math.max(pinchStartZoom*scale,zoomCapabilities.min),zoomCapabilities.max);
       }else{
-        // FIX: pinch min is 1 (was MIN_DIGITAL_ZOOM=0.4)
         zoomLevel=Math.min(Math.max(pinchStartZoom*scale,1),MAX_DIGITAL_ZOOM);
       }
       applyZoom();
