@@ -15,7 +15,8 @@ function ensureDatabase() {
       gifts: [],
       cohostRequests: [],
       follows: [],
-      likes: {}
+      likes: {},
+      tapLikes: {}
     });
   }
 }
@@ -31,6 +32,7 @@ function read() {
     data.cohostRequests ??= [];
     data.follows ??= [];
     data.likes ??= {};
+    data.tapLikes ??= {};
     return data;
   } catch (error) {
     console.error('Database read failed:', error);
@@ -342,21 +344,43 @@ const db = {
       data.likes[room].push(userId);
       write(data);
     }
-    return data.likes[room].length;
+    return this.getLikeCount(room);
   },
 
   unlikeRoom(room, userId) {
     const data = read();
-    if (!data.likes[room]) return 0;
+    if (!data.likes[room]) return this.getLikeCount(room);
     data.likes[room] = data.likes[room].filter(
       id => String(id) !== String(userId)
     );
     write(data);
-    return data.likes[room].length;
+    return this.getLikeCount(room);
+  },
+
+  // TAP LIKE — increments unconditionally on every call (no per-user dedupe)
+  tapLike(room, userId) {
+    const data = read();
+    if (!data.tapLikes[room]) data.tapLikes[room] = { total: 0, byUser: {} };
+    data.tapLikes[room].total = Number(data.tapLikes[room].total || 0) + 1;
+    const key = String(userId);
+    data.tapLikes[room].byUser[key] =
+      Number(data.tapLikes[room].byUser[key] || 0) + 1;
+    write(data);
+    return data.likes[room]
+      ? data.likes[room].length + data.tapLikes[room].total
+      : data.tapLikes[room].total;
+  },
+
+  getTapCount(room) {
+    const entry = read().tapLikes[room];
+    return Number(entry?.total || 0);
   },
 
   getLikeCount(room) {
-    return (read().likes[room] || []).length;
+    const data = read();
+    const unique = (data.likes[room] || []).length;
+    const taps = Number(data.tapLikes[room]?.total || 0);
+    return unique + taps;
   },
 
   hasLiked(room, userId) {
