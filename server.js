@@ -918,7 +918,19 @@ app.post('/api/follow', auth, (req, res) => {
     });
   }
 
+  const wasFollowing = db.isFollowing(req.user.id, targetId);
   db.follow(req.user.id, targetId);
+
+  // Notify the followed user (only on first follow)
+  if (!wasFollowing) {
+    const followerName = String(req.user.email || '').split('@')[0] || 'Someone';
+    db.addNotification({
+      user_id: target.id,
+      type: 'follow',
+      text: `You have a new follower: ${followerName}`,
+      from_user_id: req.user.id
+    });
+  }
 
   res.json({
     success: true,
@@ -960,6 +972,16 @@ app.get('/api/followers/:userId', auth, (req, res) => {
   });
 
   res.json(list);
+});
+
+// NOTIFICATIONS
+app.get('/api/notifications', auth, (req, res) => {
+  res.json(db.getNotifications(req.user.id));
+});
+
+app.post('/api/notifications/read', auth, (req, res) => {
+  db.markNotificationsRead(req.user.id);
+  res.json({ success: true });
 });
 
 // LIKES
