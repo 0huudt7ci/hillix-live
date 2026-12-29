@@ -34,11 +34,19 @@ const OWNER_EMAIL = String(
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD;
 
 if (!SECRET || SECRET.length < 32) {
-  throw Error('JWT_SECRET must contain at least 32 characters.');
+  throw new Error(
+    'JWT_SECRET must contain at least 32 characters.'
+  );
 }
 
-if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
-  throw Error('Missing LiveKit environment variables.');
+if (
+  !LIVEKIT_URL ||
+  !LIVEKIT_API_KEY ||
+  !LIVEKIT_API_SECRET
+) {
+  throw new Error(
+    'Missing LiveKit environment variables.'
+  );
 }
 
 if (
@@ -46,7 +54,9 @@ if (
   !OWNER_PASSWORD ||
   OWNER_PASSWORD.length < 12
 ) {
-  throw Error('Configure OWNER_EMAIL and OWNER_PASSWORD.');
+  throw new Error(
+    'Configure OWNER_EMAIL and a strong OWNER_PASSWORD.'
+  );
 }
 
 const LIVEKIT_HTTP_URL = LIVEKIT_URL
@@ -76,6 +86,76 @@ app.use((req, res, next) => {
   next();
 });
 
+/*
+  LIVEKIT WEBHOOK
+
+  Configure the LiveKit webhook URL as:
+
+  https://YOUR-DOMAIN/api/livekit/webhook
+
+  The webhook must receive the original raw request body.
+*/
+
+app.post(
+  '/api/livekit/webhook',
+  express.raw({ type: 'application/webhook+json', limit: '1mb' }),
+  async (req, res) => {
+    try {
+      const rawBody = req.body.toString('utf8');
+
+      const event = await webhookReceiver.receive(
+        rawBody,
+        req.headers.authorization
+      );
+
+      if (event.event === 'participant_left') {
+        const stream = db.findLiveByRoom(
+          event.room?.name || ''
+        );
+
+        if (
+          stream &&
+          String(stream.user_id) ===
+          String(event.participant?.identity)
+        ) {
+          await endStream(stream.room, stream.user_id, true);
+        }
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('LiveKit webhook error:', error);
+      res.status(400).json({
+        error: 'Invalid webhook.'
+      });
+    }
+  }
+);
+
+app.use(express.json({ limit: '1mb' }));
+
+app.use(express.static(
+  path.join(__dirname, 'public')
+));
+
+app.get('/', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'index.html')
+  );
+});
+
+app.get('/host', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'host.html')
+  );
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'admin.html')
+  );
+});
+
 const asyncRoute = fn => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
@@ -100,6 +180,8 @@ function publicUser(user) {
     coins: Number(user.coins || 0)
   };
 }
+
+/* AUTHENTICATION */
 
 function auth(req, res, next) {
   const header = req.headers.authorization || '';
@@ -165,6 +247,8 @@ function requireHost(req, res, next) {
   next();
 }
 
+/* LIVE STREAM HELPERS */
+
 function liveStream(room) {
   return db.findLiveByRoom(clean(room, 180));
 }
@@ -196,7 +280,7 @@ async function issueLiveKitToken({
   return accessToken.toJwt();
 }
 
-/* LIVE VIEWERS */
+/* VIEWER TRACKING */
 
 const liveViewers = new Map();
 
@@ -205,17 +289,23 @@ function recordViewer(room, userId) {
     liveViewers.set(room, new Map());
   }
 
-  liveViewers.get(room).set(String(userId), Date.now());
+  liveViewers.get(room).set(
+    String(userId),
+    Date.now()
+  );
 }
 
 function getViewerCount(room) {
   const viewers = liveViewers.get(room);
+
   if (!viewers) return 0;
 
   const cutoff = Date.now() - 45000;
 
   for (const [id, timestamp] of viewers) {
-    if (timestamp < cutoff) viewers.delete(id);
+    if (timestamp < cutoff) {
+      viewers.delete(id);
+    }
   }
 
   if (!viewers.size) {
@@ -234,7 +324,11 @@ async function endStream(room, userId, force = false) {
     return false;
   }
 
-  const stopped = db.stopStream(room, userId, force);
+  const stopped = db.stopStream(
+    room,
+    userId,
+    force
+  );
 
   if (!stopped) return false;
 
@@ -243,80 +337,46 @@ async function endStream(room, userId, force = false) {
   try {
     await roomService.deleteRoom(room);
   } catch (error) {
-    console.error('LiveKit cleanup:', error.message);
+    console.error(
+      'LiveKit room cleanup:',
+      error.message
+    );
   }
 
   return true;
 }
 
-/* LIVEKIT WEBHOOK */
+/* OWNER SETUP */
 
-app.post(
-  '/api/livekit/webhook',
-  express.raw({
-    type: 'application/webhook+json',
-    limit: '1mb'
-  }),
-  asyncRoute(async (req, res) => {
-    const rawBody = req.body.toString('utf8');
+async function setupOwner() {
+  if (!validEmail(OWNER_EMAIL)) {
+    throw new Error('Invalid OWNER_EMAIL.');
+  }
 
-    let event;
+  let owner = db.findUserByEmail(OWNER_EMAIL);
 
-    try {
-      event = await webhookReceiver.receive(
-        rawBody,
-        req.headers.authorization
-      );
-    } catch {
-      return res.status(400).json({
-        error: 'Invalid webhook.'
-      });
-    }
+  if (!owner) {
+    const hash = await bcrypt.hash(
+      OWNER_PASSWORD,
+      12
+    );
 
-    if (event.event === 'participant_left') {
-      const stream = liveStream(event.room?.name || '');
+    owner = db.addUser({
+      email: OWNER_EMAIL,
+      password: hash,
+      role: 'owner',
+      approved: 1,
+      coins: 0
+    });
 
-      if (
-        stream &&
-        String(stream.user_id) ===
-        String(event.participant?.identity)
-      ) {
-        await endStream(stream.room, stream.user_id, true);
-      }
-    }
-
-    res.json({ success: true });
-  })
-);
-
-/*
-  Video uploads are sent as base64 JSON.
-  A 25 MB file can exceed 33 MB after encoding.
-*/
-
-app.use(express.json({ limit: '36mb' }));
-
-app.use(express.static(
-  path.join(__dirname, 'public')
-));
-
-app.get('/', (req, res) => {
-  res.sendFile(
-    path.join(__dirname, 'public', 'index.html')
-  );
-});
-
-app.get('/host', (req, res) => {
-  res.sendFile(
-    path.join(__dirname, 'public', 'host.html')
-  );
-});
-
-app.get('/admin', (req, res) => {
-  res.sendFile(
-    path.join(__dirname, 'public', 'admin.html')
-  );
-});
+    console.log('Owner account created.');
+  } else if (owner.role !== 'owner') {
+    // Do not automatically promote an existing account.
+    throw new Error(
+      'OWNER_EMAIL belongs to a non-owner account.'
+    );
+  }
+}
 
 /* HEALTH */
 
@@ -328,11 +388,17 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-/* REGISTRATION */
+/* REGISTER */
 
 app.post('/api/register', asyncRoute(async (req, res) => {
-  const email = clean(req.body.email, 120).toLowerCase();
-  const password = String(req.body.password || '');
+  const email = clean(
+    req.body.email,
+    120
+  ).toLowerCase();
+
+  const password = String(
+    req.body.password || ''
+  );
 
   if (!validEmail(email)) {
     return res.status(400).json({
@@ -340,7 +406,10 @@ app.post('/api/register', asyncRoute(async (req, res) => {
     });
   }
 
-  if (password.length < 8 || password.length > 100) {
+  if (
+    password.length < 8 ||
+    password.length > 100
+  ) {
     return res.status(400).json({
       error: 'Password must be 8–100 characters.'
     });
@@ -373,8 +442,14 @@ app.post('/api/register', asyncRoute(async (req, res) => {
 /* LOGIN */
 
 app.post('/api/login', asyncRoute(async (req, res) => {
-  const email = clean(req.body.email, 120).toLowerCase();
-  const password = String(req.body.password || '');
+  const email = clean(
+    req.body.email,
+    120
+  ).toLowerCase();
+
+  const password = String(
+    req.body.password || ''
+  );
 
   const user = db.findUserByEmail(email);
 
@@ -430,18 +505,26 @@ app.post('/api/avatar', auth, (req, res) => {
   res.json({ success: true });
 });
 
-/* OWNER MANAGEMENT */
+/* OWNER USER MANAGEMENT */
 
-app.get('/api/admin/users', auth, ownerOnly, (req, res) => {
-  res.json(db.getUsers().map(publicUser));
-});
+app.get(
+  '/api/admin/users',
+  auth,
+  ownerOnly,
+  (req, res) => {
+    res.json(db.getUsers().map(publicUser));
+  }
+);
 
 function approveUser(req, res) {
   const id = req.body.id ?? req.body.userId;
+
   const user = db.findUserById(id);
 
   if (!user) {
-    return res.status(404).json({ error: 'User not found.' });
+    return res.status(404).json({
+      error: 'User not found.'
+    });
   }
 
   if (user.role === 'owner') {
@@ -460,10 +543,13 @@ function approveUser(req, res) {
 
 async function revokeUser(req, res) {
   const id = req.body.id ?? req.body.userId;
+
   const user = db.findUserById(id);
 
   if (!user) {
-    return res.status(404).json({ error: 'User not found.' });
+    return res.status(404).json({
+      error: 'User not found.'
+    });
   }
 
   if (user.role === 'owner') {
@@ -473,7 +559,7 @@ async function revokeUser(req, res) {
   }
 
   const streams = db.getLiveStreams().filter(
-    stream => String(stream.user_id) === String(id)
+    s => String(s.user_id) === String(id)
   );
 
   for (const stream of streams) {
@@ -490,10 +576,13 @@ async function revokeUser(req, res) {
 
 async function deleteUser(req, res) {
   const id = req.body.id ?? req.body.userId;
+
   const user = db.findUserById(id);
 
   if (!user) {
-    return res.status(404).json({ error: 'User not found.' });
+    return res.status(404).json({
+      error: 'User not found.'
+    });
   }
 
   if (user.role === 'owner') {
@@ -503,7 +592,7 @@ async function deleteUser(req, res) {
   }
 
   const streams = db.getLiveStreams().filter(
-    stream => String(stream.user_id) === String(id)
+    s => String(s.user_id) === String(id)
   );
 
   for (const stream of streams) {
@@ -515,7 +604,10 @@ async function deleteUser(req, res) {
   res.json({ success: true });
 }
 
-for (const prefix of ['/api/admin', '/api/admin/users']) {
+for (const prefix of [
+  '/api/admin',
+  '/api/admin/users'
+]) {
   app.post(
     `${prefix}/approve`,
     auth,
@@ -538,24 +630,41 @@ for (const prefix of ['/api/admin', '/api/admin/users']) {
   );
 }
 
-app.get('/api/admin/streams', auth, ownerOnly, (req, res) => {
-  res.json(
-    db.getAllStreams().map(stream => ({
-      ...stream,
-      host: db.findUserById(stream.user_id)?.email || 'Unknown',
-      viewers: getViewerCount(stream.room)
-    }))
-  );
-});
+/* OWNER STREAM MANAGEMENT */
+
+app.get(
+  '/api/admin/streams',
+  auth,
+  ownerOnly,
+  (req, res) => {
+    const streams = db.getAllStreams().map(s => {
+      const host = db.findUserById(s.user_id);
+
+      return {
+        ...s,
+        host: host?.email || 'Unknown',
+        viewers: getViewerCount(s.room)
+      };
+    });
+
+    res.json(streams);
+  }
+);
 
 async function adminStopStream(req, res) {
   const room = clean(req.body.room, 180);
 
   if (!room) {
-    return res.status(400).json({ error: 'Room required.' });
+    return res.status(400).json({
+      error: 'Room required.'
+    });
   }
 
-  const stopped = await endStream(room, req.user.id, true);
+  const stopped = await endStream(
+    room,
+    req.user.id,
+    true
+  );
 
   if (!stopped) {
     return res.status(404).json({
@@ -580,7 +689,7 @@ app.post(
   asyncRoute(adminStopStream)
 );
 
-/* LIVE STREAM START */
+/* START LIVE STREAM */
 
 app.post(
   '/api/stream/start',
@@ -588,8 +697,7 @@ app.post(
   requireHost,
   asyncRoute(async (req, res) => {
     const existing = db.getLiveStreams().find(
-      stream =>
-        String(stream.user_id) === String(req.user.id)
+      s => String(s.user_id) === String(req.user.id)
     );
 
     if (existing) {
@@ -603,8 +711,7 @@ app.post(
       100
     );
 
-    const room =
-      `hillix-${req.user.id}-${crypto.randomUUID()}`;
+    const room = `hillix-${req.user.id}-${crypto.randomUUID()}`;
 
     const token = await issueLiveKitToken({
       identity: req.user.id,
@@ -631,20 +738,21 @@ app.post(
   })
 );
 
-/* STOP STREAM */
+/* STOP LIVE STREAM */
 
 app.post(
   '/api/stream/stop',
   auth,
   asyncRoute(async (req, res) => {
     const room = clean(req.body.room, 180);
-    const stream = liveStream(room);
 
     if (!room) {
       return res.status(400).json({
         error: 'Room required.'
       });
     }
+
+    const stream = liveStream(room);
 
     if (!stream) {
       return res.json({ success: true });
@@ -672,26 +780,26 @@ app.post(
 /* LIVE STREAM LIST */
 
 app.get('/api/streams/live', (req, res) => {
-  const streams = db.getLiveStreams().map(stream => {
-    const host = db.findUserById(stream.user_id);
+  const streams = db.getLiveStreams().map(s => {
+    const host = db.findUserById(s.user_id);
 
     return {
-      room: stream.room,
-      title: stream.title,
-      host: host?.email || stream.host_email,
-      hostId: stream.user_id,
+      room: s.room,
+      title: s.title,
+      host: host?.email || s.host_email,
+      hostId: s.user_id,
       avatar: host?.avatar || '',
-      followers: db.getFollowers(stream.user_id).length,
-      likes: db.getLikeCount(stream.room),
+      followers: db.getFollowers(s.user_id).length,
+      likes: db.getLikeCount(s.room),
       coins: Number(host?.coins || 0),
-      viewers: getViewerCount(stream.room)
+      viewers: getViewerCount(s.room)
     };
   });
 
   res.json(streams);
 });
 
-/* JOIN LIVE STREAM */
+/* JOIN STREAM */
 
 app.post(
   '/api/stream/join',
@@ -699,7 +807,9 @@ app.post(
   asyncRoute(async (req, res) => {
     const room = clean(req.body.room, 180);
 
-    if (!liveStream(room)) {
+    const stream = liveStream(room);
+
+    if (!stream) {
       return res.status(404).json({
         error: 'Stream is no longer live.'
       });
@@ -721,7 +831,7 @@ app.post(
   })
 );
 
-/* VIEWERS */
+/* VIEWER COUNT */
 
 app.post('/api/viewer/heartbeat', auth, (req, res) => {
   const room = clean(req.body.room, 180);
@@ -752,10 +862,11 @@ app.get('/api/viewers/:room', (req, res) => {
   });
 });
 
-/* CO-HOST REQUESTS */
+/* CO-HOST REQUEST */
 
 app.post('/api/cohost/request', auth, (req, res) => {
   const room = clean(req.body.room, 180);
+
   const stream = liveStream(room);
 
   if (!stream) {
@@ -770,7 +881,10 @@ app.post('/api/cohost/request', auth, (req, res) => {
     });
   }
 
-  const request = db.requestCohost(room, req.user.id);
+  const request = db.requestCohost(
+    room,
+    req.user.id
+  );
 
   res.json({
     success: true,
@@ -785,42 +899,51 @@ app.get('/api/cohost/status/:room', auth, (req, res) => {
     return res.json({ status: 'ended' });
   }
 
-  const request = db.getCohostRequest(room, req.user.id);
+  const request = db.getCohostRequest(
+    room,
+    req.user.id
+  );
 
   res.json({
     status: request?.status || 'none'
   });
 });
 
-app.get('/api/cohost/requests/:room', auth, (req, res) => {
-  const room = clean(req.params.room, 180);
-  const stream = liveStream(room);
+app.get(
+  '/api/cohost/requests/:room',
+  auth,
+  (req, res) => {
+    const room = clean(req.params.room, 180);
+    const stream = liveStream(room);
 
-  if (!stream) {
-    return res.status(404).json({
-      error: 'Stream ended.'
+    if (!stream) {
+      return res.status(404).json({
+        error: 'Stream ended.'
+      });
+    }
+
+    if (
+      String(stream.user_id) !== String(req.user.id) &&
+      req.user.role !== 'owner'
+    ) {
+      return res.status(403).json({
+        error: 'Host access required.'
+      });
+    }
+
+    const requests = db.getCohostRequests(room).map(r => {
+      const user = db.findUserById(r.user_id);
+
+      return {
+        ...r,
+        email: user?.email || 'Unknown',
+        avatar: user?.avatar || ''
+      };
     });
-  }
 
-  if (
-    String(stream.user_id) !== String(req.user.id) &&
-    req.user.role !== 'owner'
-  ) {
-    return res.status(403).json({
-      error: 'Host access required.'
-    });
+    res.json(requests);
   }
-
-  res.json(
-    db.getCohostRequests(room).map(request => ({
-      ...request,
-      email:
-        db.findUserById(request.user_id)?.email || 'Unknown',
-      avatar:
-        db.findUserById(request.user_id)?.avatar || ''
-    }))
-  );
-});
+);
 
 function changeCohostStatus(status) {
   return (req, res) => {
@@ -918,7 +1041,11 @@ app.post('/api/cohost/leave', auth, (req, res) => {
   );
 
   if (request?.status === 'approved') {
-    db.setCohostStatus(room, req.user.id, 'ended');
+    db.setCohostStatus(
+      room,
+      req.user.id,
+      'ended'
+    );
   }
 
   res.json({ success: true });
@@ -938,7 +1065,7 @@ app.get('/api/chat/:room', auth, (req, res) => {
 
 app.post('/api/chat/:room', auth, (req, res) => {
   const room = clean(req.params.room, 180);
-  const messageText = clean(req.body.text, 500);
+  const text = clean(req.body.text, 500);
 
   if (!liveStream(room)) {
     return res.status(404).json({
@@ -946,7 +1073,7 @@ app.post('/api/chat/:room', auth, (req, res) => {
     });
   }
 
-  if (!messageText) {
+  if (!text) {
     return res.status(400).json({
       error: 'Message cannot be empty.'
     });
@@ -955,7 +1082,7 @@ app.post('/api/chat/:room', auth, (req, res) => {
   const message = db.addChat(
     room,
     req.user.email,
-    messageText
+    text
   );
 
   res.json({
@@ -967,16 +1094,16 @@ app.post('/api/chat/:room', auth, (req, res) => {
 /* GIFTS */
 
 const giftTypes = [
-  { id:'rose', name:'Rose', icon:'🌹', price:10 },
-  { id:'heart', name:'Heart', icon:'❤️', price:20 },
-  { id:'star', name:'Star', icon:'⭐', price:50 },
-  { id:'diamond', name:'Diamond', icon:'💎', price:100 },
-  { id:'crown', name:'Crown', icon:'👑', price:250 },
-  { id:'rocket', name:'Rocket', icon:'🚀', price:500 },
-  { id:'lion', name:'Lion', icon:'🦁', price:1000 },
-  { id:'fire', name:'Fire', icon:'🔥', price:5 },
-  { id:'coffee', name:'Coffee', icon:'☕', price:15 },
-  { id:'balloon', name:'Balloon', icon:'🎈', price:30 }
+  { id: 'rose', name: 'Rose', icon: '🌹', price: 10 },
+  { id: 'heart', name: 'Heart', icon: '❤️', price: 20 },
+  { id: 'star', name: 'Star', icon: '⭐', price: 50 },
+  { id: 'diamond', name: 'Diamond', icon: '💎', price: 100 },
+  { id: 'crown', name: 'Crown', icon: '👑', price: 250 },
+  { id: 'rocket', name: 'Rocket', icon: '🚀', price: 500 },
+  { id: 'lion', name: 'Lion', icon: '🦁', price: 1000 },
+  { id: 'fire', name: 'Fire', icon: '🔥', price: 5 },
+  { id: 'coffee', name: 'Coffee', icon: '☕', price: 15 },
+  { id: 'balloon', name: 'Balloon', icon: '🎈', price: 30 }
 ];
 
 app.get('/api/gift/types', (req, res) => {
@@ -995,7 +1122,9 @@ app.post('/api/gift/send', auth, (req, res) => {
     });
   }
 
-  const gift = giftTypes.find(item => item.id === giftId);
+  const gift = giftTypes.find(
+    g => g.id === giftId
+  );
 
   if (!gift) {
     return res.status(400).json({
@@ -1003,7 +1132,10 @@ app.post('/api/gift/send', auth, (req, res) => {
     });
   }
 
-  if (String(stream.user_id) === String(req.user.id)) {
+  if (
+    String(stream.user_id) ===
+    String(req.user.id)
+  ) {
     return res.status(400).json({
       error: 'You cannot gift yourself.'
     });
@@ -1054,8 +1186,10 @@ app.get('/api/gift/list/:room', auth, (req, res) => {
 });
 
 app.get('/api/gift/feed/:room', (req, res) => {
+  const room = clean(req.params.room, 180);
+
   res.json(
-    db.getGifts(clean(req.params.room, 180)).slice(-50)
+    db.getGifts(room).slice(-50)
   );
 });
 
@@ -1070,7 +1204,9 @@ app.post('/api/follow', auth, (req, res) => {
     });
   }
 
-  if (!db.findUserById(targetId)) {
+  const target = db.findUserById(targetId);
+
+  if (!target) {
     return res.status(404).json({
       error: 'User not found.'
     });
@@ -1103,28 +1239,57 @@ app.post('/api/unfollow', auth, (req, res) => {
   });
 });
 
-app.get('/api/follow/status/:userId', auth, (req, res) => {
-  const targetId = req.params.userId;
+app.get(
+  '/api/follow/status/:userId',
+  auth,
+  (req, res) => {
+    const targetId = req.params.userId;
 
-  res.json({
-    following: db.isFollowing(req.user.id, targetId),
-    followers: db.getFollowers(targetId).length
-  });
-});
+    res.json({
+      following: db.isFollowing(
+        req.user.id,
+        targetId
+      ),
+      followers: db.getFollowers(targetId).length
+    });
+  }
+);
 
 app.get('/api/followers/:userId', auth, (req, res) => {
-  res.json(
-    db.getFollowers(req.params.userId).map(follower => {
-      const user = db.findUserById(follower.follower_id);
+  const list = db.getFollowers(
+    req.params.userId
+  ).map(f => {
+    const user = db.findUserById(
+      f.follower_id
+    );
 
-      return {
-        id: user?.id,
-        email: user?.email,
-        avatar: user?.avatar || ''
-      };
-    })
+    return {
+      id: user?.id,
+      email: user?.email,
+      avatar: user?.avatar || ''
+    };
+  });
+
+  res.json(list);
+});
+
+/* NOTIFICATIONS */
+
+app.get('/api/notifications', auth, (req, res) => {
+  res.json(
+    db.getNotifications?.(req.user.id) || []
   );
 });
+
+app.post(
+  '/api/notifications/read',
+  auth,
+  (req, res) => {
+    db.markNotificationsRead?.(req.user.id);
+
+    res.json({ success: true });
+  }
+);
 
 /* LIKES */
 
@@ -1137,7 +1302,10 @@ app.post('/api/like', auth, (req, res) => {
     });
   }
 
-  const count = db.likeRoom(room, req.user.id);
+  const count = db.likeRoom(
+    room,
+    req.user.id
+  );
 
   res.json({
     success: true,
@@ -1155,7 +1323,10 @@ app.post('/api/like/tap', auth, (req, res) => {
     });
   }
 
-  const count = db.tapLike(room, req.user.id);
+  const count = db.tapLike(
+    room,
+    req.user.id
+  );
 
   res.json({
     success: true,
@@ -1173,7 +1344,10 @@ app.post('/api/unlike', auth, (req, res) => {
     });
   }
 
-  const count = db.unlikeRoom(room, req.user.id);
+  const count = db.unlikeRoom(
+    room,
+    req.user.id
+  );
 
   res.json({
     success: true,
@@ -1190,223 +1364,19 @@ app.get('/api/likes/:room', (req, res) => {
   });
 });
 
-/* NOTIFICATIONS */
-
-app.get('/api/notifications', auth, (req, res) => {
-  res.json(db.getNotifications(req.user.id));
-});
-
-app.post('/api/notifications/read', auth, (req, res) => {
-  db.markNotificationsRead(req.user.id);
-  res.json({ success: true });
-});
-
-/* VIDEO UPLOADS */
-
-const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
-
-function videoPublic(video) {
-  const creator = db.findUserById(video.user_id);
-
-  return {
-    id: video.id,
-    title: video.title,
-    description: video.description,
-    category: video.category,
-    creator: creator?.email || 'Creator',
-    user_id: video.user_id,
-    created_at: video.created_at
-  };
-}
-
-app.post('/api/videos', auth, requireHost, (req, res) => {
-  const title = clean(req.body.title, 100);
-  const description = clean(req.body.description, 500);
-  const category = clean(req.body.category || 'general', 30);
-  const data = String(req.body.data || '');
-
-  if (!title) {
-    return res.status(400).json({
-      error: 'Video title required.'
-    });
-  }
-
-  if (!['general','drama','music','gaming','comedy'].includes(category)) {
-    return res.status(400).json({
-      error: 'Invalid video category.'
-    });
-  }
-
-  const match = data.match(
-    /^data:(video\/mp4|video\/webm);base64,([A-Za-z0-9+/]+={0,2})$/
-  );
-
-  if (!match) {
-    return res.status(400).json({
-      error: 'Upload an MP4 or WebM video.'
-    });
-  }
-
-  const buffer = Buffer.from(match[2], 'base64');
-
-  if (!buffer.length || buffer.length > MAX_VIDEO_BYTES) {
-    return res.status(413).json({
-      error: 'Video must be between 1 byte and 25 MB.'
-    });
-  }
-
-  const video = db.addVideo({
-    user_id: req.user.id,
-    title,
-    description,
-    category,
-    mime: match[1],
-    data: data
-  });
-
-  res.status(201).json({
-    success: true,
-    video: videoPublic(video)
-  });
-});
-
-app.get('/api/videos', (req, res) => {
-  const category = clean(req.query.category || '', 30);
-
-  res.json(
-    db.getVideos(category).map(videoPublic)
-  );
-});
-
-app.get('/api/videos/mine', auth, (req, res) => {
-  res.json(
-    db.getMyVideos(req.user.id).map(videoPublic)
-  );
-});
-
-app.get('/api/videos/:id/media', (req, res) => {
-  const video = db.findVideo(req.params.id);
-
-  if (!video || !video.published) {
-    return res.status(404).json({
-      error: 'Video not found.'
-    });
-  }
-
-  const match = String(video.data || '').match(
-    /^data:(video\/mp4|video\/webm);base64,([A-Za-z0-9+/]+={0,2})$/
-  );
-
-  if (!match) {
-    return res.status(404).json({
-      error: 'Video media unavailable.'
-    });
-  }
-
-  const buffer = Buffer.from(match[2], 'base64');
-  const size = buffer.length;
-
-  res.setHeader('Content-Type', match[1]);
-  res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Cache-Control', 'private, max-age=60');
-
-  const range = req.headers.range;
-
-  if (range) {
-    const parsed = /^bytes=(\d*)-(\d*)$/.exec(range);
-
-    if (!parsed || (!parsed[1] && !parsed[2])) {
-      res.setHeader('Content-Range', `bytes */${size}`);
-      return res.sendStatus(416);
-    }
-
-    let start;
-    let end;
-
-    if (!parsed[1]) {
-      const suffix = Number(parsed[2]);
-      if (!Number.isSafeInteger(suffix) || suffix <= 0) {
-        res.setHeader('Content-Range', `bytes */${size}`);
-        return res.sendStatus(416);
-      }
-      start = Math.max(0, size - suffix);
-      end = size - 1;
-    } else {
-      start = Number(parsed[1]);
-      end = parsed[2] ? Number(parsed[2]) : size - 1;
-    }
-
-    if (
-      !Number.isSafeInteger(start) ||
-      !Number.isSafeInteger(end) ||
-      start >= size ||
-      end < start
-    ) {
-      res.setHeader('Content-Range', `bytes */${size}`);
-      return res.sendStatus(416);
-    }
-
-    end = Math.min(end, size - 1);
-
-    res.status(206);
-    res.setHeader(
-      'Content-Range',
-      `bytes ${start}-${end}/${size}`
-    );
-    res.setHeader('Content-Length', end - start + 1);
-
-    return res.end(buffer.subarray(start, end + 1));
-  }
-
-  res.setHeader('Content-Length', size);
-  res.end(buffer);
-});
-
 /* ERROR HANDLER */
 
 app.use((error, req, res, next) => {
   console.error('Server error:', error);
 
-  if (res.headersSent) return next(error);
-
-  if (error.type === 'entity.too.large') {
-    return res.status(413).json({
-      error: 'Upload exceeds the server size limit.'
-    });
+  if (res.headersSent) {
+    return next(error);
   }
 
   res.status(500).json({
     error: 'An unexpected server error occurred.'
   });
 });
-
-/* OWNER SETUP */
-
-async function setupOwner() {
-  if (!validEmail(OWNER_EMAIL)) {
-    throw Error('Invalid OWNER_EMAIL.');
-  }
-
-  let owner = db.findUserByEmail(OWNER_EMAIL);
-
-  if (!owner) {
-    const hash = await bcrypt.hash(OWNER_PASSWORD, 12);
-
-    owner = db.addUser({
-      email: OWNER_EMAIL,
-      password: hash,
-      role: 'owner',
-      approved: 1,
-      coins: 0
-    });
-
-    console.log('Owner account created.');
-  } else if (owner.role !== 'owner') {
-    throw Error(
-      'OWNER_EMAIL belongs to a non-owner account.'
-    );
-  }
-}
 
 /* START SERVER */
 
@@ -1419,6 +1389,10 @@ setupOwner()
     });
   })
   .catch(error => {
-    console.error('HILLIX LIVE startup failed:', error);
+    console.error(
+      'HILLIX LIVE startup failed:',
+      error
+    );
+
     process.exit(1);
   });
