@@ -1,17 +1,38 @@
-<!doctype html>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "HILLIX LIVE",
+  "alternateName": "The Rooms of Fans",
+  "url": "https://hillix-live-37vd.onrender.com/",
+  "description": "HILLIX LIVE is a social entertainment platform where users can discover creators, watch live broadcasts, and connect with fans.",
+  "inLanguage": "en"
+}
+</script><!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#180b13">
 
 <title>HILLIX LIVE | Watch Live Streams & Discover Creators</title>
 
-<meta name="theme-color" content="#180b13">
-<meta name="description" content="Watch live streams, discover creators, share videos, and connect with fans on HILLIX LIVE.">
+<meta name="description" content="HILLIX LIVE is a social entertainment platform where you can watch live streams, discover creators, share videos, and connect with fans.">
+
 <meta name="robots" content="index,follow">
 
 <link rel="canonical" href="https://hillix-live-37vd.onrender.com/">
-<link rel="icon" href="/assets/hillix-live-icon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HILLIX LIVE">
+<meta property="og:title" content="HILLIX LIVE | The Rooms of Fans">
+<meta property="og:description" content="Watch live streams, discover creators, and connect with fans on HILLIX LIVE.">
+<meta property="og:url" content="https://hillix-live-37vd.onrender.com/">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HILLIX LIVE">
+<meta name="twitter:description" content="Watch live streams and discover creators on HILLIX LIVE.">
 
 <style>
 :root {
@@ -33,10 +54,11 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
 }
 
-button, input {
+button,
+input {
   font: inherit;
 }
 
@@ -45,9 +67,13 @@ button {
   border-radius: 9px;
   padding: 11px 16px;
   background: var(--pink);
-  color: white;
+  color: #fff;
   font-weight: 800;
   cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.1);
 }
 
 button:disabled {
@@ -69,8 +95,15 @@ input {
   border: 1px solid #613d52;
   border-radius: 9px;
   padding: 11px 12px;
-  color: white;
+  color: #fff;
   max-width: 100%;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 header {
@@ -113,6 +146,10 @@ nav a {
   font-weight: 800;
 }
 
+nav a:hover {
+  color: #fff;
+}
+
 main {
   max-width: 1100px;
   margin: auto;
@@ -129,6 +166,10 @@ h2 {
   margin: 0 0 14px;
 }
 
+h3 {
+  margin: 0 0 12px;
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -142,6 +183,11 @@ h2 {
   font-size: 14px;
   min-height: 20px;
   margin-top: 10px;
+}
+
+.muted {
+  color: #c99bb4;
+  font-size: 14px;
 }
 
 .intro {
@@ -175,6 +221,7 @@ h2 {
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
+  background: #4a293c;
 }
 
 .avatar-lg {
@@ -222,13 +269,14 @@ h2 {
 
 .live-info small {
   display: block;
-  color: #d3a6bd;
   margin-top: 4px;
+  color: #d3a6bd;
 }
 
 .badge {
+  display: inline-block;
   background: #dc2626;
-  color: white;
+  color: #fff;
   font-size: 10px;
   font-weight: 900;
   padding: 4px 7px;
@@ -247,7 +295,7 @@ h2 {
 }
 
 .video-container {
-  background: black;
+  background: #000;
   border-radius: 13px;
   overflow: hidden;
   margin-top: 12px;
@@ -259,7 +307,7 @@ video {
   width: 100%;
   min-height: 260px;
   max-height: 65vh;
-  background: black;
+  background: #000;
   object-fit: contain;
 }
 
@@ -268,9 +316,10 @@ video {
   inset: 0;
   display: grid;
   place-items: center;
+  color: #ddd;
   text-align: center;
-  padding: 20px;
   pointer-events: none;
+  padding: 20px;
 }
 
 .viewer-count {
@@ -282,12 +331,13 @@ video {
 .stream-heading {
   margin: 10px 0;
   font-weight: 900;
+  overflow-wrap: anywhere;
 }
 
 .stream-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 7px;
+  flex-wrap: wrap;
   margin-top: 12px;
 }
 
@@ -335,6 +385,10 @@ video {
   min-width: 0;
 }
 
+.chat-compose button {
+  padding: 10px;
+}
+
 .gift-panel {
   display: none;
   background: #271723;
@@ -363,15 +417,73 @@ video {
 .gift-btn span {
   display: block;
   font-size: 23px;
+  margin-bottom: 5px;
+}
+
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000c;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.welcome-overlay.open {
+  display: flex;
+}
+
+.welcome-card {
+  width: min(450px,100%);
+  background: linear-gradient(145deg,#3a1c30,#1d1019);
+  border: 1px solid #71465f;
+  border-radius: 20px;
+  padding: 35px 25px;
+  text-align: center;
+}
+
+.welcome-card h1 {
+  font-size: 28px;
+}
+
+.welcome-card p {
+  color: #e6bfd3;
+  letter-spacing: .1em;
+}
+
+footer {
+  text-align: center;
+  padding: 24px 14px;
+  color: #d6afc4;
+  font-size: 13px;
+}
+
+footer a {
+  color: #f9a8d4;
 }
 
 @media(max-width:760px) {
-  .watch-layout {
-    grid-template-columns: 1fr;
-  }
-
   header {
     padding: 12px;
+  }
+
+  .brand {
+    font-size: 15px;
+  }
+
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+
+  nav {
+    gap: 9px;
+  }
+
+  nav a {
+    font-size: 12px;
   }
 
   main {
@@ -382,9 +494,1104 @@ video {
     padding: 15px;
   }
 
+  .watch-layout {
+    grid-template-columns: 1fr;
+  }
+
   .chat-box {
     min-height: 300px;
+  }
+
+  .live-item {
+    align-items: flex-start;
+  }
+
+  video {
+    min-height: 220px;
   }
 }
 </style>
 </head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <img src="/assets/hillix-live-icon.svg" alt="">
+    <span>HILLIX <b>LIVE</b></span>
+  </div>
+
+  <nav aria-label="Main navigation">
+    <a href="/">Watch</a>
+    <a href="/host.html">Go Live</a>
+    <a href="/admin.html">Owner</a>
+  </nav>
+</header>
+
+<div class="welcome-overlay" id="welcomeOverlay"
+     role="dialog" aria-modal="true"
+     aria-labelledby="welcomeTitle">
+  <div class="welcome-card">
+    <h1 id="welcomeTitle">WELCOME TO HILLIX LIVE</h1>
+    <p>THE ROOMS OF FANS</p>
+    <button type="button" id="enterButton">
+      Enter HILLIX LIVE
+    </button>
+  </div>
+</div>
+
+<main>
+
+  <h1>🔴 HILLIX LIVE — Watch Live Streams</h1>
+
+  <p class="intro">
+    Welcome to HILLIX LIVE, The Rooms of Fans.
+    Discover live creators, watch broadcasts, join conversations,
+    send virtual gifts, and connect with your favorite communities.
+    Want to broadcast? Visit Go Live to create a host account.
+  </p>
+
+  <section class="card" id="loginBox">
+
+    <h2>Login or Register to Watch</h2>
+
+    <div class="auth-fields">
+      <input
+        id="email"
+        type="email"
+        placeholder="Email"
+        aria-label="Email"
+        autocomplete="email"
+      >
+
+      <input
+        id="password"
+        type="password"
+        placeholder="Password"
+        aria-label="Password"
+        autocomplete="current-password"
+      >
+    </div>
+
+    <button type="button" id="loginButton">Login</button>
+    <button type="button" class="gray" id="registerButton">
+      Register
+    </button>
+
+    <div class="msg" id="loginMsg" role="status"></div>
+
+  </section>
+
+  <section class="card" id="watchBox" style="display:none">
+
+    <div class="profile-bar">
+
+      <img
+        id="myAvatar"
+        class="avatar avatar-lg"
+        alt="My avatar"
+        style="display:none"
+      >
+
+      <strong id="myEmail"></strong>
+
+      <span class="coins" id="myCoins">🪙 0</span>
+
+      <button type="button" class="gray" id="changeAvatarButton">
+        Change Avatar
+      </button>
+
+      <button type="button" class="gray" id="logoutButton">
+        Logout
+      </button>
+
+      <input
+        type="file"
+        id="avatarFile"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        style="display:none"
+        aria-label="Choose avatar"
+      >
+
+    </div>
+
+    <h2>🔴 Live Now</h2>
+
+    <div class="live-list" id="liveList">
+      Loading live streams...
+    </div>
+
+    <div id="videoWrap" style="display:none;margin-top:20px">
+
+      <div class="watch-layout">
+
+        <div class="video-side">
+
+          <button type="button" class="gray" id="leaveButton">
+            ← Stop Watching
+          </button>
+
+          <div class="viewer-count" id="viewerCount">
+            👀 Viewers: 0
+          </div>
+
+          <div class="stream-heading" id="currentStreamTitle"></div>
+
+          <div class="video-container">
+
+            <video
+              id="remoteVideo"
+              autoplay
+              playsinline
+              controls
+              aria-label="Live broadcast video"
+            ></video>
+
+            <div class="video-placeholder" id="videoPlaceholder">
+              Connecting to live stream...
+            </div>
+
+          </div>
+
+          <div class="stream-actions">
+
+            <button type="button" id="likeButton">❤️ Like</button>
+
+            <button type="button" class="gray" id="followButton">
+              Follow
+            </button>
+
+            <button type="button" class="gray" id="cohostButton">
+              👥 Request Co-host
+            </button>
+
+            <button type="button" class="gold" id="giftButton">
+              🎁 Send Gift
+            </button>
+
+          </div>
+
+          <div class="gift-panel" id="giftPanel">
+            <div class="gift-grid" id="giftGrid"></div>
+          </div>
+
+        </div>
+
+        <div class="chat-box">
+
+          <h3>💬 Live Chat</h3>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <form class="chat-compose" id="chatForm">
+
+            <input
+              id="chatInput"
+              maxlength="500"
+              placeholder="Type a message..."
+              aria-label="Chat message"
+            >
+
+            <button type="submit">Send</button>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="msg" id="watchMsg" role="status"></div>
+
+  </section>
+
+</main>
+
+<footer>
+  <strong>HILLIX LIVE</strong><br>
+  THE ROOMS OF FANS<br>
+  © <span id="copyrightYear"></span> HILLIX LIVE.
+  All rights reserved.
+</footer>
+
+<script src="/assets/livekit-client.umd.js"></script>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  let token = localStorage.getItem('hillix_token') || '';
+
+  let room = null;
+  let currentRoomId = '';
+  let currentHostId = null;
+
+  let pollTimer = null;
+  let chatTimer = null;
+  let heartbeatTimer = null;
+  let cohostTimer = null;
+
+  let giftTypes = [];
+  let streamsCache = [];
+
+  let loadingLive = false;
+  let loadingChat = false;
+  let connecting = false;
+  let watchAttempt = 0;
+
+  $('copyrightYear').textContent = new Date().getFullYear();
+
+  async function api(url, options = {}) {
+    const headers = {
+      ...(options.body ? {'Content-Type': 'application/json'} : {}),
+      ...(options.headers || {})
+    };
+
+    if (token && options.auth !== false) {
+      headers.Authorization = 'Bearer ' + token;
+    }
+
+    const response = await fetch(url, {
+      ...options,
+      headers
+    });
+
+    let data = {};
+
+    try {
+      data = await response.json();
+    } catch {}
+
+    if (!response.ok) {
+      if (response.status === 401 && options.auth !== false) {
+        logout(false).catch(() => {});
+      }
+
+      throw new Error(
+        data.error || `Request failed (${response.status})`
+      );
+    }
+
+    return data;
+  }
+
+  function message(text) {
+    $('watchMsg').textContent = text || '';
+  }
+
+  function dismissWelcome() {
+    $('welcomeOverlay').classList.remove('open');
+
+    sessionStorage.setItem(
+      'hillix_welcome_seen',
+      '1'
+    );
+  }
+
+  $('enterButton').onclick = dismissWelcome;
+
+  if (!sessionStorage.getItem('hillix_welcome_seen')) {
+    $('welcomeOverlay').classList.add('open');
+  }
+
+  async function login() {
+    const email = $('email').value.trim();
+    const password = $('password').value;
+
+    if (!email || !password) {
+      $('loginMsg').textContent =
+        'Enter your email and password.';
+      return;
+    }
+
+    $('loginMsg').textContent = 'Logging in...';
+
+    try {
+      const data = await api('/api/login', {
+        method: 'POST',
+        auth: false,
+        body: JSON.stringify({ email, password })
+      });
+
+      if (!data.token) {
+        throw new Error('Login failed.');
+      }
+
+      token = data.token;
+
+      localStorage.setItem('hillix_token', token);
+
+      $('loginMsg').textContent = '';
+
+      await showWatch();
+
+    } catch (error) {
+      $('loginMsg').textContent = error.message;
+    }
+  }
+
+  async function register() {
+    const email = $('email').value.trim();
+    const password = $('password').value;
+
+    if (!email || password.length < 8) {
+      $('loginMsg').textContent =
+        'Enter an email and password of at least 8 characters.';
+      return;
+    }
+
+    $('loginMsg').textContent = 'Registering...';
+
+    try {
+      await api('/api/register', {
+        method: 'POST',
+        auth: false,
+        body: JSON.stringify({
+          email,
+          password,
+          wantHost: false
+        })
+      });
+
+      $('loginMsg').textContent =
+        'Account created! Click Login.';
+
+    } catch (error) {
+      $('loginMsg').textContent = error.message;
+    }
+  }
+
+  async function loadMe() {
+    const user = await api('/api/me');
+
+    $('myEmail').textContent = user.email || '';
+
+    $('myCoins').textContent =
+      '🪙 ' + Number(user.coins || 0);
+
+    if (user.avatar) {
+      $('myAvatar').src = user.avatar;
+      $('myAvatar').style.display = 'block';
+    } else {
+      $('myAvatar').style.display = 'none';
+    }
+  }
+
+  async function uploadAvatar(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (file.size > 500000) {
+      alert('Maximum avatar size is 500 KB.');
+      event.target.value = '';
+      return;
+    }
+
+    if (![
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/gif'
+    ].includes(file.type)) {
+      alert('Choose PNG, JPG, WEBP or GIF.');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+      try {
+        await api('/api/avatar', {
+          method: 'POST',
+          body: JSON.stringify({
+            avatar: reader.result
+          })
+        });
+
+        await loadMe();
+
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+
+    reader.onerror = () => {
+      alert('Could not read image.');
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  async function loadLive() {
+    if (!token || loadingLive) return;
+
+    loadingLive = true;
+
+    try {
+      const streams = await api('/api/streams/live');
+
+      streamsCache = Array.isArray(streams)
+        ? streams
+        : [];
+
+      const list = $('liveList');
+
+      list.replaceChildren();
+
+      if (!streamsCache.length) {
+        const empty = document.createElement('p');
+
+        empty.className = 'muted';
+        empty.textContent =
+          'No live streams right now. Be the first to go live!';
+
+        list.appendChild(empty);
+        return;
+      }
+
+      streamsCache.forEach(stream => {
+        const item = document.createElement('div');
+        item.className = 'live-item';
+
+        const details = document.createElement('div');
+        details.className = 'live-details';
+
+        if (stream.avatar) {
+          const avatar = document.createElement('img');
+
+          avatar.className = 'avatar';
+          avatar.src = stream.avatar;
+          avatar.alt = '';
+
+          details.appendChild(avatar);
+        }
+
+        const info = document.createElement('div');
+        info.className = 'live-info';
+
+        const title = document.createElement('strong');
+
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = 'LIVE';
+
+        title.appendChild(badge);
+
+        title.appendChild(
+          document.createTextNode(
+            stream.title || 'Live Stream'
+          )
+        );
+
+        const host = document.createElement('small');
+
+        host.textContent =
+          (stream.host || 'Host') +
+          ' • 👀 ' +
+          Number(stream.viewers || 0);
+
+        info.append(title, host);
+        details.appendChild(info);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Watch';
+
+        button.onclick = () => watch(stream.room);
+
+        item.append(details, button);
+        list.appendChild(item);
+      });
+
+    } catch (error) {
+      $('liveList').textContent = error.message;
+    } finally {
+      loadingLive = false;
+    }
+  }
+
+  function attachRemoteTrack(track) {
+    if (track.kind !== 'video' && track.kind !== 'audio') {
+      return;
+    }
+
+    const video = $('remoteVideo');
+
+    if (!video.srcObject) {
+      video.srcObject = new MediaStream();
+    }
+
+    const stream = video.srcObject;
+    const mediaTrack = track.mediaStreamTrack;
+
+    if (!mediaTrack) return;
+
+    if (!stream.getTracks().some(
+      existing => existing.id === mediaTrack.id
+    )) {
+      stream.addTrack(mediaTrack);
+    }
+
+    if (track.kind === 'video') {
+      $('videoPlaceholder').style.display = 'none';
+    }
+
+    video.play().catch(() => {
+      message('Connected. Tap the video to start playback.');
+    });
+  }
+
+  function detachRemoteTrack(track) {
+    const stream = $('remoteVideo').srcObject;
+
+    if (!stream) return;
+
+    const mediaTrack = track.mediaStreamTrack;
+
+    if (mediaTrack) {
+      stream.removeTrack(mediaTrack);
+    }
+
+    if (!stream.getVideoTracks().length) {
+      $('videoPlaceholder').style.display = 'grid';
+    }
+  }
+
+  async function watch(roomId) {
+    if (connecting) return;
+
+    if (!token) {
+      $('loginMsg').textContent = 'Please log in first.';
+      return;
+    }
+
+    connecting = true;
+
+    await leaveRoom();
+
+    const attempt = watchAttempt;
+
+    message('Connecting to live stream...');
+
+    try {
+      const stream = streamsCache.find(
+        s => s.room === roomId
+      );
+
+      currentHostId = stream?.hostId ?? null;
+
+      $('currentStreamTitle').textContent =
+        stream?.title || 'HILLIX LIVE';
+
+      if (!window.LivekitClient) {
+        throw new Error('LiveKit browser library is missing.');
+      }
+
+      const data = await api('/api/stream/join', {
+        method: 'POST',
+        body: JSON.stringify({ room: roomId })
+      });
+
+      if (attempt !== watchAttempt) return;
+
+      const newRoom = new LivekitClient.Room({
+        adaptiveStream: true
+      });
+
+      room = newRoom;
+
+      newRoom.on(
+        LivekitClient.RoomEvent.TrackSubscribed,
+        attachRemoteTrack
+      );
+
+      newRoom.on(
+        LivekitClient.RoomEvent.TrackUnsubscribed,
+        detachRemoteTrack
+      );
+
+      newRoom.on(
+        LivekitClient.RoomEvent.Disconnected,
+        () => {
+          if (room === newRoom) {
+            message('Live stream disconnected.');
+          }
+        }
+      );
+
+      await newRoom.connect(data.url, data.token);
+
+      if (attempt !== watchAttempt) {
+        await newRoom.disconnect();
+        return;
+      }
+
+      currentRoomId = roomId;
+
+      $('videoWrap').style.display = 'block';
+      $('videoPlaceholder').style.display = 'grid';
+
+      newRoom.remoteParticipants.forEach(participant => {
+        participant.trackPublications.forEach(publication => {
+          if (publication.track) {
+            attachRemoteTrack(publication.track);
+          }
+        });
+      });
+
+      await Promise.all([
+        loadChat(),
+        loadGifts(),
+        loadFollowStatus(),
+        sendHeartbeat()
+      ]);
+
+      if (attempt !== watchAttempt) return;
+
+      startRoomPolling();
+
+      message('Connected to live stream.');
+
+    } catch (error) {
+      await leaveRoom();
+      message(error.message);
+    } finally {
+      connecting = false;
+    }
+  }
+
+  async function sendHeartbeat() {
+    const roomId = currentRoomId;
+
+    if (!roomId) return;
+
+    try {
+      await api('/api/viewer/heartbeat', {
+        method: 'POST',
+        body: JSON.stringify({ room: roomId })
+      });
+
+      const data = await api(
+        '/api/viewers/' + encodeURIComponent(roomId)
+      );
+
+      if (roomId !== currentRoomId) return;
+
+      $('viewerCount').textContent =
+        '👀 Viewers: ' + Number(data.count || 0);
+
+    } catch (error) {
+      if (roomId === currentRoomId) {
+        message(error.message);
+      }
+    }
+  }
+
+  async function loadChat() {
+    const roomId = currentRoomId;
+
+    if (!roomId || loadingChat) return;
+
+    loadingChat = true;
+
+    try {
+      const [messages, gifts] = await Promise.all([
+        api('/api/chat/' + encodeURIComponent(roomId)),
+        api('/api/gift/list/' + encodeURIComponent(roomId))
+      ]);
+
+      if (roomId !== currentRoomId) return;
+
+      const chatItems = Array.isArray(messages) ? messages : [];
+      const giftItems = Array.isArray(gifts) ? gifts : [];
+
+      const lines = [
+        ...chatItems.map(item => ({
+          type: 'chat',
+          time: item.time || 0,
+          item
+        })),
+        ...giftItems.map(item => ({
+          type: 'gift',
+          time: item.time || 0,
+          item
+        }))
+      ].sort((a, b) => a.time - b.time);
+
+      const box = $('chatMessages');
+
+      box.replaceChildren();
+
+      lines.slice(-100).forEach(line => {
+        const row = document.createElement('div');
+
+        row.className =
+          line.type === 'gift'
+            ? 'chat-line gift-line'
+            : 'chat-line';
+
+        if (line.type === 'chat') {
+          const name = document.createElement('b');
+
+          name.textContent =
+            (line.item.email || 'Viewer').split('@')[0] + ': ';
+
+          row.append(
+            name,
+            document.createTextNode(line.item.text || '')
+          );
+        } else {
+          row.textContent =
+            (line.item.fromEmail || 'Someone').split('@')[0] +
+            ' sent ' +
+            (line.item.icon || '🎁') +
+            ' ' +
+            (line.item.name || 'Gift');
+        }
+
+        box.appendChild(row);
+      });
+
+      box.scrollTop = box.scrollHeight;
+
+    } catch (error) {
+      if (roomId === currentRoomId) {
+        message(error.message);
+      }
+    } finally {
+      loadingChat = false;
+    }
+  }
+
+  async function sendChat(event) {
+    event.preventDefault();
+
+    const input = $('chatInput');
+    const text = input.value.trim();
+
+    if (!text || !currentRoomId) return;
+
+    try {
+      await api(
+        '/api/chat/' + encodeURIComponent(currentRoomId),
+        {
+          method: 'POST',
+          body: JSON.stringify({ text })
+        }
+      );
+
+      input.value = '';
+
+      await loadChat();
+
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function loadGifts() {
+    const data = await api('/api/gift/types');
+
+    giftTypes = Array.isArray(data) ? data : [];
+
+    const grid = $('giftGrid');
+
+    grid.replaceChildren();
+
+    giftTypes.forEach(gift => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'gift-btn';
+
+      const icon = document.createElement('span');
+      icon.textContent = gift.icon;
+
+      button.appendChild(icon);
+
+      button.appendChild(
+        document.createTextNode(
+          gift.name + ' • 🪙' + gift.price
+        )
+      );
+
+      button.onclick = () => sendGift(gift.id);
+
+      grid.appendChild(button);
+    });
+  }
+
+  async function sendGift(giftId) {
+    if (!currentRoomId) return;
+
+    try {
+      const result = await api('/api/gift/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          room: currentRoomId,
+          giftId
+        })
+      });
+
+      $('myCoins').textContent =
+        '🪙 ' + result.coinsLeft;
+
+      $('giftPanel').classList.remove('open');
+
+      await loadChat();
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function loadFollowStatus() {
+    if (!currentHostId) return;
+
+    try {
+      const data = await api(
+        '/api/follow/status/' +
+        encodeURIComponent(currentHostId)
+      );
+
+      $('followButton').textContent =
+        data.following ? 'Following ✓' : 'Follow';
+
+      $('followButton').dataset.following =
+        String(Boolean(data.following));
+
+    } catch {}
+  }
+
+  async function toggleFollow() {
+    if (!currentHostId) return;
+
+    const following =
+      $('followButton').dataset.following === 'true';
+
+    try {
+      await api(
+        following ? '/api/unfollow' : '/api/follow',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            userId: currentHostId
+          })
+        }
+      );
+
+      await loadFollowStatus();
+
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function sendLike() {
+    if (!currentRoomId) return;
+
+    try {
+      const data = await api('/api/like/tap', {
+        method: 'POST',
+        body: JSON.stringify({
+          room: currentRoomId
+        })
+      });
+
+      message('❤️ Like sent! Total: ' + data.count);
+
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function requestCohost() {
+    if (!currentRoomId) return;
+
+    try {
+      await api('/api/cohost/request', {
+        method: 'POST',
+        body: JSON.stringify({
+          room: currentRoomId
+        })
+      });
+
+      message('Co-host request sent to the creator.');
+
+      await checkCohostStatus();
+
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function checkCohostStatus() {
+    if (!currentRoomId) return;
+
+    try {
+      const data = await api(
+        '/api/cohost/status/' +
+        encodeURIComponent(currentRoomId)
+      );
+
+      if (data.status === 'approved') {
+        $('cohostButton').textContent =
+          '✅ Co-host Approved';
+
+        message(
+          'Co-host approved. Video publishing for co-hosts is not yet enabled.'
+        );
+
+      } else if (data.status === 'pending') {
+        $('cohostButton').textContent =
+          '⏳ Request Pending';
+
+      } else {
+        $('cohostButton').textContent =
+          '👥 Request Co-host';
+      }
+
+    } catch {}
+  }
+
+  function startRoomPolling() {
+    stopRoomPolling();
+
+    chatTimer = setInterval(loadChat, 2500);
+    heartbeatTimer = setInterval(sendHeartbeat, 5000);
+    cohostTimer = setInterval(checkCohostStatus, 5000);
+  }
+
+  function stopRoomPolling() {
+    clearInterval(chatTimer);
+    clearInterval(heartbeatTimer);
+    clearInterval(cohostTimer);
+
+    chatTimer = null;
+    heartbeatTimer = null;
+    cohostTimer = null;
+  }
+
+  async function leaveRoom() {
+    watchAttempt++;
+
+    stopRoomPolling();
+
+    const oldRoom = room;
+    room = null;
+
+    if (oldRoom) {
+      try {
+        await oldRoom.disconnect();
+      } catch {}
+    }
+
+    currentRoomId = '';
+    currentHostId = null;
+
+    $('remoteVideo').srcObject = null;
+    $('videoWrap').style.display = 'none';
+    $('videoPlaceholder').style.display = 'grid';
+
+    $('chatMessages').replaceChildren();
+    $('giftPanel').classList.remove('open');
+
+    $('cohostButton').textContent =
+      '👥 Request Co-host';
+
+    $('followButton').textContent = 'Follow';
+    $('followButton').dataset.following = 'false';
+
+    message('');
+  }
+
+  async function showWatch() {
+    try {
+      await loadMe();
+
+      $('loginBox').style.display = 'none';
+      $('watchBox').style.display = 'block';
+
+      await loadLive();
+
+      if (!pollTimer) {
+        pollTimer = setInterval(loadLive, 5000);
+      }
+
+      const requestedRoom =
+        new URLSearchParams(location.search).get('room');
+
+      if (requestedRoom) {
+        await watch(requestedRoom);
+      }
+
+    } catch (error) {
+      $('loginMsg').textContent = error.message;
+    }
+  }
+
+  async function logout(showMessage = true) {
+    await leaveRoom();
+
+    clearInterval(pollTimer);
+    pollTimer = null;
+
+    token = '';
+
+    localStorage.removeItem('hillix_token');
+
+    $('watchBox').style.display = 'none';
+    $('loginBox').style.display = 'block';
+
+    if (showMessage) {
+      $('loginMsg').textContent = 'You have logged out.';
+    }
+  }
+
+  $('loginButton').onclick = login;
+  $('registerButton').onclick = register;
+
+  $('logoutButton').onclick = () => logout();
+
+  $('changeAvatarButton').onclick = () =>
+    $('avatarFile').click();
+
+  $('avatarFile').onchange = uploadAvatar;
+
+  $('leaveButton').onclick = leaveRoom;
+
+  $('chatForm').addEventListener('submit', sendChat);
+
+  $('giftButton').onclick = () => {
+    $('giftPanel').classList.toggle('open');
+  };
+
+  $('likeButton').onclick = sendLike;
+  $('followButton').onclick = toggleFollow;
+  $('cohostButton').onclick = requestCohost;
+
+  $('password').addEventListener('keydown', event => {
+    if (event.key === 'Enter') login();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    stopRoomPolling();
+
+    if (room) {
+      room.disconnect();
+    }
+  });
+
+  if (token) {
+    showWatch();
+  }
+
+})();
+</script>
+
+</body>
+</html>
