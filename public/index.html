@@ -1,26 +1,14 @@
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "HILLIX LIVE",
-  "alternateName": "The Rooms of Fans",
-  "url": "https://hillix-live-37vd.onrender.com/",
-  "description": "HILLIX LIVE is a social entertainment platform where users can discover creators, watch live broadcasts, and connect with fans.",
-  "inLanguage": "en"
-}
-</script><!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#180b13">
 
 <title>HILLIX LIVE | Watch Live Streams & Discover Creators</title>
 
 <meta name="description" content="HILLIX LIVE is a social entertainment platform where you can watch live streams, discover creators, share videos, and connect with fans.">
-
 <meta name="robots" content="index,follow">
-
 <link rel="canonical" href="https://hillix-live-37vd.onrender.com/">
 <link rel="icon" type="image/svg+xml" href="/assets/hillix-live-icon.svg">
 
@@ -29,10 +17,6 @@
 <meta property="og:title" content="HILLIX LIVE | The Rooms of Fans">
 <meta property="og:description" content="Watch live streams, discover creators, and connect with fans on HILLIX LIVE.">
 <meta property="og:url" content="https://hillix-live-37vd.onrender.com/">
-
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="HILLIX LIVE">
-<meta name="twitter:description" content="Watch live streams and discover creators on HILLIX LIVE.">
 
 <style>
 :root {
@@ -166,10 +150,6 @@ h2 {
   margin: 0 0 14px;
 }
 
-h3 {
-  margin: 0 0 12px;
-}
-
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -183,6 +163,7 @@ h3 {
   font-size: 14px;
   min-height: 20px;
   margin-top: 10px;
+  overflow-wrap: anywhere;
 }
 
 .muted {
@@ -510,6 +491,20 @@ footer a {
     min-height: 220px;
   }
 }
+
+@media(max-width:380px) {
+  .gift-grid {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+  .brand {
+    font-size: 14px;
+  }
+
+  nav {
+    gap: 7px;
+  }
+}
 </style>
 </head>
 
@@ -734,7 +729,6 @@ footer a {
   let heartbeatTimer = null;
   let cohostTimer = null;
 
-  let giftTypes = [];
   let streamsCache = [];
 
   let loadingLive = false;
@@ -745,31 +739,25 @@ footer a {
   $('copyrightYear').textContent = new Date().getFullYear();
 
   async function api(url, options = {}) {
+    const { auth = true, ...fetchOptions } = options;
+
     const headers = {
-      ...(options.body ? {'Content-Type': 'application/json'} : {}),
-      ...(options.headers || {})
+      ...(fetchOptions.body ? {'Content-Type': 'application/json'} : {}),
+      ...(fetchOptions.headers || {})
     };
 
-    if (token && options.auth !== false) {
+    if (token && auth) {
       headers.Authorization = 'Bearer ' + token;
     }
 
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers
     });
 
-    let data = {};
-
-    try {
-      data = await response.json();
-    } catch {}
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      if (response.status === 401 && options.auth !== false) {
-        logout(false).catch(() => {});
-      }
-
       throw new Error(
         data.error || `Request failed (${response.status})`
       );
@@ -784,11 +772,7 @@ footer a {
 
   function dismissWelcome() {
     $('welcomeOverlay').classList.remove('open');
-
-    sessionStorage.setItem(
-      'hillix_welcome_seen',
-      '1'
-    );
+    sessionStorage.setItem('hillix_welcome_seen', '1');
   }
 
   $('enterButton').onclick = dismissWelcome;
@@ -802,11 +786,11 @@ footer a {
     const password = $('password').value;
 
     if (!email || !password) {
-      $('loginMsg').textContent =
-        'Enter your email and password.';
+      $('loginMsg').textContent = 'Enter your email and password.';
       return;
     }
 
+    $('loginButton').disabled = true;
     $('loginMsg').textContent = 'Logging in...';
 
     try {
@@ -821,15 +805,15 @@ footer a {
       }
 
       token = data.token;
-
       localStorage.setItem('hillix_token', token);
 
       $('loginMsg').textContent = '';
-
       await showWatch();
 
     } catch (error) {
       $('loginMsg').textContent = error.message;
+    } finally {
+      $('loginButton').disabled = false;
     }
   }
 
@@ -837,13 +821,18 @@ footer a {
     const email = $('email').value.trim();
     const password = $('password').value;
 
-    if (!email || password.length < 8) {
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      password.length < 8 ||
+      password.length > 100
+    ) {
       $('loginMsg').textContent =
-        'Enter an email and password of at least 8 characters.';
+        'Enter a valid email and password of 8–100 characters.';
       return;
     }
 
-    $('loginMsg').textContent = 'Registering...';
+    $('registerButton').disabled = true;
+    $('loginMsg').textContent = 'Creating account...';
 
     try {
       await api('/api/register', {
@@ -856,11 +845,26 @@ footer a {
         })
       });
 
-      $('loginMsg').textContent =
-        'Account created! Click Login.';
+      const data = await api('/api/login', {
+        method: 'POST',
+        auth: false,
+        body: JSON.stringify({ email, password })
+      });
+
+      if (!data.token) {
+        throw new Error('Account created. Please log in.');
+      }
+
+      token = data.token;
+      localStorage.setItem('hillix_token', token);
+
+      $('loginMsg').textContent = '';
+      await showWatch();
 
     } catch (error) {
       $('loginMsg').textContent = error.message;
+    } finally {
+      $('registerButton').disabled = false;
     }
   }
 
@@ -868,7 +872,6 @@ footer a {
     const user = await api('/api/me');
 
     $('myEmail').textContent = user.email || '';
-
     $('myCoins').textContent =
       '🪙 ' + Number(user.coins || 0);
 
@@ -886,7 +889,7 @@ footer a {
     if (!file) return;
 
     if (file.size > 500000) {
-      alert('Maximum avatar size is 500 KB.');
+      message('Maximum avatar size is 500 KB.');
       event.target.value = '';
       return;
     }
@@ -897,7 +900,7 @@ footer a {
       'image/webp',
       'image/gif'
     ].includes(file.type)) {
-      alert('Choose PNG, JPG, WEBP or GIF.');
+      message('Choose PNG, JPG, WEBP or GIF.');
       event.target.value = '';
       return;
     }
@@ -916,12 +919,12 @@ footer a {
         await loadMe();
 
       } catch (error) {
-        alert(error.message);
+        message(error.message);
       }
     };
 
     reader.onerror = () => {
-      alert('Could not read image.');
+      message('Could not read image.');
     };
 
     reader.readAsDataURL(file);
@@ -940,16 +943,13 @@ footer a {
         : [];
 
       const list = $('liveList');
-
       list.replaceChildren();
 
       if (!streamsCache.length) {
         const empty = document.createElement('p');
-
         empty.className = 'muted';
         empty.textContent =
           'No live streams right now. Be the first to go live!';
-
         list.appendChild(empty);
         return;
       }
@@ -963,11 +963,9 @@ footer a {
 
         if (stream.avatar) {
           const avatar = document.createElement('img');
-
           avatar.className = 'avatar';
           avatar.src = stream.avatar;
           avatar.alt = '';
-
           details.appendChild(avatar);
         }
 
@@ -975,21 +973,16 @@ footer a {
         info.className = 'live-info';
 
         const title = document.createElement('strong');
-
         const badge = document.createElement('span');
         badge.className = 'badge';
         badge.textContent = 'LIVE';
 
         title.appendChild(badge);
-
         title.appendChild(
-          document.createTextNode(
-            stream.title || 'Live Stream'
-          )
+          document.createTextNode(stream.title || 'Live Stream')
         );
 
         const host = document.createElement('small');
-
         host.textContent =
           (stream.host || 'Host') +
           ' • 👀 ' +
@@ -1001,7 +994,6 @@ footer a {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'Watch';
-
         button.onclick = () => watch(stream.room);
 
         item.append(details, button);
@@ -1048,7 +1040,6 @@ footer a {
 
   function detachRemoteTrack(track) {
     const stream = $('remoteVideo').srcObject;
-
     if (!stream) return;
 
     const mediaTrack = track.mediaStreamTrack;
@@ -1072,13 +1063,12 @@ footer a {
 
     connecting = true;
 
-    await leaveRoom();
-
-    const attempt = watchAttempt;
-
-    message('Connecting to live stream...');
-
     try {
+      await leaveRoom();
+
+      const attempt = watchAttempt;
+      message('Connecting to live stream...');
+
       const stream = streamsCache.find(
         s => s.room === roomId
       );
@@ -1144,7 +1134,7 @@ footer a {
         });
       });
 
-      await Promise.all([
+      await Promise.allSettled([
         loadChat(),
         loadGifts(),
         loadFollowStatus(),
@@ -1154,7 +1144,6 @@ footer a {
       if (attempt !== watchAttempt) return;
 
       startRoomPolling();
-
       message('Connected to live stream.');
 
     } catch (error) {
@@ -1224,7 +1213,6 @@ footer a {
       ].sort((a, b) => a.time - b.time);
 
       const box = $('chatMessages');
-
       box.replaceChildren();
 
       lines.slice(-100).forEach(line => {
@@ -1286,7 +1274,6 @@ footer a {
       );
 
       input.value = '';
-
       await loadChat();
 
     } catch (error) {
@@ -1297,10 +1284,8 @@ footer a {
   async function loadGifts() {
     const data = await api('/api/gift/types');
 
-    giftTypes = Array.isArray(data) ? data : [];
-
+    const giftTypes = Array.isArray(data) ? data : [];
     const grid = $('giftGrid');
-
     grid.replaceChildren();
 
     giftTypes.forEach(gift => {
@@ -1312,7 +1297,6 @@ footer a {
       icon.textContent = gift.icon;
 
       button.appendChild(icon);
-
       button.appendChild(
         document.createTextNode(
           gift.name + ' • 🪙' + gift.price
@@ -1320,7 +1304,6 @@ footer a {
       );
 
       button.onclick = () => sendGift(gift.id);
-
       grid.appendChild(button);
     });
   }
@@ -1341,11 +1324,10 @@ footer a {
         '🪙 ' + result.coinsLeft;
 
       $('giftPanel').classList.remove('open');
-
       await loadChat();
 
     } catch (error) {
-      alert(error.message);
+      message(error.message);
     }
   }
 
@@ -1421,7 +1403,6 @@ footer a {
       });
 
       message('Co-host request sent to the creator.');
-
       await checkCohostStatus();
 
     } catch (error) {
@@ -1478,7 +1459,6 @@ footer a {
 
   async function leaveRoom() {
     watchAttempt++;
-
     stopRoomPolling();
 
     const oldRoom = room;
@@ -1541,7 +1521,6 @@ footer a {
     pollTimer = null;
 
     token = '';
-
     localStorage.removeItem('hillix_token');
 
     $('watchBox').style.display = 'none';
@@ -1554,14 +1533,12 @@ footer a {
 
   $('loginButton').onclick = login;
   $('registerButton').onclick = register;
-
   $('logoutButton').onclick = () => logout();
 
   $('changeAvatarButton').onclick = () =>
     $('avatarFile').click();
 
   $('avatarFile').onchange = uploadAvatar;
-
   $('leaveButton').onclick = leaveRoom;
 
   $('chatForm').addEventListener('submit', sendChat);
