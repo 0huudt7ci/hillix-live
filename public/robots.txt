@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /admin
+Disallow: /api/
+Disallow: /host.html
+
+Sitemap: https://hillix-live-37vd.onrender.com/sitemap.xml
