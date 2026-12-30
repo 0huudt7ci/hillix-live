@@ -1,213 +1,64 @@
-import 'dotenv/config';
-import express from 'express';
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import { AccessToken, RoomServiceClient, WebhookReceiver } from 'livekit-server-sdk';
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import db from './db.js';
-
-const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SECRET = process.env.JWT_SECRET;
-const LIVEKIT_URL = process.env.LIVEKIT_URL;
-const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
-const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
-const OWNER_EMAIL = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD;
-if (!SECRET || SECRET.length < 32) throw Error('JWT_SECRET must contain at least 32 characters.');
-if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) throw Error('Missing LiveKit environment variables.');
-if (!OWNER_EMAIL || !OWNER_PASSWORD || OWNER_PASSWORD.length < 12) throw Error('Configure OWNER_EMAIL and OWNER_PASSWORD.');
-const roomService = new RoomServiceClient(LIVEKIT_URL.replace(/^wss:/i,'https:').replace(/^ws:/i,'http:'), LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
-const webhookReceiver = new WebhookReceiver(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
-const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
-const clean = (value,max=200) => String(value ?? '').trim().slice(0,max);
-const validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const publicUser = u => u ? {id:u.id,email:u.email,role:u.role,approved:u.approved,avatar:u.avatar||'',coins:Number(u.coins||0)} : null;
-const liveStream = room => db.findLiveByRoom(clean(room,180));
-const liveViewers = new Map();
-function getViewerCount(room) {
- const viewers=liveViewers.get(room);if(!viewers)return 0;
- for(const [id,t] of viewers)if(t<Date.now()-45000)viewers.delete(id);
- if(!viewers.size)liveViewers.delete(room);return viewers.size;
-}
-async function endStream(room,userId,force=false) {
- if(!liveStream(room)){liveViewers.delete(room);return false;}
- if(!db.stopStream(room,userId,force))return false;
- liveViewers.delete(room);
- try{await roomService.deleteRoom(room)}catch(e){console.error('LiveKit cleanup:',e.message)}
- return true;
-}
-async function issueLiveKitToken({identity,name,room,canPublish,canSubscribe}) {
- const t=new AccessToken(LIVEKIT_API_KEY,LIVEKIT_API_SECRET,{identity:String(identity),name:clean(name,120),ttl:'2h'});
- t.addGrant({roomJoin:true,room:clean(room,180),canPublish,canSubscribe});return t.toJwt();
-}
-function auth(req,res,next) {
- const header=req.headers.authorization||'';
- const token=header.startsWith('Bearer ')?header.slice(7):'';
- if(!token)return res.status(401).json({error:'Please login first.'});
- try{const payload=jwt.verify(token,SECRET,{algorithms:['HS256']});const user=db.findUserById(payload.id);
- if(!user)return res.status(401).json({error:'Account not found.'});req.user=user;next();}
- catch{res.status(401).json({error:'Session expired. Please login again.'});}
-}
-function ownerOnly(req,res,next){if(req.user?.role!=='owner')return res.status(403).json({error:'Owner access required.'});next()}
-function requireHost(req,res,next){if(!['host','owner'].includes(req.user.role))return res.status(403).json({error:'Host account required.'});if(req.user.role!=='owner'&&Number(req.user.approved)!==1)return res.status(403).json({error:'Host account awaiting approval.'});next()}
-app.disable('x-powered-by');
-app.use((req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');next()});
-app.post('/api/livekit/webhook',express.raw({type:'application/webhook+json',limit:'1mb'}),async(req,res)=>{
- try{const event=await webhookReceiver.receive(req.body.toString('utf8'),req.headers.authorization);
- if(event.event==='participant_left'){const s=db.findLiveByRoom(event.room?.name||'');if(s&&String(s.user_id)===String(event.participant?.identity))await endStream(s.room,s.user_id,true)}
- res.json({success:true});}catch(e){console.error('Webhook:',e);res.status(400).json({error:'Invalid webhook.'})}
-});
-// A 25 MB video becomes about 33.4 MB as base64; allow room for JSON overhead.
-app.use(express.json({limit:'36mb'}));
-app.use(express.static(path.join(__dirname,'public')));
-for(const [route,file] of [['/','index.html'],['/host','host.html'],['/admin','admin.html']])app.get(route,(req,res)=>res.sendFile(path.join(__dirname,'public',file)));
-app.get('/api/health',(req,res)=>res.json({ok:true,app:'HILLIX LIVE',time:Date.now()}));
-app.post('/api/register',asyncRoute(async(req,res)=>{
- const email=clean(req.body?.email,120).toLowerCase(),password=String(req.body?.password||'');
- if(!validEmail(email))return res.status(400).json({error:'Enter a valid email.'});
- if(password.length<8||password.length>100)return res.status(400).json({error:'Password must be 8-100 characters.'});
- if(db.findUserByEmail(email))return res.status(409).json({error:'Email already registered.'});
- const wantHost=req.body?.wantHost===true;
- const user=db.addUser({email,password:await bcrypt.hash(password,12),role:wantHost?'host':'viewer',approved:wantHost?1:0,coins:1000});
- res.status(201).json({success:true,user:publicUser(user)});
-}));
-app.post('/api/login',asyncRoute(async(req,res)=>{
- const email=clean(req.body?.email,120).toLowerCase(),user=db.findUserByEmail(email);
- if(!user||!(await bcrypt.compare(String(req.body?.password||''),user.password)))return res.status(401).json({error:'Incorrect email or password.'});
- const token=jwt.sign({id:user.id},SECRET,{algorithm:'HS256',expiresIn:'7d'});
- res.json({token,...publicUser(user)});
-}));
-app.get('/api/me',auth,(req,res)=>res.json(publicUser(req.user)));
-app.post('/api/avatar',auth,(req,res)=>{
- const avatar=String(req.body?.avatar||'');
- if(!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(avatar))return res.status(400).json({error:'Invalid image format.'});
- if(avatar.length>900000)return res.status(413).json({error:'Avatar too large.'});
- db.updateUser(req.user.id,{avatar});res.json({success:true});
-});
-app.get('/api/admin/users',auth,ownerOnly,(req,res)=>res.json(db.getUsers().map(publicUser)));
-function approveUser(req,res){const id=req.body?.id??req.body?.userId,u=db.findUserById(id);if(!u)return res.status(404).json({error:'User not found.'});if(u.role==='owner')return res.status(403).json({error:'Owner account protected.'});db.updateUser(id,{role:'host',approved:1});res.json({success:true})}
-async function revokeUser(req,res){const id=req.body?.id??req.body?.userId,u=db.findUserById(id);if(!u)return res.status(404).json({error:'User not found.'});if(u.role==='owner')return res.status(403).json({error:'Owner account protected.'});for(const s of db.getLiveStreams().filter(s=>String(s.user_id)===String(id)))await endStream(s.room,id,true);db.updateUser(id,{role:'viewer',approved:0});res.json({success:true})}
-async function deleteUser(req,res){const id=req.body?.id??req.body?.userId,u=db.findUserById(id);if(!u)return res.status(404).json({error:'User not found.'});if(u.role==='owner')return res.status(403).json({error:'Owner account protected.'});for(const s of db.getLiveStreams().filter(s=>String(s.user_id)===String(id)))await endStream(s.room,id,true);db.deleteUser(id);res.json({success:true})}
-for(const prefix of ['/api/admin','/api/admin/users']){
- app.post(`${prefix}/approve`,auth,ownerOnly,asyncRoute(approveUser));app.post(`${prefix}/revoke`,auth,ownerOnly,asyncRoute(revokeUser));app.post(`${prefix}/delete`,auth,ownerOnly,asyncRoute(deleteUser));
-}
-app.get('/api/admin/streams',auth,ownerOnly,(req,res)=>res.json(db.getAllStreams().map(s=>({...s,host:db.findUserById(s.user_id)?.email||'Unknown',viewers:getViewerCount(s.room)}))));
-async function adminStopStream(req,res){const room=clean(req.body?.room,180);if(!room)return res.status(400).json({error:'Room required.'});if(!(await endStream(room,req.user.id,true)))return res.status(404).json({error:'Stream not found.'});res.json({success:true})}
-app.post('/api/admin/stop',auth,ownerOnly,asyncRoute(adminStopStream));app.post('/api/admin/streams/stop',auth,ownerOnly,asyncRoute(adminStopStream));
-app.post('/api/stream/start',auth,requireHost,asyncRoute(async(req,res)=>{
- if(db.getLiveStreams().some(s=>String(s.user_id)===String(req.user.id)))return res.status(409).json({error:'You already have an active stream.'});
- const title=clean(req.body?.title||'HILLIX LIVE Stream',100),room=`hillix-${req.user.id}-${crypto.randomUUID()}`;
- const token=await issueLiveKitToken({identity:req.user.id,name:req.user.email,room,canPublish:true,canSubscribe:true});
- db.addStream({room,title,user_id:req.user.id,host_email:req.user.email,started_at:Date.now()});res.json({success:true,room,url:LIVEKIT_URL,token});
-}));
-app.post('/api/stream/stop',auth,asyncRoute(async(req,res)=>{
- const room=clean(req.body?.room,180);if(!room)return res.status(400).json({error:'Room required.'});const s=liveStream(room);if(!s)return res.json({success:true});
- if(String(s.user_id)!==String(req.user.id)&&req.user.role!=='owner')return res.status(403).json({error:'Cannot stop this stream.'});
- await endStream(room,req.user.id,req.user.role==='owner');res.json({success:true});
-}));
-app.get('/api/streams/live',(req,res)=>res.json(db.getLiveStreams().map(s=>{const h=db.findUserById(s.user_id);return{room:s.room,title:s.title,host:h?.email||s.host_email,hostId:s.user_id,avatar:h?.avatar||'',followers:db.getFollowers(s.user_id).length,likes:db.getLikeCount(s.room),coins:Number(h?.coins||0),viewers:getViewerCount(s.room)}})));
-app.post('/api/stream/join',auth,asyncRoute(async(req,res)=>{const room=clean(req.body?.room,180);if(!liveStream(room))return res.status(404).json({error:'Stream is no longer live.'});const token=await issueLiveKitToken({identity:req.user.id,name:req.user.email,room,canPublish:false,canSubscribe:true});res.json({success:true,url:LIVEKIT_URL,token})}));
-app.post('/api/viewer/heartbeat',auth,(req,res)=>{const room=clean(req.body?.room,180);if(!liveStream(room)){liveViewers.delete(room);return res.status(404).json({error:'Stream ended.'})}if(!liveViewers.has(room))liveViewers.set(room,new Map());liveViewers.get(room).set(String(req.user.id),Date.now());res.json({success:true,viewers:getViewerCount(room)})});
-app.get('/api/viewers/:room',(req,res)=>{const room=clean(req.params.room,180);res.json({count:liveStream(room)?getViewerCount(room):0})});
-app.post('/api/cohost/request',auth,(req,res)=>{const room=clean(req.body?.room,180),s=liveStream(room);if(!s)return res.status(404).json({error:'Stream ended.'});if(String(s.user_id)===String(req.user.id))return res.status(400).json({error:'You are already the host.'});res.json({success:true,request:db.requestCohost(room,req.user.id)})});
-app.get('/api/cohost/status/:room',auth,(req,res)=>{const room=clean(req.params.room,180);if(!liveStream(room))return res.json({status:'ended'});res.json({status:db.getCohostRequest(room,req.user.id)?.status||'none'})});
-app.get('/api/cohost/requests/:room',auth,(req,res)=>{const room=clean(req.params.room,180),s=liveStream(room);if(!s)return res.status(404).json({error:'Stream ended.'});if(String(s.user_id)!==String(req.user.id)&&req.user.role!=='owner')return res.status(403).json({error:'Host access required.'});res.json(db.getCohostRequests(room).map(r=>({...r,email:db.findUserById(r.user_id)?.email||'Unknown',avatar:db.findUserById(r.user_id)?.avatar||''}))) });
-function changeCohostStatus(status){return(req,res)=>{const room=clean(req.body?.room,180),s=liveStream(room);if(!s)return res.status(404).json({error:'Stream ended.'});if(String(s.user_id)!==String(req.user.id)&&req.user.role!=='owner')return res.status(403).json({error:'Host access required.'});if(!db.setCohostStatus(room,req.body?.userId,status))return res.status(404).json({error:'Request not found.'});res.json({success:true})}}
-app.post('/api/cohost/approve',auth,changeCohostStatus('approved'));app.post('/api/cohost/decline',auth,changeCohostStatus('declined'));
-app.post('/api/cohost/join',auth,asyncRoute(async(req,res)=>{const room=clean(req.body?.room,180);if(!liveStream(room))return res.status(404).json({error:'Stream ended.'});if(db.getCohostRequest(room,req.user.id)?.status!=='approved')return res.status(403).json({error:'Co-host request not approved.'});const token=await issueLiveKitToken({identity:req.user.id,name:req.user.email,room,canPublish:true,canSubscribe:true});res.json({success:true,url:LIVEKIT_URL,token})}));
-app.post('/api/cohost/leave',auth,(req,res)=>{const room=clean(req.body?.room,180);if(db.getCohostRequest(room,req.user.id)?.status==='approved')db.setCohostStatus(room,req.user.id,'ended');res.json({success:true})});
-app.get('/api/chat/:room',auth,(req,res)=>{const room=clean(req.params.room,180);res.json(liveStream(room)?db.getChat(room):[])});
-app.post('/api/chat/:room',auth,(req,res)=>{const room=clean(req.params.room,180),text=clean(req.body?.text,500);if(!liveStream(room))return res.status(404).json({error:'Stream ended.'});if(!text)return res.status(400).json({error:'Message cannot be empty.'});res.json({success:true,message:db.addChat(room,req.user.email,text)})});
-const giftTypes=[{id:'rose',name:'Rose',icon:'🌹',price:10},{id:'heart',name:'Heart',icon:'❤️',price:20},{id:'star',name:'Star',icon:'⭐',price:50},{id:'diamond',name:'Diamond',icon:'💎',price:100},{id:'crown',name:'Crown',icon:'👑',price:250},{id:'rocket',name:'Rocket',icon:'🚀',price:500},{id:'lion',name:'Lion',icon:'🦁',price:1000},{id:'fire',name:'Fire',icon:'🔥',price:5},{id:'coffee',name:'Coffee',icon:'☕',price:15},{id:'balloon',name:'Balloon',icon:'🎈',price:30}];
-app.get('/api/gift/types',(req,res)=>res.json(giftTypes));
-app.post('/api/gift/send',auth,(req,res)=>{const room=clean(req.body?.room,180),s=liveStream(room);if(!s)return res.status(404).json({error:'Stream ended.'});const gift=giftTypes.find(g=>g.id===clean(req.body?.giftId,50));if(!gift)return res.status(400).json({error:'Invalid gift.'});if(String(s.user_id)===String(req.user.id))return res.status(400).json({error:'You cannot gift yourself.'});const sender=db.findUserById(req.user.id),host=db.findUserById(s.user_id);if(!sender||!host)return res.status(404).json({error:'User not found.'});try{const result=db.sendGift(sender.id,host.id,{room,fromEmail:sender.email,toEmail:host.email,icon:gift.icon,name:gift.name,price:gift.price});res.json({success:true,coinsLeft:result.coinsLeft})}catch(e){res.status(400).json({error:e.message})}});
-app.get('/api/gift/list/:room',auth,(req,res)=>{const room=clean(req.params.room,180);res.json(liveStream(room)?db.getGifts(room):[])});
-app.get('/api/gift/feed/:room',(req,res)=>res.json(db.getGifts(clean(req.params.room,180)).slice(-50)));
-const targetIdFrom=req=>req.body?.userId??req.body?.targetId;
-const followingList=userId=>db.getUsers().filter(u=>String(u.id)!==String(userId)&&db.isFollowing(userId,u.id)).map(u=>({id:u.id,email:u.email,avatar:u.avatar||''}));
-app.post('/api/follow',auth,(req,res)=>{const id=targetIdFrom(req);if(id==null||id==='')return res.status(400).json({error:'User ID required.'});if(String(id)===String(req.user.id))return res.status(400).json({error:'You cannot follow yourself.'});if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});db.follow(req.user.id,id);res.json({success:true,following:true,followers:db.getFollowers(id).length})});
-app.post('/api/unfollow',auth,(req,res)=>{const id=targetIdFrom(req);if(id==null||id==='')return res.status(400).json({error:'User ID required.'});if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});db.unfollow(req.user.id,id);res.json({success:true,following:false,followers:db.getFollowers(id).length})});
-app.get('/api/follow/status/:userId',auth,(req,res)=>{const id=req.params.userId;if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});res.json({following:db.isFollowing(req.user.id,id),followers:db.getFollowers(id).length})});
-app.get('/api/follow-status',auth,(req,res)=>{const id=req.query.targetId;if(!id||!db.findUserById(id))return res.status(404).json({error:'User not found.'});res.json({following:db.isFollowing(req.user.id,id)})});
-app.get('/api/followers/:userId',auth,(req,res)=>{const id=req.params.userId;if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});res.json(db.getFollowers(id).map(f=>db.findUserById(f.follower_id)).filter(Boolean).map(u=>({id:u.id,email:u.email,avatar:u.avatar||''}))) });
-app.get('/api/following/:userId',auth,(req,res)=>{const id=req.params.userId;if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});const following=followingList(id);res.json({following,count:following.length})});
-app.get('/api/follow/counts/:userId',auth,(req,res)=>{const id=req.params.userId;if(!db.findUserById(id))return res.status(404).json({error:'User not found.'});res.json({followers:db.getFollowers(id).length,following:followingList(id).length})});
-app.get('/api/notifications',auth,(req,res)=>res.json(db.getNotifications?.(req.user.id)||[]));
-app.post('/api/notifications/read',auth,(req,res)=>{db.markNotificationsRead?.(req.user.id);res.json({success:true})});
-for(const [route,action] of [['/api/like','likeRoom'],['/api/like/tap','tapLike'],['/api/unlike','unlikeRoom']])app.post(route,auth,(req,res)=>{const room=clean(req.body?.room,180);if(!liveStream(room))return res.status(404).json({error:'Stream ended.'});const count=db[action](room,req.user.id);res.json({success:true,liked:action!=='unlikeRoom',count})});
-app.get('/api/likes/:room',(req,res)=>res.json({count:db.getLikeCount(clean(req.params.room,180))}));
-
-/* VIDEO AND PHOTO PUBLISHING */
-// DATA_FILE and UPLOAD_DIR should point to a persistent mounted disk in production.
-const UPLOAD_DIR=path.resolve(process.env.UPLOAD_DIR || './uploads');
-const MAX_MEDIA_BYTES=25*1024*1024;
-const allowedMedia=new Map([['video/mp4','mp4'],['video/webm','webm'],['image/jpeg','jpg'],['image/png','png'],['image/webp','webp'],['image/gif','gif']]);
-function videoPublic(v){
- const u=db.findUserById(v.user_id);
- return {id:v.id,title:v.title,description:v.description||'',category:v.category||'general',user_id:v.user_id,creator:u?.email||'Creator',created_at:v.created_at,published:v.published,mediaType:v.mediaType||'video',mimeType:v.mimeType||'video/mp4',url:`/api/videos/${encodeURIComponent(v.id)}/media`};
-}
-// Specific routes must be registered before /api/videos/:id/media.
-app.get('/api/videos', (req,res)=>{
- const category=clean(req.query.category,40);
- res.json(db.getVideos(category).map(videoPublic));
-});
-app.get('/api/videos/mine',auth,(req,res)=>res.json(db.getMyVideos(req.user.id).map(videoPublic)));
-app.post('/api/videos',auth,requireHost,asyncRoute(async(req,res)=>{
- const title=clean(req.body?.title,100),description=clean(req.body?.description,500),category=clean(req.body?.category||'general',40);
- if(!title)return res.status(400).json({error:'Enter a title before publishing.'});
- if(!['general','drama','music','gaming','comedy'].includes(category))return res.status(400).json({error:'Invalid category.'});
- const input=req.body?.data;
- if(typeof input!=='string')return res.status(400).json({error:'Select a video or photo.'});
- const match=/^data:(video\/(?:mp4|webm)|image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input);
- if(!match)return res.status(400).json({error:'Use MP4, WebM, JPG, PNG, WebP, or GIF.'});
- const mimeType=match[1],extension=allowedMedia.get(mimeType);
- const bytes=Buffer.from(match[2],'base64');
- if(!bytes.length||bytes.length>MAX_MEDIA_BYTES)return res.status(413).json({error:'Media must be between 1 byte and 25 MB.'});
- // Reject malformed base64 and mismatched file signatures.
- if(bytes.toString('base64')!==match[2])return res.status(400).json({error:'Invalid media encoding.'});
- const valid= mimeType==='video/mp4' ? bytes.length>12&&bytes.toString('ascii',4,8)==='ftyp'
-  : mimeType==='video/webm' ? bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))
-  : mimeType==='image/png' ? bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
-  : mimeType==='image/jpeg' ? bytes[0]===255&&bytes[1]===216&&bytes[2]===255
-  : mimeType==='image/webp' ? bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP'
-  : ['GIF87a','GIF89a'].includes(bytes.toString('ascii',0,6));
- if(!valid)return res.status(400).json({error:'File content does not match its format.'});
- fs.mkdirSync(UPLOAD_DIR,{recursive:true});
- const filename=`${crypto.randomUUID()}.${extension}`;
- const filePath=path.join(UPLOAD_DIR,filename);
- fs.writeFileSync(filePath,bytes,{flag:'wx'});
- try{
-  const v=db.addVideo({title,description,category,user_id:req.user.id,mediaType:mimeType.startsWith('image/')?'image':'video',mimeType,filename});
-  res.status(201).json({success:true,video:videoPublic(v)});
- }catch(error){try{fs.unlinkSync(filePath)}catch{}throw error}
-}));
-app.get('/api/videos/:id/media',(req,res)=>{
- const video=db.findVideo(req.params.id);
- if(!video||!video.published)return res.status(404).json({error:'Media not found.'});
- const filename=String(video.filename||'');
- if(!/^[a-f0-9-]{36}\.(mp4|webm|jpg|png|webp|gif)$/.test(filename))return res.status(404).json({error:'Media file not found.'});
- const file=path.join(UPLOAD_DIR,filename);
- if(!fs.existsSync(file))return res.status(404).json({error:'Media file missing from storage.'});
- res.setHeader('Cache-Control','public,max-age=3600');
- res.type(video.mimeType||'application/octet-stream');
- res.sendFile(file);
-});
-
-app.use((error,req,res,next)=>{
- console.error('Server error:',error);
- if(res.headersSent)return next(error);
- if(error.type==='entity.too.large')return res.status(413).json({error:'Upload too large. Maximum file size is 25 MB.'});
- res.status(500).json({error:'An unexpected server error occurred.'});
-});
-async function setupOwner(){
- if(!validEmail(OWNER_EMAIL))throw Error('Invalid OWNER_EMAIL.');
- const owner=db.findUserByEmail(OWNER_EMAIL);
- if(!owner){db.addUser({email:OWNER_EMAIL,password:await bcrypt.hash(OWNER_PASSWORD,12),role:'owner',approved:1,coins:0});console.log('Owner account created.');}
- else if(owner.role!=='owner')throw Error('OWNER_EMAIL belongs to a non-owner account.');
-}
-setupOwner().then(()=>app.listen(PORT,()=>console.log(`HILLIX LIVE running on port ${PORT}`))).catch(e=>{console.error('HILLIX LIVE startup failed:',e);process.exit(1)});
+<!doctype html>
+<html lang="en"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HILLIX LIVE | Creator Studio</title><meta name="theme-color" content="#090a0c">
+<style>
+[hidden]{display:none!important}:root{color-scheme:dark;--gold:#f5c84b;--pink:#fe2c55}*{box-sizing:border-box}body{margin:0;background:#090a0c;color:white;font-family:system-ui,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 13px;background:var(--gold);color:#181208;font-weight:800}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.app{display:flex;min-height:100vh}.sidebar{width:220px;flex-shrink:0;background:#0d0e12;padding:16px 12px;display:flex;flex-direction:column}.brand{font-size:20px;font-weight:900;padding:12px 6px 24px}.brand span{color:var(--gold)}.nav{flex:1}.nav button{display:block;width:100%;text-align:left;background:transparent;color:white;margin:3px 0}.nav button.active,.nav button:hover{background:#29242d;color:var(--gold)}.logout{background:var(--pink);color:white}.main{flex:1;min-width:0}.topbar{min-height:56px;background:#14151a;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}.top-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chip{background:#292a31;padding:8px;border-radius:20px;font-size:12px}.chip b{color:var(--gold)}.icon{background:#292a31;color:white}.page{display:none;padding:22px}.page.active{display:block}.page h1{margin:0 0 10px}.page p{color:#c0bec7}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:16px 0}.card{background:#191a20;border:1px solid #37383f;border-radius:13px;padding:16px;overflow-wrap:anywhere}.card h3{margin:0 0 8px}.field{width:100%;padding:12px;background:#1b1c21;color:white;border:1px solid #484951;border-radius:9px}.form{max-width:600px;display:grid;gap:14px}.form label{display:grid;gap:7px}.msg{color:var(--gold);min-height:22px;margin-top:10px;white-space:pre-wrap}.video-card{width:100%;max-height:350px;background:#000;border-radius:10px}.live-page{display:none;position:relative;min-height:calc(100dvh - 56px);background:#000;overflow:hidden}.live-page.active{display:block}.stage{position:relative;height:calc(100dvh - 56px);min-height:520px}#preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}.preview-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;color:#aaa}.host-pill{position:absolute;top:12px;left:12px;background:#000b;border-radius:25px;padding:7px 11px;display:flex;align-items:center;gap:8px;z-index:2}.host-pill img{width:30px;height:30px;border-radius:50%}.live-badge{background:#d4264b;padding:4px 7px;border-radius:5px;font-size:11px}.status{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#000c;color:var(--gold);border-radius:20px;padding:8px 12px;z-index:3;max-width:90%;text-align:center}.overlay-chat{position:absolute;left:12px;bottom:128px;width:min(340px,85%);z-index:3}.chat-messages{max-height:170px;overflow:auto}.chat-line{padding:7px 10px;margin:4px 0;background:#000b;border-radius:12px;font-size:13px;overflow-wrap:anywhere}.chat-line b{color:var(--gold)}.chat-form{display:flex;gap:4px}.chat-form input{min-width:0;flex:1;background:#202027;color:white;border:0;border-radius:18px;padding:10px}.live-bottom{position:absolute;bottom:0;left:0;right:0;z-index:3;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000e);display:flex;gap:9px;align-items:center;flex-wrap:wrap}.live-bottom input{flex:1;min-width:170px}.bottom-btns{display:flex;gap:6px;flex-wrap:wrap}.bottom-btns button{padding:10px}.auth{position:fixed;inset:0;z-index:100;background:#090a0cf5;display:grid;place-items:center;padding:20px}.auth.hidden{display:none}.auth-card{width:min(390px,100%);background:#191a20;border:1px solid #45464b;border-radius:16px;padding:24px}.auth-card input,.auth-card button{width:100%;margin:5px 0;padding:12px}.auth-card input{background:#101116;color:white;border:1px solid #555;border-radius:8px}.sheet-backdrop{display:none;position:fixed;inset:0;background:#000b;z-index:60}.sheet-backdrop.open{display:block}.sheet{display:none;position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:70vh;overflow:auto;background:#1a1b22;border-radius:18px 18px 0 0;padding:17px}.sheet.open{display:block}.sheet-head{display:flex;justify-content:space-between;align-items:center}.request-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #555;padding:10px 0}.request-row button{margin:3px}.request-row .decline{background:#b52b45;color:white}.effect-btn{margin:5px;background:#34343b;color:white}.effect-btn.selected{outline:2px solid var(--gold)}.yellow-alert{position:fixed;z-index:90;top:8px;left:50%;transform:translateX(-50%);width:min(660px,calc(100% - 20px));background:#facc15;color:#191308;border:3px solid #9d7100;border-radius:12px;padding:12px;box-shadow:0 5px 25px #000b;animation:pulse 1s infinite alternate}.yellow-alert[hidden]{display:none}.yellow-alert button{background:#166534;color:white;margin:6px 5px 0 0}.yellow-alert button.decline{background:#a21d32}@keyframes pulse{from{background:#facc15}to{background:#fff3a5}}.notification-badge{background:#e11d48;color:white;border-radius:12px;padding:2px 6px;font-size:11px}.menu-btn{display:none}.sidebar-backdrop{display:none}@media(prefers-reduced-motion:reduce){.yellow-alert{animation:none}}@media(max-width:820px){.sidebar{position:fixed;inset:0 auto 0 0;z-index:51;transform:translateX(-110%);transition:transform .2s}.sidebar.open{transform:none}.sidebar-backdrop.open{display:block;position:fixed;inset:0;background:#000b;z-index:50}.menu-btn{display:inline-block}.page{padding:16px}.topbar{padding:8px}.stage{min-height:580px}.live-bottom input{flex-basis:100%}}
+</style></head><body>
+<div class="app"><aside class="sidebar" id="sidebar"><div class="brand">HILLIX <span>LIVE</span></div><nav class="nav" aria-label="Creator navigation"><button data-page="foryou">🏠 For You</button><button data-page="explore">🧭 Explore</button><button data-page="following">👤 Following</button><button data-page="dramas">🎞️ Short Dramas</button><button data-page="live" class="active">📺 LIVE</button><button data-page="upload">➕ Upload</button><button data-page="profile">👤 Profile</button><button data-page="more">⋯ More</button></nav><button class="logout" id="sideLogout">Log out</button></aside><div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="main"><header class="topbar"><div><button class="icon menu-btn" id="menuBtn" type="button">☰</button> <strong id="pageTitle">Creator Studio</strong></div><div class="top-actions"><span class="chip">👥 <b id="followersCount">0</b></span><span class="chip">♥ <b id="likesCount">0</b></span><button class="icon" id="notificationsBtn" type="button" aria-label="Notifications">🔔 <span id="unreadBadge" class="notification-badge" hidden>0</span></button><button class="icon" id="requestsBtn" type="button">👥</button><button class="icon" id="effectsBtn" type="button">⋯</button></div></header>
+<section class="page" id="page-foryou"><h1>🏠 For You</h1><p>Discover live broadcasts.</p><div class="grid" id="forYouGrid"></div><div class="msg" id="forYouMsg"></div></section>
+<section class="page" id="page-explore"><h1>🧭 Explore</h1><input class="field" id="exploreSearch" placeholder="Search creators or live streams"><div class="grid" id="exploreGrid"></div><div class="msg" id="exploreMsg"></div></section>
+<section class="page" id="page-following"><h1>👤 Following</h1><p>Live creators you follow.</p><div class="grid" id="followingGrid"></div><div class="msg" id="followingMsg"></div></section>
+<section class="page" id="page-dramas"><h1>🎞️ Short Dramas</h1><div class="grid" id="dramaGrid"></div><div class="msg" id="dramaMsg"></div></section>
+<section class="live-page active" id="page-live"><div class="stage" id="stage"><video id="preview" autoplay muted playsinline></video><div class="preview-empty" id="previewEmpty"><div><h2>Camera preview</h2><p>Tap Start camera to prepare.</p></div></div><div class="host-pill"><img id="hostAvatar" src="/assets/hillix-live-icon.svg" alt=""><span id="userInfo">Host</span><span class="live-badge" id="liveBadge" hidden>LIVE</span></div><div class="status" id="streamStatus">Camera is not started.</div><div class="overlay-chat"><div class="chat-messages" id="chatBox"></div><form class="chat-form" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Add a comment" aria-label="Chat message"><button type="submit">➤</button></form></div><div class="live-bottom"><input class="field" id="streamTitle" maxlength="100" placeholder="Add a stream title"><div class="bottom-btns"><button id="zoomOutBtn" type="button">−</button><button id="zoomInBtn" type="button">+</button><button id="cameraBtn" type="button">⇄</button><button id="micBtn" type="button">🎙</button><button id="likeBtn" type="button">♥</button><button id="cameraStartBtn" type="button">Start camera</button><button id="goLiveBtn" type="button" hidden>GO LIVE</button><button id="stopBtn" type="button" hidden>End LIVE</button></div></div></div></section>
+<section class="page" id="page-upload"><h1>➕ Upload</h1><p>Publish an MP4, WebM video or a JPG, PNG, WebP, GIF photo (up to 25 MB).</p><form class="form" id="uploadForm"><label>Title<input class="field" id="videoTitle" maxlength="100" required></label><label>Description<textarea class="field" id="videoDescription" maxlength="500" rows="4"></textarea></label><label>Category<select class="field" id="videoCategory"><option value="general">General</option><option value="drama">Short Drama</option><option value="music">Music</option><option value="gaming">Gaming</option><option value="comedy">Comedy</option></select></label><label>Photo or video file (max 25 MB)<input class="field" id="videoFile" type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif" required></label><button type="submit" id="uploadBtn">Publish</button></form><div class="msg" id="uploadMsg" role="status"></div></section>
+<section class="page" id="page-profile"><h1>👤 My Profile</h1><div class="card" id="profileInfo"></div><h2>My Published Posts</h2><div class="grid" id="profileVideos"></div><div class="msg" id="profileMsg"></div></section>
+<section class="page" id="page-more"><h1>⋯ More</h1><div class="grid"><div class="card"><h3>🔔 Notifications</h3><div id="notificationList">Loading...</div><button id="readNotificationsBtn" type="button">Mark all as read</button></div><div class="card"><h3>Account</h3><button id="moreLogout" type="button">Log out</button></div><div class="card" id="ownerCard" hidden><h3>👑 Owner Center</h3><button id="ownerButton" type="button">Open Owner Center</button></div></div><div class="msg" id="moreMsg"></div></section>
+</div></div>
+<div class="yellow-alert" id="cohostAlert" role="alert" hidden></div>
+<div class="sheet-backdrop" id="sheetBackdrop"></div><div class="sheet" id="requestsSheet"><div class="sheet-head"><h3>Co-host Requests</h3><button id="requestsClose" type="button">✕</button></div><div id="requestList">Go live to receive requests.</div></div><div class="sheet" id="effectsSheet"><div class="sheet-head"><h3>Camera Effects</h3><button id="effectsClose" type="button">✕</button></div><div id="effectsGrid"></div></div>
+<div class="auth" id="auth"><div class="auth-card"><h2>HILLIX LIVE Creator Login</h2><p>Sign in or register a creator account.</p><input id="email" type="email" placeholder="Email" autocomplete="email"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="loginBtn" type="button">Log in</button><button id="registerBtn" type="button">Create Host Account</button><div class="msg" id="authMsg"></div></div></div>
+<script src="/assets/livekit-client.umd.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let token=localStorage.getItem('hillix_token')||'',me=null,room=null,roomName='',cameraStream=null,live=false,busy=false,audioEnabled=true,facingMode='user',zoom=1,effect='none';
+let chatTimer=null,requestTimer=null,notificationTimer=null;
+const effects=[['none','Normal','none'],['golden','Golden','sepia(.35) saturate(1.4)'],['cinematic','Cinematic','contrast(1.25) saturate(.9)'],['soft','Soft Glow','brightness(1.12) contrast(.95)'],['bw','Black & White','grayscale(1)'],['cool','Cool Blue','hue-rotate(190deg)'],['sunset','Sunset','sepia(.3) saturate(1.5)'],['vintage','Vintage','sepia(.7)'],['beauty','Beauty','brightness(1.1) saturate(1.15)']];
+async function api(url,options={}){const headers={...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};if(token&&options.auth!==false)headers.Authorization='Bearer '+token;const r=await fetch(url,{...options,headers});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||`Request failed (${r.status})`);return d}
+function text(id,v){$(id).textContent=String(v??'')}
+function status(v){text('streamStatus',v)}
+function node(tag,value,cls){const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e}
+function card(title,description){const e=node('article',undefined,'card');e.append(node('h3',title),node('p',description||''));return e}
+function closeSidebar(){$('sidebar').classList.remove('open');$('sidebarBackdrop').classList.remove('open')}
+function showPage(page){if(!me)return;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.page,.live-page').forEach(e=>e.classList.remove('active'));$('page-'+page).classList.add('active');text('pageTitle',({foryou:'For You',explore:'Explore',following:'Following',dramas:'Short Dramas',live:'Creator Studio',upload:'Upload',profile:'Profile',more:'More'})[page]);closeSidebar();history.replaceState(null,'',page==='live'?'/host.html':'/host.html#'+page);if(['foryou','explore','following'].includes(page))loadStreams(page);if(page==='dramas')loadDramas();if(page==='profile')loadProfile();if(page==='more')loadNotifications()}
+async function login(){text('authMsg','Signing in...');try{const d=await api('/api/login',{method:'POST',auth:false,body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!d.token)throw Error('Login failed.');token=d.token;localStorage.setItem('hillix_token',token);await loadUser()}catch(e){text('authMsg',e.message)}}
+async function register(){const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){text('authMsg','Enter an email and password of at least 8 characters.');return}try{await api('/api/register',{method:'POST',auth:false,body:JSON.stringify({email,password,wantHost:true})});text('authMsg','Account created. Click Log in.')}catch(e){text('authMsg',e.message)}}
+async function loadUser(){if(!token)return;try{const u=await api('/api/me');if(!['host','owner'].includes(u.role)||(u.role==='host'&&Number(u.approved)!==1))throw Error('Your account is not approved to host.');me=u;$('auth').classList.add('hidden');text('userInfo',u.email.split('@')[0]);if(u.avatar)$('hostAvatar').src=u.avatar;$('ownerCard').hidden=u.role!=='owner';try{const f=await api('/api/followers/'+encodeURIComponent(u.id));text('followersCount',f.length)}catch{}const page=location.hash.slice(1);showPage(['upload','profile','dramas','more','foryou','explore','following'].includes(page)?page:'live');await loadNotifications();clearInterval(notificationTimer);notificationTimer=setInterval(loadNotifications,10000)}catch(e){token='';localStorage.removeItem('hillix_token');$('auth').classList.remove('hidden');text('authMsg',e.message)}}
+function updateButtons(){$('cameraStartBtn').hidden=!!cameraStream;$('goLiveBtn').hidden=!cameraStream||live;$('goLiveBtn').disabled=busy;$('stopBtn').hidden=!live;$('liveBadge').hidden=!live;$('cameraBtn').disabled=busy||live;$('streamTitle').disabled=live}
+async function startCamera(){if(cameraStream)return cameraStream;if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS.');status('Requesting camera...');cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true}});cameraStream.getAudioTracks().forEach(t=>t.enabled=audioEnabled);$('preview').srcObject=cameraStream;$('previewEmpty').hidden=true;await $('preview').play().catch(()=>{});zoom=1;applyEffect();updateButtons();status('Camera ready. Tap GO LIVE.');return cameraStream}
+function applyEffect(){const fx=effects.find(x=>x[0]===effect)||effects[0];$('preview').style.filter=fx[2];$('preview').style.transform=`scale(${zoom*(facingMode==='user'?-1:1)},${zoom})`}
+async function flipCamera(){if(live||busy)return status('End LIVE before switching cameras.');if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;$('preview').srcObject=null;facingMode=facingMode==='user'?'environment':'user';updateButtons();try{await startCamera()}catch(e){status(e.message)}}
+function toggleMic(){audioEnabled=!audioEnabled;cameraStream?.getAudioTracks().forEach(t=>t.enabled=audioEnabled);status(audioEnabled?'Microphone enabled.':'Microphone muted.')}
+async function goLive(){if(busy||live)return;busy=true;updateButtons();try{if(!window.LivekitClient)throw Error('LiveKit browser SDK missing.');await startCamera();status('Creating live stream...');const d=await api('/api/stream/start',{method:'POST',body:JSON.stringify({title:$('streamTitle').value.trim()||'HILLIX LIVE Stream'})});roomName=d.room;room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});room.on(LivekitClient.RoomEvent.Disconnected,()=>{if(live)status('Streaming connection disconnected.')});await room.connect(d.url,d.token);const v=cameraStream.getVideoTracks()[0],a=cameraStream.getAudioTracks()[0];if(!v)throw Error('Camera video unavailable.');await room.localParticipant.publishTrack(v);if(a)await room.localParticipant.publishTrack(a);live=true;status('🔴 YOU ARE LIVE!');startPolling()}catch(e){status(e.message);if(room){try{await room.disconnect()}catch{}room=null}if(roomName){try{await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:roomName})})}catch{}roomName=''}}finally{busy=false;updateButtons()}}
+async function stopLive(){if(busy||!live)return;busy=true;stopPolling();const ending=roomName;try{if(room){await room.disconnect();room=null}if(ending)await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:ending})});status('Live stream ended.')}catch(e){status(e.message)}finally{live=false;roomName='';busy=false;updateButtons();text('likesCount',0);$('chatBox').replaceChildren();$('cohostAlert').hidden=true}}
+async function loadChat(){if(!roomName)return;try{const messages=await api('/api/chat/'+encodeURIComponent(roomName));const box=$('chatBox');box.replaceChildren();messages.slice(-50).forEach(m=>{const row=node('div',undefined,'chat-line');row.append(node('b',(m.email||'Viewer').split('@')[0]+': '),document.createTextNode(m.text||''));box.append(row)});box.scrollTop=box.scrollHeight}catch{}}
+async function sendChat(e){e.preventDefault();const msg=$('chatInput').value.trim();if(!msg)return;if(!roomName)return status('Go LIVE first.');try{await api('/api/chat/'+encodeURIComponent(roomName),{method:'POST',body:JSON.stringify({text:msg})});$('chatInput').value='';await loadChat()}catch(e){status(e.message)}}
+async function loadLikes(){if(!roomName)return;try{const d=await api('/api/likes/'+encodeURIComponent(roomName));text('likesCount',d.count||0)}catch{}}
+async function sendLike(){if(!roomName)return status('Go LIVE first.');try{const d=await api('/api/like/tap',{method:'POST',body:JSON.stringify({room:roomName})});text('likesCount',d.count||0)}catch(e){status(e.message)}}
+async function decideCohost(id,kind){try{await api('/api/cohost/'+kind,{method:'POST',body:JSON.stringify({room:roomName,userId:id})});await loadRequests()}catch(e){status(e.message)}}
+function requestRow(r){const row=node('div',undefined,'request-row');row.append(node('strong',(r.email||'Viewer').split('@')[0]));const actions=node('div');for(const kind of ['approve','decline']){const b=node('button',kind==='approve'?'Approve':'Decline',kind==='decline'?'decline':'');b.type='button';b.onclick=()=>decideCohost(r.user_id,kind);actions.append(b)}row.append(actions);return row}
+async function loadRequests(){if(!roomName){$('cohostAlert').hidden=true;text('requestList','Go live to receive requests.');return}try{const list=await api('/api/cohost/requests/'+encodeURIComponent(roomName));const box=$('requestList'),alert=$('cohostAlert');box.replaceChildren();alert.replaceChildren();if(!list.length){box.textContent='No co-host requests yet.';alert.hidden=true;return}list.slice(0,10).forEach(r=>box.append(requestRow(r)));alert.append(node('strong','🟡 New co-host request!'));alert.append(requestRow(list[0]));if(list.length>1)alert.append(node('small',`${list.length-1} more request(s). Open 👥 to review.`));alert.hidden=false}catch(e){status(e.message)}}
+function stopPolling(){clearInterval(chatTimer);clearInterval(requestTimer);chatTimer=requestTimer=null}
+function startPolling(){stopPolling();loadChat();loadLikes();loadRequests();chatTimer=setInterval(loadChat,3000);requestTimer=setInterval(()=>{loadLikes();loadRequests()},4000)}
+async function loadStreams(page){const ids={foryou:'forYouGrid',explore:'exploreGrid',following:'followingGrid'},msgs={foryou:'forYouMsg',explore:'exploreMsg',following:'followingMsg'};try{const all=await api('/api/streams/live');let streams=Array.isArray(all)?all:[];if(page==='explore'){const q=$('exploreSearch').value.toLowerCase().trim();streams=streams.filter(s=>(s.title||'').toLowerCase().includes(q)||(s.host||'').toLowerCase().includes(q))}if(page==='following'){const results=await Promise.all(streams.map(async s=>{try{return(await api('/api/follow/status/'+encodeURIComponent(s.hostId))).following?s:null}catch{return null}}));streams=results.filter(Boolean)}const box=$(ids[page]);box.replaceChildren();if(!streams.length)box.append(node('p','No matching live streams right now.'));for(const s of streams){const c=card(s.title||'Live Stream',(s.host||'Creator')+' · '+(s.viewers||0)+' viewers'),b=node('button','Watch Live');b.onclick=()=>location.href='/?room='+encodeURIComponent(s.room);c.append(b);box.append(c)}text(msgs[page],'')}catch(e){text(msgs[page],e.message)}}
+function renderVideos(list,id){const box=$(id);box.replaceChildren();if(!list.length){box.append(node('p','No published posts yet.'));return}list.forEach(v=>{const c=card(v.title,v.description||'');const media=node(v.mediaType==='image'?'img':'video');media.className='video-card';media.src=v.url||'/api/videos/'+encodeURIComponent(v.id)+'/media';if(media.tagName==='VIDEO'){media.controls=true;media.preload='metadata'}else{media.alt=v.title;media.loading='lazy'}c.append(media,node('p','By '+(v.creator||'Creator')));box.append(c)})}
+async function loadDramas(){try{const v=await api('/api/videos?category=drama');renderVideos(v,'dramaGrid');text('dramaMsg','')}catch(e){text('dramaMsg',e.message)}}
+async function uploadVideo(e){e.preventDefault();const file=$('videoFile').files[0];if(!file)return text('uploadMsg','Choose a photo or video.');if(file.size>25*1024*1024)return text('uploadMsg','Maximum file size is 25 MB.');if(!['video/mp4','video/webm','image/jpeg','image/png','image/webp','image/gif'].includes(file.type))return text('uploadMsg','Choose MP4, WebM, JPG, PNG, WebP or GIF.');$('uploadBtn').disabled=true;text('uploadMsg','Reading file...');try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read file.'));reader.readAsDataURL(file)});text('uploadMsg','Publishing...');await api('/api/videos',{method:'POST',body:JSON.stringify({title:$('videoTitle').value.trim(),description:$('videoDescription').value.trim(),category:$('videoCategory').value,data})});$('uploadForm').reset();text('uploadMsg','✅ Published successfully! Open Profile to view your post.')}catch(e){text('uploadMsg',e.message)}finally{$('uploadBtn').disabled=false}}
+async function loadProfile(){try{const u=await api('/api/me');const followers=await api('/api/followers/'+encodeURIComponent(u.id));const box=$('profileInfo');box.replaceChildren();box.append(node('h3',u.email),node('p','Role: '+u.role),node('p','Followers: '+followers.length),node('p','Coins: '+u.coins));const videos=await api('/api/videos/mine');renderVideos(videos,'profileVideos');text('profileMsg','')}catch(e){text('profileMsg',e.message)}}
+async function loadNotifications(){if(!token||!me)return;try{const list=await api('/api/notifications');const unread=list.filter(n=>!n.read).length;text('unreadBadge',unread);$('unreadBadge').hidden=!unread;const box=$('notificationList');box.replaceChildren();if(!list.length)box.append(node('p','No notifications yet.'));else list.slice(0,30).forEach(n=>{const p=node('p',n.message||n.text||'New notification');if(!n.read)p.style.color='var(--gold)';box.append(p)})}catch(e){text('moreMsg',e.message)}}
+function renderEffects(){const box=$('effectsGrid');box.replaceChildren();effects.forEach(fx=>{const b=node('button',fx[1],'effect-btn'+(effect===fx[0]?' selected':''));b.onclick=()=>{effect=fx[0];applyEffect();renderEffects()};box.append(b)})}
+function sheet(name,open){$('sheetBackdrop').classList.toggle('open',open);$('requestsSheet').classList.toggle('open',open&&name==='requests');$('effectsSheet').classList.toggle('open',open&&name==='effects');if(open&&name==='requests')loadRequests()}
+async function logout(){if(live)await stopLive();stopPolling();clearInterval(notificationTimer);if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;$('preview').srcObject=null;$('previewEmpty').hidden=false;token='';me=null;localStorage.removeItem('hillix_token');$('auth').classList.remove('hidden');updateButtons()}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));$('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('sidebarBackdrop').classList.add('open')};$('sidebarBackdrop').onclick=closeSidebar;$('loginBtn').onclick=login;$('registerBtn').onclick=register;$('sideLogout').onclick=logout;$('moreLogout').onclick=logout;$('cameraStartBtn').onclick=()=>startCamera().catch(e=>status(e.message));$('goLiveBtn').onclick=goLive;$('stopBtn').onclick=stopLive;$('cameraBtn').onclick=flipCamera;$('micBtn').onclick=toggleMic;$('zoomInBtn').onclick=()=>{zoom=Math.min(3,zoom+.1);applyEffect()};$('zoomOutBtn').onclick=()=>{zoom=Math.max(1,zoom-.1);applyEffect()};$('likeBtn').onclick=sendLike;$('chatForm').onsubmit=sendChat;$('uploadForm').onsubmit=uploadVideo;$('exploreSearch').oninput=()=>loadStreams('explore');$('effectsBtn').onclick=()=>sheet('effects',true);$('requestsBtn').onclick=()=>sheet('requests',true);$('effectsClose').onclick=$('requestsClose').onclick=$('sheetBackdrop').onclick=()=>sheet('',false);$('notificationsBtn').onclick=()=>showPage('more');$('readNotificationsBtn').onclick=async()=>{try{await api('/api/notifications/read',{method:'POST',body:'{}'});await loadNotifications()}catch(e){text('moreMsg',e.message)}};$('ownerButton').onclick=()=>location.href='/admin.html';$('password').onkeydown=e=>{if(e.key==='Enter')login()};window.addEventListener('beforeunload',()=>{stopPolling();clearInterval(notificationTimer);if(room)room.disconnect();if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop())});renderEffects();updateButtons();loadUser();
+})();
+</script></body></html>
