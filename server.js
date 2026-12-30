@@ -1,4 +1,129 @@
-import 'dotenv/config';
+// =====================================
+// HILLIX LIVE - FOLLOW SYSTEM
+// =====================================
+
+const fs = require("fs");
+const path = require("path");
+
+const followFile = path.join(__dirname, "follows.json");
+
+function loadFollows() {
+  if (!fs.existsSync(followFile)) {
+    fs.writeFileSync(followFile, "{}");
+  }
+
+  return JSON.parse(fs.readFileSync(followFile, "utf8"));
+}
+
+function saveFollows(data) {
+  fs.writeFileSync(
+    followFile,
+    JSON.stringify(data, null, 2)
+  );
+}
+
+// FOLLOW USER
+app.post("/api/follow", (req, res) => {
+  const { userId, targetId } = req.body || {};
+
+  if (
+    typeof userId !== "string" ||
+    typeof targetId !== "string" ||
+    !userId.trim() ||
+    !targetId.trim()
+  ) {
+    return res.status(400).json({
+      error: "Both user IDs are required"
+    });
+  }
+
+  if (userId === targetId) {
+    return res.status(400).json({
+      error: "You cannot follow yourself"
+    });
+  }
+
+  const follows = loadFollows();
+
+  if (!follows[userId]) {
+    follows[userId] = [];
+  }
+
+  if (!follows[userId].includes(targetId)) {
+    follows[userId].push(targetId);
+  }
+
+  saveFollows(follows);
+
+  res.json({
+    success: true,
+    following: true
+  });
+});
+
+// UNFOLLOW USER
+app.post("/api/unfollow", (req, res) => {
+  const { userId, targetId } = req.body || {};
+
+  if (!userId || !targetId) {
+    return res.status(400).json({
+      error: "Both user IDs are required"
+    });
+  }
+
+  const follows = loadFollows();
+
+  if (follows[userId]) {
+    follows[userId] = follows[userId].filter(
+      id => id !== targetId
+    );
+  }
+
+  saveFollows(follows);
+
+  res.json({
+    success: true,
+    following: false
+  });
+});
+
+// GET FOLLOWERS
+app.get("/api/followers/:userId", (req, res) => {
+  const follows = loadFollows();
+  const userId = req.params.userId;
+
+  const followers = Object.keys(follows).filter(
+    id => follows[id].includes(userId)
+  );
+
+  res.json({
+    followers,
+    count: followers.length
+  });
+});
+
+// GET FOLLOWING
+app.get("/api/following/:userId", (req, res) => {
+  const follows = loadFollows();
+
+  const following = follows[req.params.userId] || [];
+
+  res.json({
+    following,
+    count: following.length
+  });
+});
+
+// GET FOLLOW STATUS
+app.get("/api/follow-status", (req, res) => {
+  const { userId, targetId } = req.query;
+
+  const follows = loadFollows();
+
+  const following = (follows[userId] || []).includes(targetId);
+
+  res.json({ following });
+});import 'dotenv/config';
 
 import express from 'express';
 import bcrypt from 'bcrypt';
