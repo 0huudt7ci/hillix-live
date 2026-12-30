@@ -1,4 +1,167 @@
-app.use(express.json());// =====================================
+import 'dotenv/config';
+
+import express from 'express';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+
+import {
+  AccessToken,
+  RoomServiceClient,
+  WebhookReceiver
+} from 'livekit-server-sdk';
+
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import db from './db.js';
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const SECRET = process.env.JWT_SECRET;
+const LIVEKIT_URL = process.env.LIVEKIT_URL;
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
+
+const OWNER_EMAIL = String(
+  process.env.OWNER_EMAIL || ''
+).trim().toLowerCase();
+
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD;
+
+if (!SECRET || SECRET.length < 32) {
+  throw new Error('JWT_SECRET must contain at least 32 characters.');
+}
+
+if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
+  throw new Error('Missing LiveKit environment variables.');
+}
+
+if (!OWNER_EMAIL || !OWNER_PASSWORD || OWNER_PASSWORD.length < 12) {
+  throw new Error('Configure OWNER_EMAIL and a strong OWNER_PASSWORD.');
+}
+
+const LIVEKIT_HTTP_URL = LIVEKIT_URL
+  .replace(/^wss:/i, 'https:')
+  .replace(/^ws:/i, 'http:');
+
+const roomService = new RoomServiceClient(
+  LIVEKIT_HTTP_URL,
+  LIVEKIT_API_KEY,
+  LIVEKIT_API_SECRET
+);
+
+const webhookReceiver = new WebhookReceiver(
+  LIVEKIT_API_KEY,
+  LIVEKIT_API_SECRET
+);
+
+/* SECURITY */
+
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+/* LIVEKIT WEBHOOK */
+
+app.post(
+  '/api/livekit/webhook',
+  express.raw({
+    type: 'application/webhook+json',
+    limit: '1mb'
+  }),
+  async (req, res) => {
+    try {
+      const rawBody = req.body.toString('utf8');
+
+      const event = await webhookReceiver.receive(
+        rawBody,
+        req.headers.authorization
+      );
+
+      if (event.event === 'participant_left') {
+        const stream = db.findLiveByRoom(
+          event.room?.name || ''
+        );
+
+        if (
+          stream &&
+          String(stream.user_id) ===
+          String(event.participant?.identity)
+        ) {
+          await endStream(
+            stream.room,
+            stream.user_id,
+            true
+          );
+        }
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('LiveKit webhook error:', error);
+      res.status(400).json({ error: 'Invalid webhook.' });
+    }
+  }
+);
+
+/* EXPRESS */
+
+app.use(express.json({ limit: '1mb' }));
+
+app.use(express.static(
+  path.join(__dirname, 'public')
+));
+
+/* PAGES */
+
+app.get('/', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'index.html')
+  );
+});
+
+app.get('/host', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'host.html')
+  );
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(
+    path.join(__dirname, 'public', 'admin.html')
+  );
+});
+
+/* HELPERS */
+
+const asyncRoute = fn => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+function clean(value, max = 200) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function publicUser(user) {
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    roleapp.use(express.json());// =====================================
 // HILLIX LIVE - FOLLOW SYSTEM
 // =====================================
 
