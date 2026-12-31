@@ -28,8 +28,8 @@
         <option value="Female">Female</option>
         <option value="Other">Other</option>
       </select>
-      <textarea id="description" rows="3" placeholder="Description of what you want to do in HILLIX LIVE (required)" style="margin-bottom:8px"></textarea>
-      <label style="font-size:13px;color:#ddd">Profile Pic (optional on host):
+      <textarea id="description" rows="3" placeholder="What do you want to do in HILLIX LIVE? (required)" style="margin-bottom:8px"></textarea>
+      <label style="font-size:13px;color:#ddd">Profile Pic:
         <input id="registerPic" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
       </label>
       <img id="registerPicPreview" alt="" style="display:none;width:70px;height:70px;border-radius:50%;object-fit:cover;margin:6px 0">
@@ -215,18 +215,63 @@ async function loadShorts(){
  shorts = nonImages.filter(v=>v.category==='drama').concat(nonImages.filter(v=>v.category!=='drama'));
  showShort(0);
 }
+
+function updateShortButtons(v){
+ if(!v)return;
+ $('shortLikeBtn').textContent = `❤️ Like (${Number(v.likes||0)})`;
+ $('shortFavBtn').textContent = v.favorited ? `⭐ Favorited (${Number(v.favorites||0)})` : `⭐ Favorite (${Number(v.favorites||0)})`;
+ const fb = $('shortFollowBtn');
+ if(me && String(v.user_id)===String(me.id)){ fb.textContent='Your video'; fb.disabled=true; return; }
+ fb.disabled=false;
+ api('/api/follow/status/'+encodeURIComponent(v.user_id)).then(d=>{
+  if(shorts[shortIndex] && String(shorts[shortIndex].id)===String(v.id)){
+   fb.textContent = d.following ? '✓ Following' : '➕ Follow';
+   fb.dataset.following = String(Boolean(d.following));
+  }
+ }).catch(()=>{});
+}
+
 function showShort(i){
  const box = $('shortStage'); box.replaceChildren();
- if(!shorts.length){ box.append(el('p','No short videos yet.')); text('position','0 / 0'); return; }
+ if(!shorts.length){ box.append(el('p','No short videos yet.')); text('position','0 / 0'); $('shortHeader').style.display='none'; return; }
  shortIndex = (i + shorts.length) % shorts.length;
  const v = shorts[shortIndex];
  $('shortHeader').style.display = 'flex';
- $('shortCreatorName').textContent = v.creator || 'Creator';
+ $('shortCreatorName').textContent = (v.creator || 'Creator').split('@')[0];
  $('shortVideoTitle').textContent = v.title || '';
  if(v.avatar){ $('shortCreatorAvatar').src = v.avatar; $('shortCreatorAvatar').style.display='block'; } else $('shortCreatorAvatar').style.display='none';
+ $('shortHeader').onclick = () => { viewedProfileId = v.user_id; show('profile'); };
  const media = el(String(v.mimeType||'').startsWith('audio/')?'audio':'video');
  media.src = v.url; media.controls = true; box.append(media); media.play().catch(()=>{});
+ updateShortButtons(v);
  text('position',(shortIndex+1)+' / '+shorts.length);
+}
+
+async function toggleShortLike(){
+ const v = shorts[shortIndex]; if(!v)return;
+ const liked = $('shortLikeBtn').dataset.liked === 'true';
+ try{
+  const res = await api(liked?'/api/unlike':'/api/like',{method:'POST',body:JSON.stringify({room:'video-'+v.id})});
+  v.likes = res.count; $('shortLikeBtn').dataset.liked = String(!liked);
+  $('shortLikeBtn').textContent = `❤️ Like (${v.likes})`;
+ }catch(e){ text('shortMsg',e.message); }
+}
+async function toggleShortFollow(){
+ const v = shorts[shortIndex]; if(!v)return;
+ const following = $('shortFollowBtn').dataset.following === 'true';
+ try{
+  const res = await api(following?'/api/unfollow':'/api/follow',{method:'POST',body:JSON.stringify({userId:v.user_id})});
+  $('shortFollowBtn').textContent = res.following ? '✓ Following' : '➕ Follow';
+  $('shortFollowBtn').dataset.following = String(Boolean(res.following));
+ }catch(e){ text('shortMsg',e.message); }
+}
+async function toggleShortFavorite(){
+ const v = shorts[shortIndex]; if(!v)return;
+ try{
+  const res = await api('/api/favorite',{method:'POST',body:JSON.stringify({videoId:v.id})});
+  v.favorited = res.favorited; v.favorites = res.count;
+  updateShortButtons(v);
+ }catch(e){ text('shortMsg',e.message); }
 }
 
 async function loadProfile(userId){
@@ -282,6 +327,9 @@ $('stopLive').onclick = stopLive;
 $('uploadForm').onsubmit = publish;
 $('previous').onclick = () => showShort(shortIndex-1);
 $('next').onclick = () => showShort(shortIndex+1);
+$('shortLikeBtn').onclick = toggleShortLike;
+$('shortFollowBtn').onclick = toggleShortFollow;
+$('shortFavBtn').onclick = toggleShortFavorite;
 $('logout').onclick = () => { token=''; me=null; localStorage.removeItem('hillix_token'); $('auth').classList.remove('hidden'); };
 $('markRead').onclick = async () => { await api('/api/notifications/read',{method:'POST',body:'{}'}); loadNotifications(); };
 loadMe();
