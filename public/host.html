@@ -28,7 +28,7 @@ video,img.media{max-width:100%;border-radius:12px}
 .short-controls{display:flex;justify-content:center;gap:12px;align-items:center;margin:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .grid .card{margin:0}
-#preview{width:100%;max-height:60vh;background:#000}
+#preview{width:100%;max-height:60vh;background:#000;transform:scaleX(-1)}
 #cohostAlert{position:sticky;top:0;z-index:20;background:#facc15;color:#181000;border-radius:12px;padding:12px;animation:blink 1s infinite alternate}
 #cohostAlert[hidden],[hidden]{display:none!important}
 @keyframes blink{to{background:#fff3a0}}
@@ -247,7 +247,15 @@ small{color:#ddd}
 
   async function startCamera() {
     if (camera) return;
-    camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    camera = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+    $('preview').muted = true;
     $('preview').srcObject = camera;
     await $('preview').play().catch(() => {});
     text('streamStatus', 'Camera ready.');
