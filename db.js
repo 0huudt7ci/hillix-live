@@ -2,8 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import pg from 'pg';
 
-// HILLIX LIVE PostgreSQL-backed compatibility database.
-const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[]};
+const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[]};
 const same=(a,b)=>String(a)===String(b);
 const id=()=>crypto.randomUUID();
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is missing.');
@@ -41,7 +40,7 @@ const db={
  getUsers(){return read().users;},
  addUser(user){return update(d=>{const email=String(user.email).trim().toLowerCase();if(d.users.some(u=>u.email===email))throw Error('Email already registered.');const item={id:id(),email,password:user.password,role:user.role||'viewer',approved:Number(user.approved||0),avatar:'',coins:Number(user.coins??1000)};d.users.push(item);return item;});},
  updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','password','role','approved','avatar','coins'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
- deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
+ deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=d.favorites.filter(f=>!same(f.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
  addStream(stream){return update(d=>{if(d.streams.some(s=>s.is_live&&same(s.user_id,stream.user_id)))throw Error('Host already has an active stream.');const item={id:id(),...stream,is_live:1,started_at:Date.now()};d.streams.push(item);return item;});},
  getLiveStreams(){return read().streams.filter(s=>s.is_live===1);},
  getAllStreams(){return read().streams;},
@@ -56,7 +55,29 @@ const db={
  getGifts(room){return read().gifts.filter(g=>g.room===room);},
  getAllGifts(){return read().gifts;},
  sendGift(senderId,hostId,gift){return update(d=>{const sender=d.users.find(u=>same(u.id,senderId)),host=d.users.find(u=>same(u.id,hostId)),price=Number(gift.price);if(!sender||!host||same(senderId,hostId))throw Error('Invalid gift recipient.');if(!Number.isSafeInteger(price)||price<=0)throw Error('Invalid gift price.');if(!Number.isSafeInteger(sender.coins)||!Number.isSafeInteger(host.coins)||sender.coins<price||!Number.isSafeInteger(host.coins+price))throw Error('Insufficient or invalid coin balance.');sender.coins-=price;host.coins+=price;const item={id:id(),time:Date.now(),...gift};d.gifts.push(item);d.gifts=d.gifts.slice(-10000);return{gift:item,coinsLeft:sender.coins};});},
- follow(followerId,followeeId){return update(d=>{if(same(followerId,followeeId))throw Error('Cannot follow yourself.');const follower=d.users.find(u=>same(u.id,followerId)),followee=d.users.find(u=>same(u.id,followeeId));if(!follower||!followee)throw Error('User not found.');if(!d.follows.some(f=>same(f.follower_id,followerId)&&same(f.followee_id,followeeId))){d.follows.push({follower_id:followerId,followee_id:followeeId,created_at:Date.now()});d.notifications.push({id:id(),user_id:followeeId,from_user_id:followerId,type:'follow',message:`${follower.email} started following you!`,read:false,time:Date.now()});d.notifications=d.notifications.slice(-10000);}return true;});},
+ follow(followerId,followeeId){
+   return update(d=>{
+     if(same(followerId,followeeId))throw Error('Cannot follow yourself.');
+     const follower=d.users.find(u=>same(u.id,followerId)),followee=d.users.find(u=>same(u.id,followeeId));
+     if(!follower||!followee)throw Error('User not found.');
+     if(!d.follows.some(f=>same(f.follower_id,followerId)&&same(f.followee_id,followeeId))){
+       d.follows.push({follower_id:followerId,followee_id:followeeId,created_at:Date.now()});
+       const name=(follower.email||'USER').split('@')[0].toUpperCase();
+       d.notifications.push({
+         id:id(),
+         user_id:followeeId,
+         from_user_id:followerId,
+         from_email:follower.email,
+         type:'follow',
+         message:`${name} STARTED FOLLOWING YOU`,
+         read:false,
+         time:Date.now()
+       });
+       d.notifications=d.notifications.slice(-10000);
+     }
+     return true;
+   });
+ },
  unfollow(followerId,followeeId){return update(d=>{d.follows=d.follows.filter(f=>!(same(f.follower_id,followerId)&&same(f.followee_id,followeeId)));return true;});},
  isFollowing(a,b){return read().follows.some(f=>same(f.follower_id,a)&&same(f.followee_id,b));},
  getFollowers(userId){return read().follows.filter(f=>same(f.followee_id,userId));},
@@ -74,7 +95,43 @@ const db={
  getMyVideos(userId){return read().videos.filter(v=>same(v.user_id,userId)).sort((a,b)=>b.created_at-a.created_at);},
  findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));},
 
- /* PRIVATE 1-ON-1 INBOX (TikTok-style DM) */
+ /* FAVORITES (PERSISTED) */
+ toggleFavorite(userId,videoId){
+   return update(d=>{
+     d.favorites ||= [];
+     const idx=d.favorites.findIndex(f=>same(f.user_id,userId)&&same(f.video_id,videoId));
+     const video=d.videos.find(v=>same(v.id,videoId));
+     if(idx>=0){
+       d.favorites.splice(idx,1);
+       if(video) video.favorites=Math.max(0,Number(video.favorites||0)-1);
+       return {favorited:false,count:video?.favorites||0};
+     }else{
+       d.favorites.push({user_id:String(userId),video_id:String(videoId),created_at:Date.now()});
+       if(video) video.favorites=Number(video.favorites||0)+1;
+       return {favorited:true,count:video?.favorites||0};
+     }
+   });
+ },
+ isFavorited(userId,videoId){
+   return (read().favorites||[]).some(f=>same(f.user_id,userId)&&same(f.video_id,videoId));
+ },
+ getFavoriteCountForUser(userId){
+   const d=read();
+   const videos=d.videos.filter(v=>same(v.user_id,userId));
+   const videoFavs=videos.reduce((sum,v)=>sum+Number(v.favorites||0),0);
+   const directFavs=(d.favorites||[]).filter(f=>same(f.user_id,userId)).length;
+   return videoFavs + directFavs;
+ },
+ getTotalLikesForUser(userId){
+   const d=read();
+   const videos=d.videos.filter(v=>same(v.user_id,userId));
+   const videoLikes=videos.reduce((sum,v)=>sum+Number(v.likes||0),0);
+   const streams=d.streams.filter(s=>same(s.user_id,userId));
+   const streamLikes=streams.reduce((sum,s)=>sum+(d.likes[s.room]||[]).length+(d.tapLikes[s.room]?.total||0),0);
+   return videoLikes + streamLikes;
+ },
+
+ /* PRIVATE 1-ON-1 INBOX */
  sendDM(fromId,toId,text){
    return update(d=>{
      const from=d.users.find(u=>same(u.id,fromId)),to=d.users.find(u=>same(u.id,toId));
