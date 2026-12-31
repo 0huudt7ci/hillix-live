@@ -23,9 +23,20 @@ label{display:block;margin:12px 0}
 h1{color:#f5c84b}
 video,img.media{max-width:100%;border-radius:12px}
 .msg{color:#f5c84b;white-space:pre-wrap;min-height:22px}
+.short-wrap{max-width:460px;margin:auto}
+.short-header{display:flex;align-items:center;gap:10px;background:#16171c;border:1px solid #3a3a45;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.short-header img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333}
+.short-header-info{min-width:0;flex:1}
+.short-header-info strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.short-header-info small{display:block;color:#bbb;font-size:12px;overflow-wrap:anywhere}
 .short-stage{max-width:420px;aspect-ratio:9/16;max-height:72vh;background:black;border-radius:14px;overflow:hidden;margin:auto;display:flex;align-items:center;justify-content:center}
 .short-stage video,.short-stage audio{width:100%;height:100%;object-fit:contain}
 .short-controls{display:flex;justify-content:center;gap:12px;align-items:center;margin:12px}
+.short-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.short-actions button{padding:10px 14px;font-size:14px}
+.short-actions .liked{background:#fe2c55;color:#fff}
+.short-actions .following{background:#22c55e;color:#08210f}
+.short-actions .faved{background:#f59e0b;color:#1a1204}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .grid .card{margin:0}
 #preview{width:100%;max-height:60vh;background:#000;transform:scaleX(-1)}
@@ -127,13 +138,27 @@ small{color:#ddd}
 <section class="page" id="page-dramas">
   <h1>🎞️ Short Dramas</h1>
   <p>Watch published videos and audio one by one.</p>
-  <div class="short-stage" id="shortStage"></div>
-  <div class="short-controls">
-    <button id="previous">▲ Previous</button>
-    <span id="position">0 / 0</span>
-    <button id="next">Next ▼</button>
+  <div class="short-wrap">
+    <div class="short-header" id="shortHeader" style="display:none">
+      <img id="shortCreatorAvatar" alt="">
+      <div class="short-header-info">
+        <strong id="shortCreatorName"></strong>
+        <small id="shortVideoTitle"></small>
+      </div>
+    </div>
+    <div class="short-stage" id="shortStage"></div>
+    <div class="short-actions">
+      <button type="button" id="shortLikeBtn">❤️ Like</button>
+      <button type="button" id="shortFollowBtn">➕ Follow</button>
+      <button type="button" id="shortFavBtn">⭐ Favorite</button>
+    </div>
+    <div class="short-controls">
+      <button id="previous">▲ Previous</button>
+      <span id="position">0 / 0</span>
+      <button id="next">Next ▼</button>
+    </div>
+    <div id="shortMsg" class="msg"></div>
   </div>
-  <div id="shortMsg" class="msg"></div>
 </section>
 
 <section class="page" id="page-profile">
@@ -165,6 +190,8 @@ small{color:#ddd}
   let me = null, camera = null, room = null, roomName = '', live = false;
   let chatTimer = null, requestsTimer = null, notificationTimer = null;
   let shorts = [], shortIndex = 0, previewURL = null, audioURL = null;
+  let likedShorts = new Set(JSON.parse(localStorage.getItem('hillix_liked_shorts') || '[]'));
+  let favShorts = new Set(JSON.parse(localStorage.getItem('hillix_fav_shorts') || '[]'));
 
   const text = (id, value) => { $(id).textContent = String(value ?? ''); };
   const el = (tag, value) => {
@@ -382,16 +409,62 @@ small{color:#ddd}
     }
   }
 
+  function updateShortButtons(v) {
+    if (!v) return;
+    const likeBtn = $('shortLikeBtn');
+    const followBtn = $('shortFollowBtn');
+    const favBtn = $('shortFavBtn');
+
+    const isLiked = likedShorts.has(String(v.id));
+    likeBtn.textContent = isLiked ? `❤️ Liked (${Number(v.likes || 0) + (isLiked ? 1 : 0)})` : `❤️ Like (${Number(v.likes || 0)})`;
+    likeBtn.classList.toggle('liked', isLiked);
+
+    const isFav = favShorts.has(String(v.id));
+    favBtn.textContent = isFav ? '⭐ Favorited' : '⭐ Favorite';
+    favBtn.classList.toggle('faved', isFav);
+
+    followBtn.textContent = '➕ Follow';
+    followBtn.classList.remove('following');
+    if (me && String(v.user_id) === String(me.id)) {
+      followBtn.textContent = 'Your video';
+      followBtn.disabled = true;
+    } else {
+      followBtn.disabled = false;
+      api('/api/follow/status/' + encodeURIComponent(v.user_id))
+        .then(d => {
+          if (shortIndex >= 0 && shorts[shortIndex] && String(shorts[shortIndex].id) === String(v.id)) {
+            followBtn.textContent = d.following ? '✓ Following' : '➕ Follow';
+            followBtn.classList.toggle('following', Boolean(d.following));
+            followBtn.dataset.following = String(Boolean(d.following));
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
   function showShort(i) {
     const box = $('shortStage');
     box.replaceChildren();
     if (!shorts.length) {
       box.append(el('p', 'No short videos yet.'));
       text('position', '0 / 0');
+      $('shortHeader').style.display = 'none';
       return;
     }
     shortIndex = (i + shorts.length) % shorts.length;
     const v = shorts[shortIndex];
+
+    // Top creator profile + title
+    $('shortHeader').style.display = 'flex';
+    $('shortCreatorName').textContent = (v.creator || 'Creator').split('@')[0];
+    $('shortVideoTitle').textContent = v.title || 'Short Drama';
+    if (v.avatar || v.creatorAvatar) {
+      $('shortCreatorAvatar').src = v.avatar || v.creatorAvatar;
+      $('shortCreatorAvatar').style.display = 'block';
+    } else {
+      $('shortCreatorAvatar').removeAttribute('src');
+      $('shortCreatorAvatar').style.display = 'none';
+    }
 
     if (v.mediaType === 'audio' || String(v.mimeType || '').startsWith('audio/')) {
       const audio = el('audio');
@@ -409,7 +482,54 @@ small{color:#ddd}
       box.append(video);
       video.play().catch(() => {});
     }
+
+    updateShortButtons(v);
     text('position', (shortIndex + 1) + ' / ' + shorts.length);
+  }
+
+  async function toggleShortLike() {
+    const v = shorts[shortIndex];
+    if (!v) return;
+    const key = String(v.id);
+    if (likedShorts.has(key)) {
+      likedShorts.delete(key);
+      try { await api('/api/unlike', { method: 'POST', body: JSON.stringify({ room: 'video-' + key }) }); } catch {}
+    } else {
+      likedShorts.add(key);
+      try {
+        const res = await api('/api/like', { method: 'POST', body: JSON.stringify({ room: 'video-' + key }) });
+        if (typeof res.count === 'number') v.likes = res.count;
+      } catch {}
+    }
+    localStorage.setItem('hillix_liked_shorts', JSON.stringify([...likedShorts]));
+    updateShortButtons(v);
+  }
+
+  async function toggleShortFollow() {
+    const v = shorts[shortIndex];
+    if (!v) return;
+    const following = $('shortFollowBtn').dataset.following === 'true';
+    try {
+      const res = await api(following ? '/api/unfollow' : '/api/follow', {
+        method: 'POST',
+        body: JSON.stringify({ userId: v.user_id })
+      });
+      $('shortFollowBtn').textContent = res.following ? '✓ Following' : '➕ Follow';
+      $('shortFollowBtn').classList.toggle('following', Boolean(res.following));
+      $('shortFollowBtn').dataset.following = String(Boolean(res.following));
+    } catch (e) {
+      text('shortMsg', e.message);
+    }
+  }
+
+  function toggleShortFavorite() {
+    const v = shorts[shortIndex];
+    if (!v) return;
+    const key = String(v.id);
+    if (favShorts.has(key)) favShorts.delete(key);
+    else favShorts.add(key);
+    localStorage.setItem('hillix_fav_shorts', JSON.stringify([...favShorts]));
+    updateShortButtons(v);
   }
 
   function renderPosts(posts) {
@@ -649,6 +769,9 @@ small{color:#ddd}
   };
   $('previous').onclick = () => showShort(shortIndex - 1);
   $('next').onclick = () => showShort(shortIndex + 1);
+  $('shortLikeBtn').onclick = toggleShortLike;
+  $('shortFollowBtn').onclick = toggleShortFollow;
+  $('shortFavBtn').onclick = toggleShortFavorite;
   $('uploadForm').onsubmit = publish;
   $('previewBtn').onclick = () => previewSound().catch(e => text('soundMsg', e.message));
   $('stopPreview').onclick = stopPreview;
