@@ -110,7 +110,8 @@ app.post('/api/livekit/webhook', express.raw({ type: 'application/webhook+json',
   }
 });
 
-app.use(express.json({ limit: '36mb' }));
+// 140mb limit for 100MB base64 files
+app.use(express.json({ limit: '140mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 for (const [route, file] of [['/', 'index.html'], ['/host', 'host.html'], ['/admin', 'admin.html']]) {
   app.get(route, (req, res) => res.sendFile(path.join(__dirname, 'public', file)));
@@ -467,12 +468,12 @@ for (const [route, action] of [['/api/like', 'likeRoom'], ['/api/like/tap', 'tap
 
 app.get('/api/likes/:room', (req, res) => res.json({ count: db.getLikeCount(clean(req.params.room, 180)) }));
 
-/* CLOUDINARY PHOTO, VIDEO, AND AUDIO PUBLISHING */
+/* CLOUDINARY PHOTO, VIDEO, AND AUDIO PUBLISHING (100 MB MAX) */
 const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
 const CLOUD_KEY = process.env.CLOUDINARY_API_KEY;
 const CLOUD_SECRET = process.env.CLOUDINARY_API_SECRET;
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
-const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
 
 const allowedMedia = new Map([
   ['video/mp4', 'mp4'],
@@ -522,7 +523,7 @@ async function uploadToCloudinary(bytes, mimeType) {
 
   const response = await fetch(
     `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/${resourceType}/upload`,
-    { method: 'POST', body: form, signal: AbortSignal.timeout(120000) }
+    { method: 'POST', body: form, signal: AbortSignal.timeout(300000) }
   );
   const result = await response.json();
   if (!response.ok || !result.secure_url) {
@@ -546,7 +547,7 @@ app.post('/api/videos', auth, requireHost, asyncRoute(async (req, res) => {
   if (!match) return res.status(400).json({ error: 'Use MP4, WebM, audio WebM, JPG, PNG, WebP, or GIF.' });
 
   const mimeType = match[1], bytes = Buffer.from(match[2], 'base64');
-  if (!bytes.length || bytes.length > MAX_MEDIA_BYTES) return res.status(413).json({ error: 'Media must be between 1 byte and 25 MB.' });
+  if (!bytes.length || bytes.length > MAX_MEDIA_BYTES) return res.status(413).json({ error: 'Media must be between 1 byte and 100 MB.' });
   if (bytes.toString('base64') !== match[2]) return res.status(400).json({ error: 'Invalid media encoding.' });
 
   const valid =
@@ -588,7 +589,7 @@ app.get('/api/videos/:id/media', (req, res) => {
 app.use((error, req, res, next) => {
   console.error('Server error:', error);
   if (res.headersSent) return next(error);
-  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Upload too large. Maximum file size is 25 MB.' });
+  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Upload too large. Maximum file size is 100 MB.' });
   res.status(500).json({ error: error.message || 'An unexpected server error occurred.' });
 });
 
