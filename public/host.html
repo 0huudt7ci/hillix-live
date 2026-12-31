@@ -267,7 +267,7 @@ small{color:#ddd}
       const page = location.hash.slice(1);
       show(['upload', 'dramas', 'profile', 'following', 'more'].includes(page) ? page : 'live');
       clearInterval(notificationTimer);
-      notificationTimer = setInterval(loadNotifications, 8000);
+      notificationTimer = setInterval(loadNotifications, 5000);
       loadNotifications();
     } catch (e) {
       me = null;
@@ -619,6 +619,12 @@ small{color:#ddd}
             } catch (e) {
               alert(e.message);
             }
+          };
+          row.append(btn);
+        } else if (n.type === 'friend_live' && n.room) {
+          const btn = el('button', 'WATCH LIVE');
+          btn.onclick = () => {
+            location.href = '/?room=' + encodeURIComponent(n.room);
           };
           row.append(btn);
         }
