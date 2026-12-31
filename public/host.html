@@ -39,6 +39,11 @@ video,img.media{max-width:100%;border-radius:12px}
 .short-actions .faved{background:#f59e0b;color:#1a1204}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .grid .card{margin:0}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stat-box{background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:12px;text-align:center}
+.stat-box strong{display:block;font-size:20px;color:#f5c84b}
+.stat-box small{color:#aaa}
+.notif-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #333;flex-wrap:wrap}
 #preview{width:100%;max-height:60vh;background:#000;transform:scaleX(-1)}
 #cohostAlert{position:sticky;top:0;z-index:20;background:#facc15;color:#181000;border-radius:12px;padding:12px;animation:blink 1s infinite alternate}
 #cohostAlert[hidden],[hidden]{display:none!important}
@@ -162,9 +167,10 @@ small{color:#ddd}
 </section>
 
 <section class="page" id="page-profile">
-  <h1>👤 My Profile</h1>
+  <h1>👤 Profile</h1>
   <div id="profileInfo" class="card"></div>
-  <h2>My Published Posts</h2>
+  <div class="stats-grid" id="profileStats"></div>
+  <h2>Published Videos</h2>
   <div id="myPosts" class="grid"></div>
   <p class="msg" id="profileMsg"></p>
 </section>
@@ -190,8 +196,7 @@ small{color:#ddd}
   let me = null, camera = null, room = null, roomName = '', live = false;
   let chatTimer = null, requestsTimer = null, notificationTimer = null;
   let shorts = [], shortIndex = 0, previewURL = null, audioURL = null;
-  let likedShorts = new Set(JSON.parse(localStorage.getItem('hillix_liked_shorts') || '[]'));
-  let favShorts = new Set(JSON.parse(localStorage.getItem('hillix_fav_shorts') || '[]'));
+  let viewedProfileId = '';
 
   const text = (id, value) => { $(id).textContent = String(value ?? ''); };
   const el = (tag, value) => {
@@ -218,7 +223,7 @@ small{color:#ddd}
     document.querySelectorAll('[data-page]').forEach(x => x.classList.toggle('active', x.dataset.page === page));
     history.replaceState(null, '', '/host.html#' + page);
     if (page === 'dramas') loadShorts();
-    if (page === 'profile') loadProfile();
+    if (page === 'profile') loadProfile(viewedProfileId || me.id);
     if (page === 'following') loadFollowing();
     if (page === 'more') loadNotifications();
   }
@@ -262,7 +267,7 @@ small{color:#ddd}
       const page = location.hash.slice(1);
       show(['upload', 'dramas', 'profile', 'following', 'more'].includes(page) ? page : 'live');
       clearInterval(notificationTimer);
-      notificationTimer = setInterval(loadNotifications, 12000);
+      notificationTimer = setInterval(loadNotifications, 8000);
       loadNotifications();
     } catch (e) {
       me = null;
@@ -276,11 +281,7 @@ small{color:#ddd}
     if (camera) return;
     camera = await navigator.mediaDevices.getUserMedia({
       video: true,
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      }
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
     $('preview').muted = true;
     $('preview').srcObject = camera;
@@ -415,16 +416,17 @@ small{color:#ddd}
     const followBtn = $('shortFollowBtn');
     const favBtn = $('shortFavBtn');
 
-    const isLiked = likedShorts.has(String(v.id));
-    likeBtn.textContent = isLiked ? `❤️ Liked (${Number(v.likes || 0) + (isLiked ? 1 : 0)})` : `❤️ Like (${Number(v.likes || 0)})`;
-    likeBtn.classList.toggle('liked', isLiked);
+    likeBtn.textContent = `❤️ Like (${Number(v.likes || 0)})`;
+    likeBtn.classList.remove('liked');
 
-    const isFav = favShorts.has(String(v.id));
-    favBtn.textContent = isFav ? '⭐ Favorited' : '⭐ Favorite';
+    const isFav = Boolean(v.favorited);
+    favBtn.textContent = isFav ? `⭐ Favorited (${Number(v.favorites || 0)})` : `⭐ Favorite (${Number(v.favorites || 0)})`;
     favBtn.classList.toggle('faved', isFav);
 
     followBtn.textContent = '➕ Follow';
     followBtn.classList.remove('following');
+    followBtn.dataset.following = 'false';
+
     if (me && String(v.user_id) === String(me.id)) {
       followBtn.textContent = 'Your video';
       followBtn.disabled = true;
@@ -432,7 +434,7 @@ small{color:#ddd}
       followBtn.disabled = false;
       api('/api/follow/status/' + encodeURIComponent(v.user_id))
         .then(d => {
-          if (shortIndex >= 0 && shorts[shortIndex] && String(shorts[shortIndex].id) === String(v.id)) {
+          if (shorts[shortIndex] && String(shorts[shortIndex].id) === String(v.id)) {
             followBtn.textContent = d.following ? '✓ Following' : '➕ Follow';
             followBtn.classList.toggle('following', Boolean(d.following));
             followBtn.dataset.following = String(Boolean(d.following));
@@ -454,17 +456,21 @@ small{color:#ddd}
     shortIndex = (i + shorts.length) % shorts.length;
     const v = shorts[shortIndex];
 
-    // Top creator profile + title
     $('shortHeader').style.display = 'flex';
     $('shortCreatorName').textContent = (v.creator || 'Creator').split('@')[0];
     $('shortVideoTitle').textContent = v.title || 'Short Drama';
-    if (v.avatar || v.creatorAvatar) {
-      $('shortCreatorAvatar').src = v.avatar || v.creatorAvatar;
+    if (v.avatar) {
+      $('shortCreatorAvatar').src = v.avatar;
       $('shortCreatorAvatar').style.display = 'block';
     } else {
       $('shortCreatorAvatar').removeAttribute('src');
       $('shortCreatorAvatar').style.display = 'none';
     }
+
+    $('shortHeader').onclick = () => {
+      viewedProfileId = v.user_id;
+      show('profile');
+    };
 
     if (v.mediaType === 'audio' || String(v.mimeType || '').startsWith('audio/')) {
       const audio = el('audio');
@@ -490,19 +496,19 @@ small{color:#ddd}
   async function toggleShortLike() {
     const v = shorts[shortIndex];
     if (!v) return;
-    const key = String(v.id);
-    if (likedShorts.has(key)) {
-      likedShorts.delete(key);
-      try { await api('/api/unlike', { method: 'POST', body: JSON.stringify({ room: 'video-' + key }) }); } catch {}
-    } else {
-      likedShorts.add(key);
-      try {
-        const res = await api('/api/like', { method: 'POST', body: JSON.stringify({ room: 'video-' + key }) });
-        if (typeof res.count === 'number') v.likes = res.count;
-      } catch {}
+    const btn = $('shortLikeBtn');
+    const liked = btn.classList.contains('liked');
+    try {
+      const res = await api(liked ? '/api/unlike' : '/api/like', {
+        method: 'POST',
+        body: JSON.stringify({ room: 'video-' + v.id })
+      });
+      v.likes = res.count;
+      btn.classList.toggle('liked', !liked);
+      btn.textContent = `❤️ Like (${v.likes})`;
+    } catch (e) {
+      text('shortMsg', e.message);
     }
-    localStorage.setItem('hillix_liked_shorts', JSON.stringify([...likedShorts]));
-    updateShortButtons(v);
   }
 
   async function toggleShortFollow() {
@@ -522,14 +528,20 @@ small{color:#ddd}
     }
   }
 
-  function toggleShortFavorite() {
+  async function toggleShortFavorite() {
     const v = shorts[shortIndex];
     if (!v) return;
-    const key = String(v.id);
-    if (favShorts.has(key)) favShorts.delete(key);
-    else favShorts.add(key);
-    localStorage.setItem('hillix_fav_shorts', JSON.stringify([...favShorts]));
-    updateShortButtons(v);
+    try {
+      const res = await api('/api/favorite', {
+        method: 'POST',
+        body: JSON.stringify({ videoId: v.id })
+      });
+      v.favorited = res.favorited;
+      v.favorites = res.count;
+      updateShortButtons(v);
+    } catch (e) {
+      text('shortMsg', e.message);
+    }
   }
 
   function renderPosts(posts) {
@@ -551,12 +563,26 @@ small{color:#ddd}
     }
   }
 
-  async function loadProfile() {
+  async function loadProfile(userId) {
     try {
-      const u = await api('/api/me');
-      const followers = await api('/api/followers/' + encodeURIComponent(u.id));
-      text('profileInfo', u.email + ' | Followers: ' + followers.length);
-      renderPosts(await api('/api/videos/mine'));
+      const targetId = userId || me.id;
+      const p = await api('/api/profile/' + encodeURIComponent(targetId));
+      text('profileInfo', `${p.email}${targetId === me.id ? ' (You)' : ''}`);
+      const stats = $('profileStats');
+      stats.replaceChildren();
+      const items = [
+        ['Followers', p.followers],
+        ['Following', p.following],
+        ['Total Likes', p.totalLikes],
+        ['Favorites', p.favorites]
+      ];
+      items.forEach(([label, val]) => {
+        const box = el('div');
+        box.className = 'stat-box';
+        box.append(el('strong', val), el('small', label));
+        stats.appendChild(box);
+      });
+      renderPosts(p.videos || []);
     } catch (e) {
       text('profileMsg', e.message);
     }
@@ -579,7 +605,25 @@ small{color:#ddd}
       const box = $('notifications');
       box.replaceChildren();
       if (!d.length) box.textContent = 'No notifications yet.';
-      d.slice(0, 30).forEach(n => box.append(el('p', n.message || n.text || 'New notification')));
+      d.slice(0, 30).forEach(n => {
+        const row = el('div');
+        row.className = 'notif-row';
+        row.append(el('span', n.message || n.text || 'New notification'));
+        if (n.type === 'follow' && n.from_user_id && String(n.from_user_id) !== String(me.id)) {
+          const btn = el('button', 'FOLLOW BACK');
+          btn.onclick = async () => {
+            try {
+              await api('/api/follow', { method: 'POST', body: JSON.stringify({ userId: n.from_user_id }) });
+              btn.textContent = 'FOLLOWING ✓';
+              btn.disabled = true;
+            } catch (e) {
+              alert(e.message);
+            }
+          };
+          row.append(btn);
+        }
+        box.appendChild(row);
+      });
     } catch {}
   }
 
@@ -729,7 +773,12 @@ small{color:#ddd}
     }
   }
 
-  for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => show(b.dataset.page);
+  for (const b of document.querySelectorAll('[data-page]')) {
+    b.onclick = () => {
+      if (b.dataset.page === 'profile') viewedProfileId = '';
+      show(b.dataset.page);
+    };
+  }
   $('loginBtn').onclick = login;
   $('registerBtn').onclick = register;
   $('logout').onclick = async () => {
