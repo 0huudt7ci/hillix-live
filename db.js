@@ -3,9 +3,7 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 
 // HILLIX LIVE PostgreSQL-backed compatibility database.
-// This preserves the synchronous method names used by the current server.js.
-// Single server instance only: do not run multiple replicas with this cache design.
-const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[]};
+const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[]};
 const same=(a,b)=>String(a)===String(b);
 const id=()=>crypto.randomUUID();
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is missing.');
@@ -22,7 +20,6 @@ function update(fn){
  const next=clone(d);
  const result=fn(next);
  state=next;
- // Serialize writes; never silently discard database errors.
  pending=pending.then(async()=>{
    await pool.query('UPDATE hillix_state SET data=$1::jsonb WHERE id=1',[JSON.stringify(next)]);
  }).catch(err=>{failed=err;console.error('FATAL PostgreSQL persistence error:',err);});
@@ -44,7 +41,7 @@ const db={
  getUsers(){return read().users;},
  addUser(user){return update(d=>{const email=String(user.email).trim().toLowerCase();if(d.users.some(u=>u.email===email))throw Error('Email already registered.');const item={id:id(),email,password:user.password,role:user.role||'viewer',approved:Number(user.approved||0),avatar:'',coins:Number(user.coins??1000)};d.users.push(item);return item;});},
  updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','password','role','approved','avatar','coins'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
- deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
+ deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
  addStream(stream){return update(d=>{if(d.streams.some(s=>s.is_live&&same(s.user_id,stream.user_id)))throw Error('Host already has an active stream.');const item={id:id(),...stream,is_live:1,started_at:Date.now()};d.streams.push(item);return item;});},
  getLiveStreams(){return read().streams.filter(s=>s.is_live===1);},
  getAllStreams(){return read().streams;},
@@ -75,9 +72,53 @@ const db={
  addVideo(video){return update(d=>{const item={id:id(),...video,created_at:Date.now(),published:true};d.videos.push(item);return item;});},
  getVideos(category=''){return read().videos.filter(v=>v.published&&(!category||v.category===category)).sort((a,b)=>b.created_at-a.created_at);},
  getMyVideos(userId){return read().videos.filter(v=>same(v.user_id,userId)).sort((a,b)=>b.created_at-a.created_at);},
- findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));}
+ findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));},
+
+ /* PRIVATE 1-ON-1 INBOX (TikTok-style DM) */
+ sendDM(fromId,toId,text){
+   return update(d=>{
+     const from=d.users.find(u=>same(u.id,fromId)),to=d.users.find(u=>same(u.id,toId));
+     if(!from||!to||same(fromId,toId))throw Error('Invalid recipient.');
+     const msg={id:id(),fromId:String(fromId),toId:String(toId),text:String(text).trim().slice(0,1000),time:Date.now(),read:false};
+     d.dms.push(msg);
+     d.dms=d.dms.slice(-20000);
+     return msg;
+   });
+ },
+ getDMHistory(userA,userB){
+   return read().dms
+     .filter(m=>(same(m.fromId,userA)&&same(m.toId,userB))||(same(m.fromId,userB)&&same(m.toId,userA)))
+     .sort((a,b)=>a.time-b.time);
+ },
+ getInboxList(userId){
+   const d=read();
+   const map=new Map();
+   for(const m of d.dms){
+     if(!same(m.fromId,userId)&&!same(m.toId,userId))continue;
+     const other=String(same(m.fromId,userId)?m.toId:m.fromId);
+     const prev=map.get(other);
+     const unreadIncrement=(same(m.toId,userId)&&!m.read)?1:0;
+     if(!prev||m.time>prev.lastTime){
+       map.set(other,{otherId:other,lastText:m.text,lastTime:m.time,unread:(prev?.unread||0)+unreadIncrement});
+     }else if(unreadIncrement){
+       prev.unread=(prev.unread||0)+1;
+     }
+   }
+   return [...map.values()]
+     .sort((a,b)=>b.lastTime-a.lastTime)
+     .map(item=>{
+       const u=d.users.find(x=>same(x.id,item.otherId));
+       return {...item,email:u?.email||'User',avatar:u?.avatar||''};
+     });
+ },
+ markDMRead(readerId,otherId){
+   return update(d=>{
+     d.dms.forEach(m=>{
+       if(same(m.toId,readerId)&&same(m.fromId,otherId))m.read=true;
+     });
+     return true;
+   });
+ }
 };
-// Initialize before server.js executes its owner-account setup.
-// Top-level await ensures existing synchronous server.js calls can read safely.
 await init();
 export default db;
