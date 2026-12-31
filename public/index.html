@@ -13,7 +13,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="HILLIX LIVE">
 <meta property="og:title" content="HILLIX LIVE | The Rooms of Fans">
 <meta property="og:description" content="Watch live streams, discover creators, and connect with fans on HILLIX LIVE.">
-<meta property="og:url" href="https://hillix-live-37vd.onrender.com/">
+<meta property="og:url" content="https://hillix-live-37vd.onrender.com/">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="HILLIX LIVE">
 <meta name="twitter:description" content="Watch live streams and discover creators on HILLIX LIVE.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HILLIX LIVE","alternateName":"The Rooms of Fans","url":"https://hillix-live-37vd.onrender.com/","description":"HILLIX LIVE is a social entertainment platform where users can discover creators, watch live broadcasts, and connect with fans.","inLanguage":"en"}</script>
@@ -113,6 +113,7 @@ let pollTimer = null, chatTimer = null, heartbeatTimer = null, cohostTimer = nul
 let giftTypes = [], streamsCache = [];
 let loadingLive = false, loadingChat = false, loadingNotifications = false, connecting = false, watchAttempt = 0;
 let activeDMUserId = '';
+let currentUserId = '';
 $('copyrightYear').textContent = new Date().getFullYear();
 
 async function api(url, options = {}) {
@@ -150,7 +151,7 @@ async function register() {
  catch(error) { $('loginMsg').textContent = error.message; }
 }
 async function loadMe() {
- const user = await api('/api/me'); $('myEmail').textContent = user.email || ''; $('myCoins').textContent = '🪙 ' + Number(user.coins || 0);
+ const user = await api('/api/me'); currentUserId = String(user.id || ''); $('myEmail').textContent = user.email || ''; $('myCoins').textContent = '🪙 ' + Number(user.coins || 0);
  if (user.avatar) { $('myAvatar').src = user.avatar; $('myAvatar').style.display = 'block'; } else $('myAvatar').style.display = 'none';
 }
 async function uploadAvatar(event) {
@@ -348,7 +349,7 @@ async function loadDMHistory() {
   const box = $('dmMessages'); box.replaceChildren();
   (data.messages || []).forEach(m => {
    const bubble = document.createElement('div');
-   bubble.className = 'dm-bubble ' + (m.fromId === (window.__myUserId || '') ? 'me' : 'them');
+   bubble.className = 'dm-bubble ' + (String(m.fromId) === String(currentUserId) ? 'me' : 'them');
    bubble.textContent = m.text;
    const t = document.createElement('span'); t.className = 'dm-time'; t.textContent = new Date(m.time).toLocaleTimeString();
    bubble.appendChild(t); box.appendChild(bubble);
@@ -398,7 +399,16 @@ async function loadNotifications() {
    const text = document.createElement('span'); text.textContent = n.message || (n.type === 'follow' ? 'Someone started following you!' : 'New notification');
    const time = document.createElement('time'); time.className = 'notification-time';
    const date = new Date(Number(n.time)); if (Number.isFinite(date.getTime())) { time.dateTime = date.toISOString(); time.textContent = date.toLocaleString(); }
-   item.append(text,time); list.appendChild(item);
+   item.append(text, time);
+   if (n.type === 'friend_live' && n.room) {
+     const btn = document.createElement('button');
+     btn.type = 'button';
+     btn.className = 'gold';
+     btn.textContent = 'WATCH LIVE';
+     btn.onclick = () => { setNotificationPanel(false); watch(n.room); };
+     item.appendChild(btn);
+   }
+   list.appendChild(item);
   });
  } catch(error) { $('notificationList').textContent = error.message; }
  finally { loadingNotifications = false; }
@@ -417,14 +427,14 @@ async function showWatch() {
   await loadMe(); $('loginBox').style.display = 'none'; $('watchBox').style.display = 'block'; $('notificationsArea').hidden = false; $('inboxOpenBtn').hidden = false;
   await Promise.all([loadLive(),loadNotifications(),loadInbox()]);
   if (!pollTimer) pollTimer = setInterval(loadLive,5000);
-  if (!notificationTimer) notificationTimer = setInterval(loadNotifications,10000);
+  if (!notificationTimer) notificationTimer = setInterval(loadNotifications,5000);
   if (!inboxTimer) inboxTimer = setInterval(loadInbox,5000);
   const requestedRoom = new URLSearchParams(location.search).get('room'); if (requestedRoom) await watch(requestedRoom);
  } catch(error) { $('loginMsg').textContent = error.message; }
 }
 async function logout(showMessage = true) {
  await leaveRoom(); clearInterval(pollTimer); clearInterval(notificationTimer); clearInterval(inboxTimer); clearInterval(dmTimer); pollTimer = notificationTimer = inboxTimer = dmTimer = null;
- token = ''; localStorage.removeItem('hillix_token'); $('watchBox').style.display = 'none'; $('loginBox').style.display = 'block'; $('notificationsArea').hidden = true; $('inboxOpenBtn').hidden = true; setNotificationPanel(false); $('notificationCount').hidden = true; $('inboxUnreadBadge').hidden = true;
+ token = ''; currentUserId = ''; localStorage.removeItem('hillix_token'); $('watchBox').style.display = 'none'; $('loginBox').style.display = 'block'; $('notificationsArea').hidden = true; $('inboxOpenBtn').hidden = true; setNotificationPanel(false); $('notificationCount').hidden = true; $('inboxUnreadBadge').hidden = true;
  if (showMessage) $('loginMsg').textContent = 'You have logged out.';
 }
 $('loginButton').onclick = login; $('registerButton').onclick = register; $('logoutButton').onclick = () => logout();
