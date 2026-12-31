@@ -37,7 +37,7 @@ async function init(){
  console.log('HILLIX LIVE PostgreSQL connected.');
 }
 const db={
- ready:init(),
+ ready:Promise.resolve(),
  flush:async()=>{await pending;if(failed)throw failed;},
  findUserByEmail(email){return read().users.find(u=>u.email.toLowerCase()===String(email).toLowerCase());},
  findUserById(userId){return read().users.find(u=>same(u.id,userId));},
@@ -77,4 +77,7 @@ const db={
  getMyVideos(userId){return read().videos.filter(v=>same(v.user_id,userId)).sort((a,b)=>b.created_at-a.created_at);},
  findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));}
 };
+// Initialize before server.js executes its owner-account setup.
+// Top-level await ensures existing synchronous server.js calls can read safely.
+await init();
 export default db;
