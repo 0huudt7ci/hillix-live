@@ -330,6 +330,11 @@ td {
   color: #fff;
 }
 
+.row-actions .watch {
+  background: #2563eb;
+  color: #fff;
+}
+
 .status {
   display: inline-block;
   padding: 5px 9px;
@@ -428,6 +433,62 @@ td {
   font-size: 13px;
   min-height: 20px;
   margin-top: 10px;
+}
+
+/* OWNER WATCH PLAYER */
+
+.watch-panel {
+  display: none;
+}
+
+.watch-panel.open {
+  display: block;
+}
+
+.watch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.watch-head strong {
+  color: var(--gold);
+}
+
+#ownerWatchVideo {
+  width: 100%;
+  max-height: 60vh;
+  background: #000;
+  border-radius: 12px;
+  display: block;
+}
+
+.watch-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.watch-actions button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.watch-actions .danger {
+  background: #a33c47;
+  color: #fff;
+}
+
+.watch-actions .secondary {
+  background: #303136;
+  color: #fff;
 }
 
 /* MOBILE SIDEBAR */
@@ -665,8 +726,8 @@ td {
         <h2>🔴 Live Stream Management</h2>
 
         <p>
-          Monitor broadcasts and stop streams
-          that violate platform rules.
+          Monitor broadcasts, watch any live stream as Owner,
+          or stop streams that violate platform rules.
         </p>
 
         <div class="table-wrap">
@@ -688,6 +749,26 @@ td {
 
           </table>
 
+        </div>
+
+      </section>
+
+      <!-- OWNER WATCH PLAYER -->
+
+      <section class="panel watch-panel" id="watchPanel">
+
+        <div class="watch-head">
+          <div>
+            <h2>👁 Watching Live Stream</h2>
+            <p id="watchMeta" style="margin:4px 0 0"></p>
+          </div>
+        </div>
+
+        <video id="ownerWatchVideo" autoplay playsinline controls></video>
+
+        <div class="watch-actions">
+          <button class="danger" id="stopWatchedBtn">End this LIVE</button>
+          <button class="secondary" id="closeWatchBtn">Close Player</button>
         </div>
 
       </section>
@@ -738,6 +819,7 @@ td {
 
 </section>
 
+<script src="/assets/livekit-client.umd.js"></script>
 <script>
 (() => {
   'use strict';
@@ -750,6 +832,11 @@ td {
   let refreshing = false;
   let actionBusy = false;
   let loginBusy = false;
+
+  // Owner live stream watch state
+  let watchRoom = null;
+  let watchRoomName = '';
+  let watchConnecting = false;
 
   /*
     API
@@ -831,6 +918,105 @@ td {
   $('sidebarBackdrop').onclick = closeSidebar;
 
   /*
+    OWNER LIVE STREAM WATCHER
+  */
+
+  function attachOwnerTrack(track) {
+    if (track.kind !== 'video' && track.kind !== 'audio') return;
+
+    const video = $('ownerWatchVideo');
+    if (!video.srcObject) video.srcObject = new MediaStream();
+
+    const stream = video.srcObject;
+    const mediaTrack = track.mediaStreamTrack;
+    if (!mediaTrack) return;
+
+    if (!stream.getTracks().some(t => t.id === mediaTrack.id)) {
+      stream.addTrack(mediaTrack);
+    }
+
+    video.play().catch(() => {});
+  }
+
+  function detachOwnerTrack(track) {
+    const video = $('ownerWatchVideo');
+    const stream = video.srcObject;
+    if (!stream) return;
+    const mediaTrack = track.mediaStreamTrack;
+    if (mediaTrack) stream.removeTrack(mediaTrack);
+  }
+
+  function closeOwnerWatch() {
+    if (watchRoom) {
+      try { watchRoom.disconnect(); } catch {}
+      watchRoom = null;
+    }
+
+    watchRoomName = '';
+    watchConnecting = false;
+
+    const video = $('ownerWatchVideo');
+    video.srcObject = null;
+
+    $('watchPanel').classList.remove('open');
+    $('watchMeta').textContent = '';
+  }
+
+  async function watchOwnerStream(roomId, title, host) {
+    if (!roomId || watchConnecting) return;
+
+    closeOwnerWatch();
+    watchConnecting = true;
+
+    dashboardMessage('Connecting to live stream...');
+
+    try {
+      if (!window.LivekitClient) {
+        throw new Error('LiveKit browser library missing.');
+      }
+
+      const data = await api('/api/stream/join', {
+        method: 'POST',
+        body: JSON.stringify({ room: roomId })
+      });
+
+      const r = new LivekitClient.Room({ adaptiveStream: true });
+      watchRoom = r;
+      watchRoomName = roomId;
+
+      r.on(LivekitClient.RoomEvent.TrackSubscribed, attachOwnerTrack);
+      r.on(LivekitClient.RoomEvent.TrackUnsubscribed, detachOwnerTrack);
+      r.on(LivekitClient.RoomEvent.Disconnected, () => {
+        if (watchRoom === r) {
+          dashboardMessage('Watched stream disconnected.');
+          closeOwnerWatch();
+        }
+      });
+
+      await r.connect(data.url, data.token);
+
+      r.remoteParticipants.forEach(p => {
+        p.trackPublications.forEach(pub => {
+          if (pub.track) attachOwnerTrack(pub.track);
+        });
+      });
+
+      $('watchMeta').textContent =
+        `${title || 'Live Stream'} • Host: ${host || 'Unknown'} • Room: ${roomId}`;
+
+      $('watchPanel').classList.add('open');
+      $('watchPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      dashboardMessage('Watching live stream as Owner.');
+    } catch (error) {
+      closeOwnerWatch();
+      dashboardMessage(error.message, true);
+    } finally {
+      watchConnecting = false;
+    }
+  }
+
+  /*
     OWNER LOGIN
   */
 
@@ -908,6 +1094,8 @@ td {
   */
 
   function logout(showMessage = true) {
+    closeOwnerWatch();
+
     token = '';
 
     localStorage.removeItem(
@@ -1207,6 +1395,7 @@ td {
       row.appendChild(cell);
       table.appendChild(row);
 
+      if (watchRoomName) closeOwnerWatch();
       return;
     }
 
@@ -1242,6 +1431,17 @@ td {
       const actions = document.createElement('div');
 
       actions.className = 'row-actions';
+
+      const watchBtn = document.createElement('button');
+      watchBtn.className = 'watch';
+      watchBtn.textContent = '👁 Watch';
+      watchBtn.onclick = () =>
+        watchOwnerStream(
+          stream.room,
+          stream.title,
+          stream.host
+        );
+      actions.appendChild(watchBtn);
 
       const stop = document.createElement('button');
 
@@ -1295,6 +1495,10 @@ td {
           room
         })
       });
+
+      if (watchRoomName === room) {
+        closeOwnerWatch();
+      }
 
       await refresh();
 
@@ -1354,6 +1558,12 @@ td {
 
   $('refreshBtn').onclick = refresh;
 
+  $('closeWatchBtn').onclick = closeOwnerWatch;
+
+  $('stopWatchedBtn').onclick = () => {
+    if (watchRoomName) stopStream(watchRoomName);
+  };
+
   $('password').addEventListener(
     'keydown',
     event => {
@@ -1362,6 +1572,10 @@ td {
       }
     }
   );
+
+  window.addEventListener('beforeunload', () => {
+    closeOwnerWatch();
+  });
 
   initialize();
 
