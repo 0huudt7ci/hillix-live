@@ -386,7 +386,30 @@ app.get('/api/follow/counts/:userId', auth, (req, res) => {
   res.json({ followers: db.getFollowers(id).length, following: followingList(id).length });
 });
 
-/* PRIVATE 1-ON-1 INBOX (TikTok-style DM) */
+app.post('/api/favorite', auth, (req, res) => {
+  const videoId = clean(req.body?.videoId, 100);
+  if (!videoId || !db.findVideo(videoId)) return res.status(404).json({ error: 'Video not found.' });
+  const result = db.toggleFavorite(req.user.id, videoId);
+  res.json({ success: true, ...result });
+});
+
+app.get('/api/profile/:userId', auth, (req, res) => {
+  const id = clean(req.params.userId, 100);
+  const u = db.findUserById(id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  res.json({
+    id: u.id,
+    email: u.email,
+    avatar: u.avatar || '',
+    followers: db.getFollowers(id).length,
+    following: db.getFollowing(id).length,
+    totalLikes: db.getTotalLikesForUser(id),
+    favorites: db.getFavoriteCountForUser(id),
+    videos: db.getMyVideos(id).map(videoPublic)
+  });
+});
+
+/* PRIVATE 1-ON-1 INBOX */
 app.get('/api/dm/inbox', auth, (req, res) => res.json(db.getInboxList(req.user.id)));
 
 app.get('/api/dm/users', auth, (req, res) => {
@@ -427,6 +450,15 @@ app.post('/api/notifications/read', auth, (req, res) => { db.markNotificationsRe
 for (const [route, action] of [['/api/like', 'likeRoom'], ['/api/like/tap', 'tapLike'], ['/api/unlike', 'unlikeRoom']]) {
   app.post(route, auth, (req, res) => {
     const room = clean(req.body?.room, 180);
+    if (room.startsWith('video-')) {
+      const vid = room.slice(6);
+      const video = db.findVideo(vid);
+      if (video) {
+        if (action === 'unlikeRoom') video.likes = Math.max(0, Number(video.likes || 0) - 1);
+        else video.likes = Number(video.likes || 0) + 1;
+        return res.json({ success: true, liked: action !== 'unlikeRoom', count: video.likes });
+      }
+    }
     if (!liveStream(room)) return res.status(404).json({ error: 'Stream ended.' });
     const count = db[action](room, req.user.id);
     res.json({ success: true, liked: action !== 'unlikeRoom', count });
@@ -455,9 +487,19 @@ const allowedMedia = new Map([
 function videoPublic(v) {
   const u = db.findUserById(v.user_id);
   return {
-    id: v.id, title: v.title, description: v.description || '', category: v.category || 'general',
-    user_id: v.user_id, creator: u?.email || 'Creator', created_at: v.created_at,
-    published: v.published, mediaType: v.mediaType || 'video', mimeType: v.mimeType || 'video/mp4',
+    id: v.id,
+    title: v.title,
+    description: v.description || '',
+    category: v.category || 'general',
+    user_id: v.user_id,
+    creator: u?.email || 'Creator',
+    avatar: u?.avatar || '',
+    created_at: v.created_at,
+    published: v.published,
+    mediaType: v.mediaType || 'video',
+    mimeType: v.mimeType || 'video/mp4',
+    likes: Number(v.likes || 0),
+    favorites: Number(v.favorites || 0),
     url: v.cloudinaryUrl || `/api/videos/${encodeURIComponent(v.id)}/media`
   };
 }
