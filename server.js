@@ -386,6 +386,41 @@ app.get('/api/follow/counts/:userId', auth, (req, res) => {
   res.json({ followers: db.getFollowers(id).length, following: followingList(id).length });
 });
 
+/* PRIVATE 1-ON-1 INBOX (TikTok-style DM) */
+app.get('/api/dm/inbox', auth, (req, res) => res.json(db.getInboxList(req.user.id)));
+
+app.get('/api/dm/users', auth, (req, res) => {
+  const q = clean(req.query.q || '', 80).toLowerCase();
+  const list = db.getUsers()
+    .filter(u => String(u.id) !== String(req.user.id))
+    .filter(u => !q || u.email.toLowerCase().includes(q))
+    .map(u => ({ id: u.id, email: u.email, avatar: u.avatar || '' }));
+  res.json(list);
+});
+
+app.get('/api/dm/:userId', auth, (req, res) => {
+  const otherId = clean(req.params.userId, 100);
+  const other = db.findUserById(otherId);
+  if (!other) return res.status(404).json({ error: 'User not found.' });
+  db.markDMRead(req.user.id, otherId);
+  res.json({
+    other: { id: other.id, email: other.email, avatar: other.avatar || '' },
+    messages: db.getDMHistory(req.user.id, otherId)
+  });
+});
+
+app.post('/api/dm/:userId', auth, (req, res) => {
+  const otherId = clean(req.params.userId, 100);
+  const text = clean(req.body?.text, 1000);
+  if (!text) return res.status(400).json({ error: 'Message cannot be empty.' });
+  try {
+    const msg = db.sendDM(req.user.id, otherId, text);
+    res.json({ success: true, message: msg });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 app.get('/api/notifications', auth, (req, res) => res.json(db.getNotifications?.(req.user.id) || []));
 app.post('/api/notifications/read', auth, (req, res) => { db.markNotificationsRead?.(req.user.id); res.json({ success: true }); });
 
@@ -432,7 +467,6 @@ async function uploadToCloudinary(bytes, mimeType) {
   const resourceType = mimeType.startsWith('image/') ? 'image' : 'video';
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = 'hillix-live/uploads';
-  // Signed upload signature: params must be sorted alphabetically, exclude file/api_key
   const toSign = `folder=${folder}&timestamp=${timestamp}${CLOUD_SECRET}`;
   const signature = crypto.createHash('sha1').update(toSign).digest('hex');
 
