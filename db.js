@@ -2,7 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import pg from 'pg';
 
-const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[]};
+const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[],comments:[]};
 const same=(a,b)=>String(a)===String(b);
 const id=()=>crypto.randomUUID();
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is missing.');
@@ -48,25 +48,16 @@ const db={
      const gender=String(user.gender||'').trim().slice(0,20);
      const description=String(user.description||'').trim().slice(0,300);
      const item={
-       id:id(),
-       email,
-       firstName,
-       lastName,
-       age,
-       gender,
-       description,
-       password:user.password,
-       role:user.role||'viewer',
-       approved:Number(user.approved||0),
-       avatar:user.avatar||'',
-       coins:Number(user.coins??1000)
+       id:id(), email, firstName, lastName, age, gender, description,
+       password:user.password, role:user.role||'viewer', approved:Number(user.approved||0),
+       avatar:user.avatar||'', coins:Number(user.coins??1000)
      };
      d.users.push(item);
      return item;
    });
  },
  updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','firstName','lastName','age','gender','description','password','role','approved','avatar','coins'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
- deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
+ deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.comments=(d.comments||[]).filter(c=>!same(c.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
  addStream(stream){
    return update(d=>{
      if(d.streams.some(s=>s.is_live&&same(s.user_id,stream.user_id)))throw Error('Host already has an active stream.');
@@ -77,14 +68,10 @@ const db={
      const followers=d.follows.filter(f=>same(f.followee_id,stream.user_id));
      for(const f of followers){
        d.notifications.push({
-         id:id(),
-         user_id:f.follower_id,
-         from_user_id:stream.user_id,
-         type:'friend_live',
-         room:stream.room,
+         id:id(), user_id:f.follower_id, from_user_id:stream.user_id,
+         type:'friend_live', room:stream.room,
          message:`YOUR FRIEND ${hostName} IS LIVE — COME HAVE FUN WITH HER OR HIM`,
-         read:false,
-         time:Date.now()
+         read:false, time:Date.now()
        });
      }
      d.notifications=d.notifications.slice(-10000);
@@ -113,14 +100,8 @@ const db={
        d.follows.push({follower_id:followerId,followee_id:followeeId,created_at:Date.now()});
        const name=(follower.firstName || follower.email.split('@')[0] || 'USER').toUpperCase();
        d.notifications.push({
-         id:id(),
-         user_id:followeeId,
-         from_user_id:followerId,
-         from_email:follower.email,
-         type:'follow',
-         message:`${name} STARTED FOLLOWING YOU`,
-         read:false,
-         time:Date.now()
+         id:id(), user_id:followeeId, from_user_id:followerId, from_email:follower.email,
+         type:'follow', message:`${name} STARTED FOLLOWING YOU`, read:false, time:Date.now()
        });
        d.notifications=d.notifications.slice(-10000);
      }
@@ -159,9 +140,7 @@ const db={
      }
    });
  },
- isFavorited(userId,videoId){
-   return (read().favorites||[]).some(f=>same(f.user_id,userId)&&same(f.video_id,videoId));
- },
+ isFavorited(userId,videoId){ return (read().favorites||[]).some(f=>same(f.user_id,userId)&&same(f.video_id,videoId)); },
  getFavoriteCountForUser(userId){
    const d=read();
    const videos=d.videos.filter(v=>same(v.user_id,userId));
@@ -177,14 +156,33 @@ const db={
    const streamLikes=streams.reduce((sum,s)=>sum+(d.likes[s.room]||[]).length+(d.tapLikes[s.room]?.total||0),0);
    return videoLikes + streamLikes;
  },
+ addVideoComment(videoId,user,text){
+   return update(d=>{
+     d.comments ||= [];
+     const item = {
+       id: id(),
+       video_id: String(videoId),
+       user_id: String(user.id),
+       email: user.email,
+       firstName: user.firstName || user.email.split('@')[0],
+       avatar: user.avatar || '',
+       text: String(text).trim().slice(0, 500),
+       time: Date.now()
+     };
+     d.comments.push(item);
+     d.comments = d.comments.slice(-20000);
+     return item;
+   });
+ },
+ getVideoComments(videoId){
+   return (read().comments||[]).filter(c=>same(c.video_id,videoId)).sort((a,b)=>b.time-a.time);
+ },
  sendDM(fromId,toId,text){
    return update(d=>{
      const from=d.users.find(u=>same(u.id,fromId)),to=d.users.find(u=>same(u.id,toId));
      if(!from||!to||same(fromId,toId))throw Error('Invalid recipient.');
      const msg={id:id(),fromId:String(fromId),toId:String(toId),text:String(text).trim().slice(0,1000),time:Date.now(),read:false};
-     d.dms.push(msg);
-     d.dms=d.dms.slice(-20000);
-     return msg;
+     d.dms.push(msg); d.dms=d.dms.slice(-20000); return msg;
    });
  },
  getDMHistory(userA,userB){
@@ -193,8 +191,7 @@ const db={
      .sort((a,b)=>a.time-b.time);
  },
  getInboxList(userId){
-   const d=read();
-   const map=new Map();
+   const d=read(); const map=new Map();
    for(const m of d.dms){
      if(!same(m.fromId,userId)&&!same(m.toId,userId))continue;
      const other=String(same(m.fromId,userId)?m.toId:m.fromId);
@@ -206,20 +203,13 @@ const db={
        prev.unread=(prev.unread||0)+1;
      }
    }
-   return [...map.values()]
-     .sort((a,b)=>b.lastTime-a.lastTime)
-     .map(item=>{
-       const u=d.users.find(x=>same(x.id,item.otherId));
-       return {...item,email:u?.email||'User',firstName:u?.firstName||'',avatar:u?.avatar||''};
-     });
+   return [...map.values()].sort((a,b)=>b.lastTime-a.lastTime).map(item=>{
+     const u=d.users.find(x=>same(x.id,item.otherId));
+     return {...item,email:u?.email||'User',firstName:u?.firstName||'',avatar:u?.avatar||''};
+   });
  },
  markDMRead(readerId,otherId){
-   return update(d=>{
-     d.dms.forEach(m=>{
-       if(same(m.toId,readerId)&&same(m.fromId,otherId))m.read=true;
-     });
-     return true;
-   });
+   return update(d=>{ d.dms.forEach(m=>{ if(same(m.toId,readerId)&&same(m.fromId,otherId))m.read=true; }); return true; });
  }
 };
 await init();
