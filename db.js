@@ -2,7 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import pg from 'pg';
 
-const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[],comments:[]};
+const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[],comments:[],shares:[],saves:[]};
 const same=(a,b)=>String(a)===String(b);
 const id=()=>crypto.randomUUID();
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is missing.');
@@ -29,6 +29,10 @@ async function init(){
  await pool.query('INSERT INTO hillix_state(id,data) VALUES (1,$1::jsonb) ON CONFLICT(id) DO NOTHING',[JSON.stringify(DEFAULT)]);
  const {rows}=await pool.query('SELECT data FROM hillix_state WHERE id=1');
  state={...clone(DEFAULT),...rows[0].data};
+ state.shares ||= [];
+ state.saves ||= [];
+ state.comments ||= [];
+ state.favorites ||= [];
  ready=true;
  console.log('HILLIX LIVE PostgreSQL connected.');
 }
@@ -57,7 +61,7 @@ const db={
    });
  },
  updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','firstName','lastName','age','gender','description','password','role','approved','avatar','coins'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
- deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.comments=(d.comments||[]).filter(c=>!same(c.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
+ deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.comments=(d.comments||[]).filter(c=>!same(c.user_id,userId));d.shares=(d.shares||[]).filter(s=>!same(s.user_id,userId));d.saves=(d.saves||[]).filter(s=>!same(s.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
  addStream(stream){
    return update(d=>{
      if(d.streams.some(s=>s.is_live&&same(s.user_id,stream.user_id)))throw Error('Host already has an active stream.');
@@ -120,10 +124,11 @@ const db={
  addNotification(notification){return update(d=>{const item={id:id(),...notification,read:false,time:Date.now()};d.notifications.push(item);d.notifications=d.notifications.slice(-10000);return item;});},
  getNotifications(userId){return read().notifications.filter(n=>same(n.user_id,userId)).sort((a,b)=>b.time-a.time).slice(0,100);},
  markNotificationsRead(userId){return update(d=>{d.notifications.forEach(n=>{if(same(n.user_id,userId))n.read=true;});return true;});},
- addVideo(video){return update(d=>{const item={id:id(),...video,created_at:Date.now(),published:true};d.videos.push(item);return item;});},
+ addVideo(video){return update(d=>{const item={id:id(),...video,created_at:Date.now(),published:true,likes:0,favorites:0,shares:0,comments:0,saves:0};d.videos.push(item);return item;});},
  getVideos(category=''){return read().videos.filter(v=>v.published&&(!category||v.category===category)).sort((a,b)=>b.created_at-a.created_at);},
  getMyVideos(userId){return read().videos.filter(v=>same(v.user_id,userId)).sort((a,b)=>b.created_at-a.created_at);},
  findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));},
+
  toggleFavorite(userId,videoId){
    return update(d=>{
      d.favorites ||= [];
@@ -141,6 +146,35 @@ const db={
    });
  },
  isFavorited(userId,videoId){ return (read().favorites||[]).some(f=>same(f.user_id,userId)&&same(f.video_id,videoId)); },
+
+ toggleSave(userId,videoId){
+   return update(d=>{
+     d.saves ||= [];
+     const idx=d.saves.findIndex(s=>same(s.user_id,userId)&&same(s.video_id,videoId));
+     const video=d.videos.find(v=>same(v.id,videoId));
+     if(idx>=0){
+       d.saves.splice(idx,1);
+       if(video) video.saves=Math.max(0,Number(video.saves||0)-1);
+       return {saved:false,count:video?.saves||0};
+     }else{
+       d.saves.push({user_id:String(userId),video_id:String(videoId),created_at:Date.now()});
+       if(video) video.saves=Number(video.saves||0)+1;
+       return {saved:true,count:video?.saves||0};
+     }
+   });
+ },
+ isSaved(userId,videoId){ return (read().saves||[]).some(s=>same(s.user_id,userId)&&same(s.video_id,videoId)); },
+
+ addShare(videoId,userId){
+   return update(d=>{
+     d.shares ||= [];
+     const video=d.videos.find(v=>same(v.id,videoId));
+     d.shares.push({id:id(),video_id:String(videoId),user_id:String(userId||''),time:Date.now()});
+     if(video) video.shares=Number(video.shares||0)+1;
+     return {count:video?.shares||0};
+   });
+ },
+
  getFavoriteCountForUser(userId){
    const d=read();
    const videos=d.videos.filter(v=>same(v.user_id,userId));
@@ -166,6 +200,8 @@ const db={
      };
      d.comments.push(item);
      d.comments = d.comments.slice(-20000);
+     const video=d.videos.find(v=>same(v.id,videoId));
+     if(video) video.comments=Number(video.comments||0)+1;
      return item;
    });
  },
