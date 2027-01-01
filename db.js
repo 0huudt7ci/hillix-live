@@ -50,12 +50,12 @@ const db={
        id:id(), email, firstName, lastName, age, gender, description,
        password:user.password, role:user.role||'viewer', approved:Number(user.approved||0),
        avatar:user.avatar||'', coins:Number(user.coins??1000),
-       emailVerified: Boolean(user.emailVerified)
+       emailVerified: Boolean(user.emailVerified), level:1
      };
      d.users.push(item); return item;
    });
  },
- updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','firstName','lastName','age','gender','description','password','role','approved','avatar','coins','emailVerified'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
+ updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','firstName','lastName','age','gender','description','password','role','approved','avatar','coins','emailVerified','level'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
  deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.comments=(d.comments||[]).filter(c=>!same(c.user_id,userId));d.shares=(d.shares||[]).filter(s=>!same(s.user_id,userId));d.saves=(d.saves||[]).filter(s=>!same(s.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
  addStream(stream){
    return update(d=>{
@@ -126,45 +126,11 @@ const db={
  getDMHistory(userA,userB){return read().dms.filter(m=>(same(m.fromId,userA)&&same(m.toId,userB))||(same(m.fromId,userB)&&same(m.toId,userA))).sort((a,b)=>a.time-b.time);},
  getInboxList(userId){const d=read(); const map=new Map();for(const m of d.dms){if(!same(m.fromId,userId)&&!same(m.toId,userId))continue;const other=String(same(m.fromId,userId)?m.toId:m.fromId);const prev=map.get(other);const unreadIncrement=(same(m.toId,userId)&&!m.read)?1:0;if(!prev||m.time>prev.lastTime){map.set(other,{otherId:other,lastText:m.text,lastTime:m.time,unread:(prev?.unread||0)+unreadIncrement});}else if(unreadIncrement){prev.unread=(prev.unread||0)+1;}}return [...map.values()].sort((a,b)=>b.lastTime-a.lastTime).map(item=>{const u=d.users.find(x=>same(x.id,item.otherId));return {...item,email:u?.email||'User',firstName:u?.firstName||'',avatar:u?.avatar||''};});},
  markDMRead(readerId,otherId){return update(d=>{ d.dms.forEach(m=>{ if(same(m.toId,readerId)&&same(m.fromId,otherId))m.read=true; }); return true; });},
- setVerifyCode(email, code){
-   return update(d=>{
-     d.verifyCodes ||= {};
-     d.verifyCodes[String(email).toLowerCase()] = { code: String(code), expires: Date.now() + 15*60*1000 };
-     return true;
-   });
- },
- checkVerifyCode(email, code){
-   const d=read();
-   const rec=(d.verifyCodes||{})[String(email).toLowerCase()];
-   if(!rec) return { ok:false, reason:'No code requested. Request a new code.' };
-   if(Date.now() > rec.expires) return { ok:false, reason:'Code expired. Request a new code.' };
-   if(String(rec.code) !== String(code)) return { ok:false, reason:'Incorrect verification code.' };
-   return { ok:true };
- },
- clearVerifyCode(email){
-   return update(d=>{ delete (d.verifyCodes||{})[String(email).toLowerCase()]; return true; });
- },
- setResetToken(email, token){
-   return update(d=>{
-     d.resetTokens ||= {};
-     d.resetTokens[String(email).toLowerCase()] = { token:String(token), expires: Date.now() + 30*60*1000 };
-     return true;
-   });
- },
- checkResetToken(token){
-   const d=read();
-   const entries=Object.entries(d.resetTokens||{});
-   for(const [email, rec] of entries){
-     if(rec.token===token){
-       if(Date.now() > rec.expires) return { ok:false, reason:'Reset link expired.' };
-       return { ok:true, email };
-     }
-   }
-   return { ok:false, reason:'Invalid reset link.' };
- },
- clearResetToken(email){
-   return update(d=>{ delete (d.resetTokens||{})[String(email).toLowerCase()]; return true; });
- }
+ setVerifyCode(email, code){return update(d=>{d.verifyCodes ||= {}; d.verifyCodes[String(email).toLowerCase()] = { code: String(code), expires: Date.now() + 15*60*1000 }; return true;});},
+ checkVerifyCode(email, code){const d=read();const rec=(d.verifyCodes||{})[String(email).toLowerCase()];if(!rec) return { ok:false, reason:'No code requested. Request a new code.' };if(Date.now() > rec.expires) return { ok:false, reason:'Code expired. Request a new code.' };if(String(rec.code) !== String(code)) return { ok:false, reason:'Incorrect verification code.' };return { ok:true };},
+ clearVerifyCode(email){return update(d=>{ delete (d.verifyCodes||{})[String(email).toLowerCase()]; return true; });},
+ setResetToken(email, token){return update(d=>{d.resetTokens ||= {}; d.resetTokens[String(email).toLowerCase()] = { token:String(token), expires: Date.now() + 30*60*1000 }; return true;});},
+ checkResetToken(token){const d=read();const entries=Object.entries(d.resetTokens||{});for(const [email, rec] of entries){if(rec.token===token){if(Date.now() > rec.expires) return { ok:false, reason:'Reset link expired.' };return { ok:true, email };}}return { ok:false, reason:'Invalid reset link.' };}
 };
 await init();
 export default db;
