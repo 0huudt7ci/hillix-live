@@ -5,8 +5,68 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HILLIX LIVE Creator Studio</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#090a0c;color:white;font:16px system-ui}button,input,textarea,select{font:inherit}button{border:0;border-radius:9px;padding:11px 15px;background:#f5c84b;color:#17130b;font-weight:800;cursor:pointer}input,textarea,select{background:#1b1c21;color:white;border:1px solid #555;border-radius:8px;padding:11px;width:100%}nav{display:flex;flex-wrap:wrap;gap:8px;background:#16171c;padding:12px}nav button{background:#303039;color:white}nav button.active{background:#f5c84b;color:#17130b}.page{display:none;max-width:1000px;margin:auto;padding:18px}.page.active{display:block}.card{background:#191a20;border:1px solid #444;border-radius:14px;padding:17px;margin:14px 0}h1{color:#f5c84b}.msg{color:#f5c84b;white-space:pre-wrap;min-height:22px}#auth{position:fixed;inset:0;background:#090a0c;z-index:100;display:grid;place-items:center;padding:20px}#auth.hidden{display:none}#auth .card{width:min(460px,100%);max-height:92vh;overflow:auto}
-.short-wrap{max-width:460px;margin:auto}.short-header{display:flex;align-items:center;gap:10px;background:#16171c;border:1px solid #3a3a45;border-radius:12px;padding:10px 12px;margin-bottom:10px}.short-header img{width:40px;height:40px;border-radius:50%;object-fit:cover}.short-stage{max-width:420px;aspect-ratio:9/16;max-height:72vh;background:black;border-radius:14px;overflow:hidden;margin:auto;display:flex;align-items:center;justify-content:center}.short-stage video,.short-stage audio{width:100%;height:100%;object-fit:contain}.short-controls,.short-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px}.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.stat-box{background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:12px;text-align:center}.stat-box strong{display:block;font-size:20px;color:#f5c84b}.stat-box small{color:#aaa}.notif-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}#preview{width:100%;max-height:60vh;background:#000;transform:scaleX(-1)}[hidden]{display:none!important}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#090a0c;color:white;font:16px system-ui}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:9px;padding:11px 15px;background:#f5c84b;color:#17130b;font-weight:800;cursor:pointer}
+input,textarea,select{background:#1b1c21;color:white;border:1px solid #555;border-radius:8px;padding:11px;width:100%}
+nav{display:flex;flex-wrap:wrap;gap:8px;background:#16171c;padding:12px}
+nav button{background:#303039;color:white}
+nav button.active{background:#f5c84b;color:#17130b}
+.page{display:none;max-width:1100px;margin:auto;padding:18px}
+.page.active{display:block}
+.card{background:#191a20;border:1px solid #444;border-radius:14px;padding:17px;margin:14px 0}
+h1{color:#f5c84b}
+.msg{color:#f5c84b;white-space:pre-wrap;min-height:22px}
+#auth{position:fixed;inset:0;background:#090a0c;z-index:100;display:grid;place-items:center;padding:20px}
+#auth.hidden{display:none}
+#auth .card{width:min(460px,100%);max-height:92vh;overflow:auto}
+
+/* SHORT DRAMAS LAYOUT */
+.short-layout{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.short-main{display:flex;gap:14px;align-items:flex-start}
+.short-phone{width:min(420px,88vw)}
+.short-header{display:flex;align-items:center;gap:10px;background:#16171c;border:1px solid #3a3a45;border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+.short-header img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333}
+.short-header strong{display:block;font-size:14px}
+.short-header small{display:block;color:#bbb;font-size:12px}
+.short-stage{width:100%;aspect-ratio:9/16;max-height:72vh;background:black;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.short-stage video,.short-stage audio{width:100%;height:100%;object-fit:contain}
+
+/* SIDE ACTION BAR BESIDE VIDEO */
+.side-actions{display:flex;flex-direction:column;gap:10px;align-items:center;padding-top:4px}
+.side-btn{width:64px;height:64px;border-radius:50%;background:#22232b;color:#fff;border:1px solid #3d3e48;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;padding:4px;line-height:1.1}
+.side-btn span{font-size:20px;margin-bottom:2px}
+.side-btn.liked{background:#fe2c55;border-color:#fe2c55}
+.side-btn.following{background:#22c55e;color:#08210f;border-color:#22c55e}
+.side-btn.faved{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
+.side-btn:disabled{opacity:.5;cursor:not-allowed}
+
+.short-nav{display:flex;justify-content:center;gap:12px;margin:12px 0}
+
+/* COMMENTS & SHARE PANELS */
+.side-panel{width:min(340px,100%);display:flex;flex-direction:column;gap:12px}
+.panel-box{background:#14151b;border:1px solid #3a3a45;border-radius:12px;padding:12px}
+.panel-box h3{margin:0 0 8px;font-size:15px;color:#f5c84b}
+.comments-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.comment-item{background:#1e1f27;border-radius:8px;padding:8px 10px;font-size:13px}
+.comment-item b{color:#f9a8d4;display:block;font-size:12px;margin-bottom:2px}
+.comment-form{display:flex;gap:6px}
+.comment-form input{flex:1;padding:9px}
+.comment-form button{padding:9px 12px}
+.share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-grid button{background:#2b2c36;color:#fff;font-size:13px;padding:9px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stat-box{background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:12px;text-align:center}
+.stat-box strong{display:block;font-size:20px;color:#f5c84b}
+.stat-box small{color:#aaa}
+.notif-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+#preview{width:100%;max-height:60vh;background:#000;transform:scaleX(-1)}
+[hidden]{display:none!important}
+@media(max-width:900px){.side-panel{width:min(420px,100%)}.short-main{flex-direction:column;align-items:center}.side-actions{flex-direction:row;flex-wrap:wrap;justify-content:center}}
 </style>
 </head>
 <body>
@@ -76,16 +136,53 @@
 
 <section class="page" id="page-dramas">
   <h1>🎞️ Short Dramas</h1>
-  <div class="short-wrap">
-    <div class="short-header" id="shortHeader" style="display:none"><img id="shortCreatorAvatar" alt=""><div><strong id="shortCreatorName"></strong><small id="shortVideoTitle"></small></div></div>
-    <div class="short-stage" id="shortStage"></div>
-    <div class="short-actions">
-      <button id="shortLikeBtn">❤️ Like</button>
-      <button id="shortFollowBtn">➕ Follow</button>
-      <button id="shortFavBtn">⭐ Favorite</button>
+  <div class="short-layout">
+    <div class="short-main">
+      <div class="short-phone">
+        <div class="short-header" id="shortHeader" style="display:none">
+          <img id="shortCreatorAvatar" alt="">
+          <div><strong id="shortCreatorName"></strong><small id="shortVideoTitle"></small></div>
+        </div>
+        <div class="short-stage" id="shortStage"></div>
+        <div class="short-nav">
+          <button id="previous">▲ Previous</button>
+          <button id="next">Next ▼</button>
+        </div>
+        <div id="shortMsg" class="msg"></div>
+      </div>
+
+      <!-- ACTION BUTTONS BESIDE VIDEO -->
+      <div class="side-actions">
+        <button type="button" class="side-btn" id="shortLikeBtn"><span>❤️</span>Like</button>
+        <button type="button" class="side-btn" id="shortFollowBtn"><span>➕</span>Follow</button>
+        <button type="button" class="side-btn" id="shortFavBtn"><span>⭐</span>Favorite</button>
+        <button type="button" class="side-btn" id="shortCommentBtn"><span>💬</span>Comment</button>
+        <button type="button" class="side-btn" id="shortShareBtn"><span>↗️</span>Share</button>
+      </div>
     </div>
-    <div class="short-controls"><button id="previous">▲ Previous</button><span id="position">0 / 0</span><button id="next">Next ▼</button></div>
-    <div id="shortMsg" class="msg"></div>
+
+    <!-- COMMENTS & SHARE SIDE PANELS -->
+    <div class="side-panel">
+      <div class="panel-box" id="commentsBox">
+        <h3>💬 Comments</h3>
+        <div class="comments-list" id="commentsList">Loading...</div>
+        <form class="comment-form" id="commentForm">
+          <input id="commentInput" maxlength="500" placeholder="Write a comment...">
+          <button type="submit">Post</button>
+        </form>
+      </div>
+
+      <div class="panel-box" id="shareBox">
+        <h3>↗️ Share</h3>
+        <div class="share-grid">
+          <button type="button" id="shareCopy">🔗 Copy Link</button>
+          <button type="button" id="shareWhatsApp">🟢 WhatsApp</button>
+          <button type="button" id="shareX">✖️ X / Twitter</button>
+          <button type="button" id="shareFacebook">🔵 Facebook</button>
+        </div>
+        <p class="msg" id="shareMsg"></p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -218,14 +315,19 @@ async function loadShorts(){
 
 function updateShortButtons(v){
  if(!v)return;
- $('shortLikeBtn').textContent = `❤️ Like (${Number(v.likes||0)})`;
- $('shortFavBtn').textContent = v.favorited ? `⭐ Favorited (${Number(v.favorites||0)})` : `⭐ Favorite (${Number(v.favorites||0)})`;
+ $('shortLikeBtn').classList.toggle('liked', Boolean(v.liked));
+ $('shortLikeBtn').lastChild.textContent = v.liked ? 'Liked' : 'Like';
+
+ $('shortFavBtn').classList.toggle('faved', Boolean(v.favorited));
+ $('shortFavBtn').lastChild.textContent = v.favorited ? 'Saved' : 'Favorite';
+
  const fb = $('shortFollowBtn');
- if(me && String(v.user_id)===String(me.id)){ fb.textContent='Your video'; fb.disabled=true; return; }
+ if(me && String(v.user_id)===String(me.id)){ fb.disabled=true; fb.lastChild.textContent='Your video'; return; }
  fb.disabled=false;
  api('/api/follow/status/'+encodeURIComponent(v.user_id)).then(d=>{
   if(shorts[shortIndex] && String(shorts[shortIndex].id)===String(v.id)){
-   fb.textContent = d.following ? '✓ Following' : '➕ Follow';
+   fb.classList.toggle('following', Boolean(d.following));
+   fb.lastChild.textContent = d.following ? 'Following' : 'Follow';
    fb.dataset.following = String(Boolean(d.following));
   }
  }).catch(()=>{});
@@ -233,7 +335,7 @@ function updateShortButtons(v){
 
 function showShort(i){
  const box = $('shortStage'); box.replaceChildren();
- if(!shorts.length){ box.append(el('p','No short videos yet.')); text('position','0 / 0'); $('shortHeader').style.display='none'; return; }
+ if(!shorts.length){ box.append(el('p','No short videos yet.')); $('shortHeader').style.display='none'; return; }
  shortIndex = (i + shorts.length) % shorts.length;
  const v = shorts[shortIndex];
  $('shortHeader').style.display = 'flex';
@@ -241,38 +343,99 @@ function showShort(i){
  $('shortVideoTitle').textContent = v.title || '';
  if(v.avatar){ $('shortCreatorAvatar').src = v.avatar; $('shortCreatorAvatar').style.display='block'; } else $('shortCreatorAvatar').style.display='none';
  $('shortHeader').onclick = () => { viewedProfileId = v.user_id; show('profile'); };
+
  const media = el(String(v.mimeType||'').startsWith('audio/')?'audio':'video');
  media.src = v.url; media.controls = true; box.append(media); media.play().catch(()=>{});
+
  updateShortButtons(v);
- text('position',(shortIndex+1)+' / '+shorts.length);
+ loadComments(v.id);
 }
 
 async function toggleShortLike(){
  const v = shorts[shortIndex]; if(!v)return;
- const liked = $('shortLikeBtn').dataset.liked === 'true';
+ const liked = $('shortLikeBtn').classList.contains('liked');
  try{
   const res = await api(liked?'/api/unlike':'/api/like',{method:'POST',body:JSON.stringify({room:'video-'+v.id})});
-  v.likes = res.count; $('shortLikeBtn').dataset.liked = String(!liked);
-  $('shortLikeBtn').textContent = `❤️ Like (${v.likes})`;
+  v.likes = res.count; v.liked = !liked;
+  $('shortLikeBtn').classList.toggle('liked', v.liked);
+  $('shortLikeBtn').lastChild.textContent = v.liked ? 'Liked' : 'Like';
  }catch(e){ text('shortMsg',e.message); }
 }
+
 async function toggleShortFollow(){
  const v = shorts[shortIndex]; if(!v)return;
  const following = $('shortFollowBtn').dataset.following === 'true';
  try{
   const res = await api(following?'/api/unfollow':'/api/follow',{method:'POST',body:JSON.stringify({userId:v.user_id})});
-  $('shortFollowBtn').textContent = res.following ? '✓ Following' : '➕ Follow';
+  $('shortFollowBtn').classList.toggle('following', Boolean(res.following));
+  $('shortFollowBtn').lastChild.textContent = res.following ? 'Following' : 'Follow';
   $('shortFollowBtn').dataset.following = String(Boolean(res.following));
  }catch(e){ text('shortMsg',e.message); }
 }
+
 async function toggleShortFavorite(){
  const v = shorts[shortIndex]; if(!v)return;
  try{
   const res = await api('/api/favorite',{method:'POST',body:JSON.stringify({videoId:v.id})});
   v.favorited = res.favorited; v.favorites = res.count;
-  updateShortButtons(v);
+  $('shortFavBtn').classList.toggle('faved', v.favorited);
+  $('shortFavBtn').lastChild.textContent = v.favorited ? 'Saved' : 'Favorite';
  }catch(e){ text('shortMsg',e.message); }
 }
+
+/* COMMENTS */
+async function loadComments(videoId){
+ const box = $('commentsList');
+ box.textContent = 'Loading...';
+ try{
+  const list = await api('/api/videos/'+encodeURIComponent(videoId)+'/comments', { auth:false });
+  box.replaceChildren();
+  if(!list.length){ box.textContent = 'No comments yet. Be the first!'; return; }
+  list.forEach(c=>{
+   const item = el('div'); item.className='comment-item';
+   const b = el('b', (c.firstName || c.email || 'User') + ' • ' + new Date(c.time).toLocaleTimeString());
+   item.append(b, document.createTextNode(c.text));
+   box.appendChild(item);
+  });
+ }catch(e){ box.textContent = e.message; }
+}
+
+$('commentForm').onsubmit = async e => {
+ e.preventDefault();
+ const v = shorts[shortIndex]; if(!v)return;
+ const input = $('commentInput'), textVal = input.value.trim();
+ if(!textVal)return;
+ try{
+  await api('/api/videos/'+encodeURIComponent(v.id)+'/comments',{method:'POST',body:JSON.stringify({text:textVal})});
+  input.value='';
+  await loadComments(v.id);
+ }catch(err){ text('shortMsg', err.message); }
+};
+
+/* SHARE */
+function shareLink(){
+ const v = shorts[shortIndex]; if(!v)return '';
+ return location.origin + '/host.html#dramas';
+}
+$('shareCopy').onclick = async () => {
+ const url = shareLink(); if(!url)return;
+ try{ await navigator.clipboard.writeText(url); text('shareMsg','Link copied!'); }
+ catch{ text('shareMsg', url); }
+};
+$('shareWhatsApp').onclick = () => {
+ const url = shareLink(); if(!url)return;
+ window.open('https://wa.me/?text='+encodeURIComponent('Watch this on HILLIX LIVE: '+url),'_blank');
+};
+$('shareX').onclick = () => {
+ const url = shareLink(); if(!url)return;
+ window.open('https://twitter.com/intent/tweet?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('Watch on HILLIX LIVE'),'_blank');
+};
+$('shareFacebook').onclick = () => {
+ const url = shareLink(); if(!url)return;
+ window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank');
+};
+$('shortCommentBtn').onclick = () => $('commentInput').focus();
+$('shortShareBtn').onclick = () => { $('shareBox').scrollIntoView({behavior:'smooth'}); };
 
 async function loadProfile(userId){
  const p = await api('/api/profile/'+encodeURIComponent(userId||me.id));
