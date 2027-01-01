@@ -479,7 +479,6 @@ for (const [route, action] of [['/api/like', 'likeRoom'], ['/api/like/tap', 'tap
 }
 app.get('/api/likes/:room', (req, res) => res.json({ count: db.getLikeCount(clean(req.params.room, 180)) }));
 
-/* VIDEO COMMENTS */
 app.get('/api/videos/:id/comments', (req, res) => {
   const video = db.findVideo(req.params.id);
   if (!video) return res.status(404).json({ error: 'Video not found.' });
