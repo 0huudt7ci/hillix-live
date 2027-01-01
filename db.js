@@ -1,216 +1,608 @@
 import 'dotenv/config';
+import express from 'express';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { AccessToken, RoomServiceClient, WebhookReceiver } from 'livekit-server-sdk';
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
-import pg from 'pg';
+import { fileURLToPath } from 'node:url';
+import db from './db.js';
 
-const DEFAULT = {users:[],streams:[],chats:{},gifts:[],cohostRequests:[],follows:[],likes:{},tapLikes:{},notifications:[],videos:[],dms:[],favorites:[],comments:[]};
-const same=(a,b)=>String(a)===String(b);
-const id=()=>crypto.randomUUID();
-if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is missing.');
-const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000});
-pool.on('error',e=>console.error('PostgreSQL idle connection error:',e.message));
-let state=structuredClone(DEFAULT);
-let ready=false;
-let pending=Promise.resolve();
-let failed=null;
-const clone=x=>structuredClone(x);
-function read(){if(!ready)throw Error('Database not initialized.');if(failed)throw Error('Database persistence failed: '+failed.message);return state;}
-function update(fn){
- const d=read();
- const next=clone(d);
- const result=fn(next);
- state=next;
- pending=pending.then(async()=>{
-   await pool.query('UPDATE hillix_state SET data=$1::jsonb WHERE id=1',[JSON.stringify(next)]);
- }).catch(err=>{failed=err;console.error('FATAL PostgreSQL persistence error:',err);});
- return result;
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SECRET = process.env.JWT_SECRET;
+const LIVEKIT_URL = process.env.LIVEKIT_URL;
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
+const OWNER_EMAIL = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD;
+
+if (!SECRET || SECRET.length < 32) throw Error('JWT_SECRET must contain at least 32 characters.');
+if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) throw Error('Missing LiveKit environment variables.');
+if (!OWNER_EMAIL || !OWNER_PASSWORD || OWNER_PASSWORD.length < 12) throw Error('Configure OWNER_EMAIL and OWNER_PASSWORD.');
+
+const roomService = new RoomServiceClient(
+  LIVEKIT_URL.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:'),
+  LIVEKIT_API_KEY, LIVEKIT_API_SECRET
+);
+const webhookReceiver = new WebhookReceiver(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const clean = (value, max = 200) => String(value ?? '').trim().slice(0, max);
+const validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const publicUser = u => u ? {
+  id: u.id, email: u.email,
+  firstName: u.firstName || u.email.split('@')[0],
+  lastName: u.lastName || '', age: Number(u.age || 0),
+  gender: u.gender || '', description: u.description || '',
+  role: u.role, approved: u.approved, avatar: u.avatar || '', coins: Number(u.coins || 0)
+} : null;
+
+const liveStream = room => db.findLiveByRoom(clean(room, 180));
+const liveViewers = new Map();
+
+function getViewerCount(room) {
+  const viewers = liveViewers.get(room);
+  if (!viewers) return 0;
+  for (const [id, t] of viewers) if (t < Date.now() - 45000) viewers.delete(id);
+  if (!viewers.size) liveViewers.delete(room);
+  return viewers.size;
 }
-async function init(){
- await pool.query('CREATE TABLE IF NOT EXISTS hillix_state (id integer PRIMARY KEY, data jsonb NOT NULL)');
- await pool.query('INSERT INTO hillix_state(id,data) VALUES (1,$1::jsonb) ON CONFLICT(id) DO NOTHING',[JSON.stringify(DEFAULT)]);
- const {rows}=await pool.query('SELECT data FROM hillix_state WHERE id=1');
- state={...clone(DEFAULT),...rows[0].data};
- ready=true;
- console.log('HILLIX LIVE PostgreSQL connected.');
+
+async function endStream(room, userId, force = false) {
+  if (!liveStream(room)) { liveViewers.delete(room); return false; }
+  if (!db.stopStream(room, userId, force)) return false;
+  liveViewers.delete(room);
+  try { await roomService.deleteRoom(room); } catch (e) { console.error('LiveKit cleanup:', e.message); }
+  return true;
 }
-const db={
- ready:Promise.resolve(),
- flush:async()=>{await pending;if(failed)throw failed;},
- findUserByEmail(email){return read().users.find(u=>u.email.toLowerCase()===String(email).toLowerCase());},
- findUserById(userId){return read().users.find(u=>same(u.id,userId));},
- getUsers(){return read().users;},
- addUser(user){
-   return update(d=>{
-     const email=String(user.email).trim().toLowerCase();
-     if(d.users.some(u=>u.email===email))throw Error('Email already registered.');
-     const firstName=String(user.firstName||user.first_name||email.split('@')[0]).trim().slice(0,40);
-     const lastName=String(user.lastName||user.last_name||'').trim().slice(0,40);
-     const age=Number(user.age||0);
-     const gender=String(user.gender||'').trim().slice(0,20);
-     const description=String(user.description||'').trim().slice(0,300);
-     const item={
-       id:id(), email, firstName, lastName, age, gender, description,
-       password:user.password, role:user.role||'viewer', approved:Number(user.approved||0),
-       avatar:user.avatar||'', coins:Number(user.coins??1000)
-     };
-     d.users.push(item);
-     return item;
-   });
- },
- updateUser(userId,changes){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u)return null;for(const k of ['email','firstName','lastName','age','gender','description','password','role','approved','avatar','coins'])if(Object.hasOwn(changes,k))u[k]=changes[k];return u;});},
- deleteUser(userId){return update(d=>{const u=d.users.find(u=>same(u.id,userId));if(!u||u.role==='owner')return false;d.users=d.users.filter(u=>!same(u.id,userId));d.follows=d.follows.filter(f=>!same(f.follower_id,userId)&&!same(f.followee_id,userId));d.cohostRequests=d.cohostRequests.filter(r=>!same(r.user_id,userId));d.notifications=d.notifications.filter(n=>!same(n.user_id,userId)&&!same(n.from_user_id,userId));d.dms=d.dms.filter(m=>!same(m.fromId,userId)&&!same(m.toId,userId));d.favorites=(d.favorites||[]).filter(f=>!same(f.user_id,userId));d.comments=(d.comments||[]).filter(c=>!same(c.user_id,userId));d.streams.forEach(s=>{if(same(s.user_id,userId))s.is_live=0;});return true;});},
- addStream(stream){
-   return update(d=>{
-     if(d.streams.some(s=>s.is_live&&same(s.user_id,stream.user_id)))throw Error('Host already has an active stream.');
-     const item={id:id(),...stream,is_live:1,started_at:Date.now()};
-     d.streams.push(item);
-     const host=d.users.find(u=>same(u.id,stream.user_id));
-     const hostName=(host?.firstName || host?.email?.split('@')[0] || 'FRIEND').toUpperCase();
-     const followers=d.follows.filter(f=>same(f.followee_id,stream.user_id));
-     for(const f of followers){
-       d.notifications.push({
-         id:id(), user_id:f.follower_id, from_user_id:stream.user_id,
-         type:'friend_live', room:stream.room,
-         message:`YOUR FRIEND ${hostName} IS LIVE — COME HAVE FUN WITH HER OR HIM`,
-         read:false, time:Date.now()
-       });
-     }
-     d.notifications=d.notifications.slice(-10000);
-     return item;
-   });
- },
- getLiveStreams(){return read().streams.filter(s=>s.is_live===1);},
- getAllStreams(){return read().streams;},
- findLiveByRoom(room){return read().streams.find(s=>s.room===room&&s.is_live===1);},
- stopStream(room,userId,force=false){return update(d=>{let stopped=false;for(const s of d.streams)if(s.room===room&&s.is_live===1&&(force||same(s.user_id,userId))){s.is_live=0;s.stopped_at=Date.now();stopped=true;}if(stopped)d.cohostRequests.forEach(r=>{if(r.room===room)r.status='ended';});return stopped;});},
- requestCohost(room,userId){return update(d=>{let r=d.cohostRequests.find(x=>x.room===room&&same(x.user_id,userId));if(!r){r={room,user_id:userId,status:'pending'};d.cohostRequests.push(r);}else if(!['pending','approved'].includes(r.status))r.status='pending';r.updated_at=Date.now();return r;});},
- getCohostRequest(room,userId){return read().cohostRequests.find(r=>r.room===room&&same(r.user_id,userId));},
- getCohostRequests(room){return read().cohostRequests.filter(r=>r.room===room&&r.status==='pending');},
- setCohostStatus(room,userId,status){return update(d=>{const r=d.cohostRequests.find(x=>x.room===room&&same(x.user_id,userId));if(!r)return null;r.status=status;r.updated_at=Date.now();return r;});},
- getChat(room){return read().chats[room]||[];},
- addChat(room,email,text){return update(d=>{d.chats[room]||=[];const item={id:id(),email,text,time:Date.now()};d.chats[room].push(item);d.chats[room]=d.chats[room].slice(-200);return item;});},
- getGifts(room){return read().gifts.filter(g=>g.room===room);},
- getAllGifts(){return read().gifts;},
- sendGift(senderId,hostId,gift){return update(d=>{const sender=d.users.find(u=>same(u.id,senderId)),host=d.users.find(u=>same(u.id,hostId)),price=Number(gift.price);if(!sender||!host||same(senderId,hostId))throw Error('Invalid gift recipient.');if(!Number.isSafeInteger(price)||price<=0)throw Error('Invalid gift price.');if(!Number.isSafeInteger(sender.coins)||!Number.isSafeInteger(host.coins)||sender.coins<price||!Number.isSafeInteger(host.coins+price))throw Error('Insufficient or invalid coin balance.');sender.coins-=price;host.coins+=price;const item={id:id(),time:Date.now(),...gift};d.gifts.push(item);d.gifts=d.gifts.slice(-10000);return{gift:item,coinsLeft:sender.coins};});},
- follow(followerId,followeeId){
-   return update(d=>{
-     if(same(followerId,followeeId))throw Error('Cannot follow yourself.');
-     const follower=d.users.find(u=>same(u.id,followerId)),followee=d.users.find(u=>same(u.id,followeeId));
-     if(!follower||!followee)throw Error('User not found.');
-     if(!d.follows.some(f=>same(f.follower_id,followerId)&&same(f.followee_id,followeeId))){
-       d.follows.push({follower_id:followerId,followee_id:followeeId,created_at:Date.now()});
-       const name=(follower.firstName || follower.email.split('@')[0] || 'USER').toUpperCase();
-       d.notifications.push({
-         id:id(), user_id:followeeId, from_user_id:followerId, from_email:follower.email,
-         type:'follow', message:`${name} STARTED FOLLOWING YOU`, read:false, time:Date.now()
-       });
-       d.notifications=d.notifications.slice(-10000);
-     }
-     return true;
-   });
- },
- unfollow(followerId,followeeId){return update(d=>{d.follows=d.follows.filter(f=>!(same(f.follower_id,followerId)&&same(f.followee_id,followeeId)));return true;});},
- isFollowing(a,b){return read().follows.some(f=>same(f.follower_id,a)&&same(f.followee_id,b));},
- getFollowers(userId){return read().follows.filter(f=>same(f.followee_id,userId));},
- getFollowing(userId){return read().follows.filter(f=>same(f.follower_id,userId));},
- tapLike(room,userId){return update(d=>{d.tapLikes[room]||={total:0,byUser:{}};d.tapLikes[room].total++;const k=String(userId);d.tapLikes[room].byUser[k]=(d.tapLikes[room].byUser[k]||0)+1;return(d.likes[room]||[]).length+d.tapLikes[room].total;});},
- likeRoom(room,userId){return update(d=>{d.likes[room]||=[];if(!d.likes[room].some(x=>same(x,userId)))d.likes[room].push(userId);return d.likes[room].length+(d.tapLikes[room]?.total||0);});},
- unlikeRoom(room,userId){return update(d=>{d.likes[room]=(d.likes[room]||[]).filter(x=>!same(x,userId));return d.likes[room].length+(d.tapLikes[room]?.total||0);});},
- getLikeCount(room){const d=read();return(d.likes[room]||[]).length+(d.tapLikes[room]?.total||0);},
- getTapCount(room){return read().tapLikes[room]?.total||0;},
- addNotification(notification){return update(d=>{const item={id:id(),...notification,read:false,time:Date.now()};d.notifications.push(item);d.notifications=d.notifications.slice(-10000);return item;});},
- getNotifications(userId){return read().notifications.filter(n=>same(n.user_id,userId)).sort((a,b)=>b.time-a.time).slice(0,100);},
- markNotificationsRead(userId){return update(d=>{d.notifications.forEach(n=>{if(same(n.user_id,userId))n.read=true;});return true;});},
- addVideo(video){return update(d=>{const item={id:id(),...video,created_at:Date.now(),published:true};d.videos.push(item);return item;});},
- getVideos(category=''){return read().videos.filter(v=>v.published&&(!category||v.category===category)).sort((a,b)=>b.created_at-a.created_at);},
- getMyVideos(userId){return read().videos.filter(v=>same(v.user_id,userId)).sort((a,b)=>b.created_at-a.created_at);},
- findVideo(videoId){return read().videos.find(v=>same(v.id,videoId));},
- toggleFavorite(userId,videoId){
-   return update(d=>{
-     d.favorites ||= [];
-     const idx=d.favorites.findIndex(f=>same(f.user_id,userId)&&same(f.video_id,videoId));
-     const video=d.videos.find(v=>same(v.id,videoId));
-     if(idx>=0){
-       d.favorites.splice(idx,1);
-       if(video) video.favorites=Math.max(0,Number(video.favorites||0)-1);
-       return {favorited:false,count:video?.favorites||0};
-     }else{
-       d.favorites.push({user_id:String(userId),video_id:String(videoId),created_at:Date.now()});
-       if(video) video.favorites=Number(video.favorites||0)+1;
-       return {favorited:true,count:video?.favorites||0};
-     }
-   });
- },
- isFavorited(userId,videoId){ return (read().favorites||[]).some(f=>same(f.user_id,userId)&&same(f.video_id,videoId)); },
- getFavoriteCountForUser(userId){
-   const d=read();
-   const videos=d.videos.filter(v=>same(v.user_id,userId));
-   const videoFavs=videos.reduce((sum,v)=>sum+Number(v.favorites||0),0);
-   const directFavs=(d.favorites||[]).filter(f=>same(f.user_id,userId)).length;
-   return videoFavs + directFavs;
- },
- getTotalLikesForUser(userId){
-   const d=read();
-   const videos=d.videos.filter(v=>same(v.user_id,userId));
-   const videoLikes=videos.reduce((sum,v)=>sum+Number(v.likes||0),0);
-   const streams=d.streams.filter(s=>same(s.user_id,userId));
-   const streamLikes=streams.reduce((sum,s)=>sum+(d.likes[s.room]||[]).length+(d.tapLikes[s.room]?.total||0),0);
-   return videoLikes + streamLikes;
- },
- addVideoComment(videoId,user,text){
-   return update(d=>{
-     d.comments ||= [];
-     const item = {
-       id: id(),
-       video_id: String(videoId),
-       user_id: String(user.id),
-       email: user.email,
-       firstName: user.firstName || user.email.split('@')[0],
-       avatar: user.avatar || '',
-       text: String(text).trim().slice(0, 500),
-       time: Date.now()
-     };
-     d.comments.push(item);
-     d.comments = d.comments.slice(-20000);
-     return item;
-   });
- },
- getVideoComments(videoId){
-   return (read().comments||[]).filter(c=>same(c.video_id,videoId)).sort((a,b)=>b.time-a.time);
- },
- sendDM(fromId,toId,text){
-   return update(d=>{
-     const from=d.users.find(u=>same(u.id,fromId)),to=d.users.find(u=>same(u.id,toId));
-     if(!from||!to||same(fromId,toId))throw Error('Invalid recipient.');
-     const msg={id:id(),fromId:String(fromId),toId:String(toId),text:String(text).trim().slice(0,1000),time:Date.now(),read:false};
-     d.dms.push(msg); d.dms=d.dms.slice(-20000); return msg;
-   });
- },
- getDMHistory(userA,userB){
-   return read().dms
-     .filter(m=>(same(m.fromId,userA)&&same(m.toId,userB))||(same(m.fromId,userB)&&same(m.toId,userA)))
-     .sort((a,b)=>a.time-b.time);
- },
- getInboxList(userId){
-   const d=read(); const map=new Map();
-   for(const m of d.dms){
-     if(!same(m.fromId,userId)&&!same(m.toId,userId))continue;
-     const other=String(same(m.fromId,userId)?m.toId:m.fromId);
-     const prev=map.get(other);
-     const unreadIncrement=(same(m.toId,userId)&&!m.read)?1:0;
-     if(!prev||m.time>prev.lastTime){
-       map.set(other,{otherId:other,lastText:m.text,lastTime:m.time,unread:(prev?.unread||0)+unreadIncrement});
-     }else if(unreadIncrement){
-       prev.unread=(prev.unread||0)+1;
-     }
-   }
-   return [...map.values()].sort((a,b)=>b.lastTime-a.lastTime).map(item=>{
-     const u=d.users.find(x=>same(x.id,item.otherId));
-     return {...item,email:u?.email||'User',firstName:u?.firstName||'',avatar:u?.avatar||''};
-   });
- },
- markDMRead(readerId,otherId){
-   return update(d=>{ d.dms.forEach(m=>{ if(same(m.toId,readerId)&&same(m.fromId,otherId))m.read=true; }); return true; });
- }
-};
-await init();
-export default db;
+
+async function issueLiveKitToken({ identity, name, room, canPublish, canSubscribe }) {
+  const t = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, { identity: String(identity), name: clean(name, 120), ttl: '2h' });
+  t.addGrant({ roomJoin: true, room: clean(room, 180), canPublish, canSubscribe });
+  return t.toJwt();
+}
+
+function auth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return res.status(401).json({ error: 'Please login first.' });
+  try {
+    const payload = jwt.verify(token, SECRET, { algorithms: ['HS256'] });
+    const user = db.findUserById(payload.id);
+    if (!user) return res.status(401).json({ error: 'Account not found.' });
+    req.user = user; next();
+  } catch { res.status(401).json({ error: 'Session expired. Please login again.' }); }
+}
+
+function ownerOnly(req, res, next) {
+  if (req.user?.role !== 'owner') return res.status(403).json({ error: 'Owner access required.' });
+  next();
+}
+
+function requireHost(req, res, next) {
+  if (!['host', 'owner'].includes(req.user.role)) return res.status(403).json({ error: 'Host account required.' });
+  if (req.user.role !== 'owner' && Number(req.user.approved) !== 1) return res.status(403).json({ error: 'Host account awaiting approval.' });
+  next();
+}
+
+function videoPublic(v) {
+  const u = db.findUserById(v.user_id);
+  return {
+    id: v.id, title: v.title, description: v.description || '', category: v.category || 'general',
+    user_id: v.user_id, creator: u?.firstName || u?.email || 'Creator', avatar: u?.avatar || '',
+    created_at: v.created_at, published: v.published, mediaType: v.mediaType || 'video',
+    mimeType: v.mimeType || 'video/mp4', likes: Number(v.likes || 0), favorites: Number(v.favorites || 0),
+    url: v.cloudinaryUrl || `/api/videos/${encodeURIComponent(v.id)}/media`
+  };
+}
+
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+app.post('/api/livekit/webhook', express.raw({ type: 'application/webhook+json', limit: '1mb' }), async (req, res) => {
+  try {
+    const event = await webhookReceiver.receive(req.body.toString('utf8'), req.headers.authorization);
+    if (event.event === 'participant_left') {
+      const s = db.findLiveByRoom(event.room?.name || '');
+      if (s && String(s.user_id) === String(event.participant?.identity)) await endStream(s.room, s.user_id, true);
+    }
+    res.json({ success: true });
+  } catch (e) { console.error('Webhook:', e); res.status(400).json({ error: 'Invalid webhook.' }); }
+});
+
+app.use(express.json({ limit: '140mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+for (const [route, file] of [['/', 'index.html'], ['/host', 'host.html'], ['/admin', 'admin.html']]) {
+  app.get(route, (req, res) => res.sendFile(path.join(__dirname, 'public', file)));
+}
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'HILLIX LIVE', time: Date.now() }));
+
+app.post('/api/register', asyncRoute(async (req, res) => {
+  const firstName = clean(req.body?.firstName, 40), lastName = clean(req.body?.lastName, 40);
+  const age = Number(req.body?.age || 0), gender = clean(req.body?.gender, 20);
+  const description = clean(req.body?.description, 300), avatar = String(req.body?.avatar || '');
+  const email = clean(req.body?.email, 120).toLowerCase(), password = String(req.body?.password || '');
+
+  if (!firstName) return res.status(400).json({ error: 'Enter your first name.' });
+  if (!lastName) return res.status(400).json({ error: 'Enter your second name.' });
+  if (!Number.isFinite(age) || age < 13 || age > 120) return res.status(400).json({ error: 'Enter a valid age (13-120).' });
+  if (!gender) return res.status(400).json({ error: 'Select your gender.' });
+  if (!description) return res.status(400).json({ error: 'Describe what you want to do in HILLIX LIVE.' });
+  if (!validEmail(email)) return res.status(400).json({ error: 'Enter a valid email.' });
+  if (password.length < 8 || password.length > 100) return res.status(400).json({ error: 'Password must be 8-100 characters.' });
+  if (db.findUserByEmail(email)) return res.status(409).json({ error: 'Email already registered.' });
+  if (avatar && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(avatar)) return res.status(400).json({ error: 'Invalid profile picture format.' });
+  if (avatar.length > 900000) return res.status(413).json({ error: 'Profile picture too large.' });
+
+  const wantHost = req.body?.wantHost === true;
+  const user = db.addUser({
+    firstName, lastName, age, gender, description, avatar, email,
+    password: await bcrypt.hash(password, 12), role: wantHost ? 'host' : 'viewer',
+    approved: wantHost ? 1 : 0, coins: 1000
+  });
+  res.status(201).json({ success: true, user: publicUser(user) });
+}));
+
+app.post('/api/login', asyncRoute(async (req, res) => {
+  const email = clean(req.body?.email, 120).toLowerCase(), user = db.findUserByEmail(email);
+  if (!user || !(await bcrypt.compare(String(req.body?.password || ''), user.password))) return res.status(401).json({ error: 'Incorrect email or password.' });
+  const token = jwt.sign({ id: user.id }, SECRET, { algorithm: 'HS256', expiresIn: '7d' });
+  res.json({ token, ...publicUser(user) });
+}));
+
+app.get('/api/me', auth, (req, res) => res.json(publicUser(req.user)));
+
+app.post('/api/avatar', auth, (req, res) => {
+  const avatar = String(req.body?.avatar || '');
+  if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(avatar)) return res.status(400).json({ error: 'Invalid image format.' });
+  if (avatar.length > 900000) return res.status(413).json({ error: 'Avatar too large.' });
+  db.updateUser(req.user.id, { avatar });
+  res.json({ success: true });
+});
+
+app.get('/api/admin/users', auth, ownerOnly, (req, res) => res.json(db.getUsers().map(publicUser)));
+
+function approveUser(req, res) {
+  const id = req.body?.id ?? req.body?.userId, u = db.findUserById(id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  if (u.role === 'owner') return res.status(403).json({ error: 'Owner account protected.' });
+  db.updateUser(id, { role: 'host', approved: 1 });
+  res.json({ success: true });
+}
+
+async function revokeUser(req, res) {
+  const id = req.body?.id ?? req.body?.userId, u = db.findUserById(id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  if (u.role === 'owner') return res.status(403).json({ error: 'Owner account protected.' });
+  for (const s of db.getLiveStreams().filter(s => String(s.user_id) === String(id))) await endStream(s.room, id, true);
+  db.updateUser(id, { role: 'viewer', approved: 0 });
+  res.json({ success: true });
+}
+
+async function deleteUser(req, res) {
+  const id = req.body?.id ?? req.body?.userId, u = db.findUserById(id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  if (u.role === 'owner') return res.status(403).json({ error: 'Owner account protected.' });
+  for (const s of db.getLiveStreams().filter(s => String(s.user_id) === String(id))) await endStream(s.room, id, true);
+  db.deleteUser(id);
+  res.json({ success: true });
+}
+
+for (const prefix of ['/api/admin', '/api/admin/users']) {
+  app.post(`${prefix}/approve`, auth, ownerOnly, asyncRoute(approveUser));
+  app.post(`${prefix}/revoke`, auth, ownerOnly, asyncRoute(revokeUser));
+  app.post(`${prefix}/delete`, auth, ownerOnly, asyncRoute(deleteUser));
+}
+
+app.get('/api/admin/streams', auth, ownerOnly, (req, res) => res.json(db.getAllStreams().map(s => ({
+  ...s, host: db.findUserById(s.user_id)?.email || 'Unknown', viewers: getViewerCount(s.room)
+}))));
+
+async function adminStopStream(req, res) {
+  const room = clean(req.body?.room, 180);
+  if (!room) return res.status(400).json({ error: 'Room required.' });
+  if (!(await endStream(room, req.user.id, true))) return res.status(404).json({ error: 'Stream not found.' });
+  res.json({ success: true });
+}
+app.post('/api/admin/stop', auth, ownerOnly, asyncRoute(adminStopStream));
+app.post('/api/admin/streams/stop', auth, ownerOnly, asyncRoute(adminStopStream));
+
+app.post('/api/stream/start', auth, requireHost, asyncRoute(async (req, res) => {
+  if (db.getLiveStreams().some(s => String(s.user_id) === String(req.user.id))) return res.status(409).json({ error: 'You already have an active stream.' });
+  const title = clean(req.body?.title || 'HILLIX LIVE Stream', 100), room = `hillix-${req.user.id}-${crypto.randomUUID()}`;
+  const token = await issueLiveKitToken({ identity: req.user.id, name: req.user.firstName || req.user.email, room, canPublish: true, canSubscribe: true });
+  db.addStream({ room, title, user_id: req.user.id, host_email: req.user.email, started_at: Date.now() });
+  res.json({ success: true, room, url: LIVEKIT_URL, token });
+}));
+
+app.post('/api/stream/stop', auth, asyncRoute(async (req, res) => {
+  const room = clean(req.body?.room, 180);
+  if (!room) return res.status(400).json({ error: 'Room required.' });
+  const s = liveStream(room);
+  if (!s) return res.json({ success: true });
+  if (String(s.user_id) !== String(req.user.id) && req.user.role !== 'owner') return res.status(403).json({ error: 'Cannot stop this stream.' });
+  await endStream(room, req.user.id, req.user.role === 'owner');
+  res.json({ success: true });
+}));
+
+app.get('/api/streams/live', (req, res) => res.json(db.getLiveStreams().map(s => {
+  const h = db.findUserById(s.user_id);
+  return {
+    room: s.room, title: s.title, host: h?.firstName || h?.email || s.host_email, hostId: s.user_id,
+    avatar: h?.avatar || '', followers: db.getFollowers(s.user_id).length,
+    likes: db.getLikeCount(s.room), coins: Number(h?.coins || 0), viewers: getViewerCount(s.room)
+  };
+})));
+
+app.post('/api/stream/join', auth, asyncRoute(async (req, res) => {
+  const room = clean(req.body?.room, 180);
+  if (!liveStream(room)) return res.status(404).json({ error: 'Stream is no longer live.' });
+  const token = await issueLiveKitToken({ identity: req.user.id, name: req.user.firstName || req.user.email, room, canPublish: false, canSubscribe: true });
+  res.json({ success: true, url: LIVEKIT_URL, token });
+}));
+
+app.post('/api/viewer/heartbeat', auth, (req, res) => {
+  const room = clean(req.body?.room, 180);
+  if (!liveStream(room)) { liveViewers.delete(room); return res.status(404).json({ error: 'Stream ended.' }); }
+  if (!liveViewers.has(room)) liveViewers.set(room, new Map());
+  liveViewers.get(room).set(String(req.user.id), Date.now());
+  res.json({ success: true, viewers: getViewerCount(room) });
+});
+
+app.get('/api/viewers/:room', (req, res) => {
+  const room = clean(req.params.room, 180);
+  res.json({ count: liveStream(room) ? getViewerCount(room) : 0 });
+});
+
+app.post('/api/cohost/request', auth, (req, res) => {
+  const room = clean(req.body?.room, 180), s = liveStream(room);
+  if (!s) return res.status(404).json({ error: 'Stream ended.' });
+  if (String(s.user_id) === String(req.user.id)) return res.status(400).json({ error: 'You are already the host.' });
+  res.json({ success: true, request: db.requestCohost(room, req.user.id) });
+});
+
+app.get('/api/cohost/status/:room', auth, (req, res) => {
+  const room = clean(req.params.room, 180);
+  if (!liveStream(room)) return res.json({ status: 'ended' });
+  res.json({ status: db.getCohostRequest(room, req.user.id)?.status || 'none' });
+});
+
+app.get('/api/cohost/requests/:room', auth, (req, res) => {
+  const room = clean(req.params.room, 180), s = liveStream(room);
+  if (!s) return res.status(404).json({ error: 'Stream ended.' });
+  if (String(s.user_id) !== String(req.user.id) && req.user.role !== 'owner') return res.status(403).json({ error: 'Host access required.' });
+  res.json(db.getCohostRequests(room).map(r => ({
+    ...r, email: db.findUserById(r.user_id)?.email || 'Unknown', avatar: db.findUserById(r.user_id)?.avatar || ''
+  })));
+});
+
+function changeCohostStatus(status) {
+  return (req, res) => {
+    const room = clean(req.body?.room, 180), s = liveStream(room);
+    if (!s) return res.status(404).json({ error: 'Stream ended.' });
+    if (String(s.user_id) !== String(req.user.id) && req.user.role !== 'owner') return res.status(403).json({ error: 'Host access required.' });
+    if (!db.setCohostStatus(room, req.body?.userId, status)) return res.status(404).json({ error: 'Request not found.' });
+    res.json({ success: true });
+  };
+}
+app.post('/api/cohost/approve', auth, changeCohostStatus('approved'));
+app.post('/api/cohost/decline', auth, changeCohostStatus('declined'));
+
+app.post('/api/cohost/join', auth, asyncRoute(async (req, res) => {
+  const room = clean(req.body?.room, 180);
+  if (!liveStream(room)) return res.status(404).json({ error: 'Stream ended.' });
+  if (db.getCohostRequest(room, req.user.id)?.status !== 'approved') return res.status(403).json({ error: 'Co-host request not approved.' });
+  const token = await issueLiveKitToken({ identity: req.user.id, name: req.user.firstName || req.user.email, room, canPublish: true, canSubscribe: true });
+  res.json({ success: true, url: LIVEKIT_URL, token });
+}));
+
+app.post('/api/cohost/leave', auth, (req, res) => {
+  const room = clean(req.body?.room, 180);
+  if (db.getCohostRequest(room, req.user.id)?.status === 'approved') db.setCohostStatus(room, req.user.id, 'ended');
+  res.json({ success: true });
+});
+
+app.get('/api/chat/:room', auth, (req, res) => {
+  const room = clean(req.params.room, 180);
+  res.json(liveStream(room) ? db.getChat(room) : []);
+});
+
+app.post('/api/chat/:room', auth, (req, res) => {
+  const room = clean(req.params.room, 180), text = clean(req.body?.text, 500);
+  if (!liveStream(room)) return res.status(404).json({ error: 'Stream ended.' });
+  if (!text) return res.status(400).json({ error: 'Message cannot be empty.' });
+  res.json({ success: true, message: db.addChat(room, req.user.firstName || req.user.email, text) });
+});
+
+const giftTypes = [
+  { id: 'rose', name: 'Rose', icon: '🌹', price: 10 }, { id: 'heart', name: 'Heart', icon: '❤️', price: 20 },
+  { id: 'star', name: 'Star', icon: '⭐', price: 50 }, { id: 'diamond', name: 'Diamond', icon: '💎', price: 100 },
+  { id: 'crown', name: 'Crown', icon: '👑', price: 250 }, { id: 'rocket', name: 'Rocket', icon: '🚀', price: 500 },
+  { id: 'lion', name: 'Lion', icon: '🦁', price: 1000 }, { id: 'fire', name: 'Fire', icon: '🔥', price: 5 },
+  { id: 'coffee', name: 'Coffee', icon: '☕', price: 15 }, { id: 'balloon', name: 'Balloon', icon: '🎈', price: 30 }
+];
+app.get('/api/gift/types', (req, res) => res.json(giftTypes));
+
+app.post('/api/gift/send', auth, (req, res) => {
+  const room = clean(req.body?.room, 180), s = liveStream(room);
+  if (!s) return res.status(404).json({ error: 'Stream ended.' });
+  const gift = giftTypes.find(g => g.id === clean(req.body?.giftId, 50));
+  if (!gift) return res.status(400).json({ error: 'Invalid gift.' });
+  if (String(s.user_id) === String(req.user.id)) return res.status(400).json({ error: 'You cannot gift yourself.' });
+  const sender = db.findUserById(req.user.id), host = db.findUserById(s.user_id);
+  if (!sender || !host) return res.status(404).json({ error: 'User not found.' });
+  try {
+    const result = db.sendGift(sender.id, host.id, { room, fromEmail: sender.firstName || sender.email, toEmail: host.email, icon: gift.icon, name: gift.name, price: gift.price });
+    res.json({ success: true, coinsLeft: result.coinsLeft });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+app.get('/api/gift/list/:room', auth, (req, res) => {
+  const room = clean(req.params.room, 180);
+  res.json(liveStream(room) ? db.getGifts(room) : []);
+});
+
+app.get('/api/gift/feed/:room', (req, res) => res.json(db.getGifts(clean(req.params.room, 180)).slice(-50)));
+
+const targetIdFrom = req => req.body?.userId ?? req.body?.targetId;
+const followingList = userId => db.getUsers()
+  .filter(u => String(u.id) !== String(userId) && db.isFollowing(userId, u.id))
+  .map(u => ({ id: u.id, email: u.email, firstName: u.firstName || u.email.split('@')[0], avatar: u.avatar || '' }));
+
+app.post('/api/follow', auth, (req, res) => {
+  const id = targetIdFrom(req);
+  if (id == null || id === '') return res.status(400).json({ error: 'User ID required.' });
+  if (String(id) === String(req.user.id)) return res.status(400).json({ error: 'You cannot follow yourself.' });
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  db.follow(req.user.id, id);
+  res.json({ success: true, following: true, followers: db.getFollowers(id).length });
+});
+
+app.post('/api/unfollow', auth, (req, res) => {
+  const id = targetIdFrom(req);
+  if (id == null || id === '') return res.status(400).json({ error: 'User ID required.' });
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  db.unfollow(req.user.id, id);
+  res.json({ success: true, following: false, followers: db.getFollowers(id).length });
+});
+
+app.get('/api/follow/status/:userId', auth, (req, res) => {
+  const id = req.params.userId;
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  res.json({ following: db.isFollowing(req.user.id, id), followers: db.getFollowers(id).length });
+});
+
+app.get('/api/follow-status', auth, (req, res) => {
+  const id = req.query.targetId;
+  if (!id || !db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  res.json({ following: db.isFollowing(req.user.id, id) });
+});
+
+app.get('/api/followers/:userId', auth, (req, res) => {
+  const id = req.params.userId;
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  res.json(db.getFollowers(id).map(f => db.findUserById(f.follower_id)).filter(Boolean).map(u => ({ id: u.id, email: u.email, firstName: u.firstName || u.email.split('@')[0], avatar: u.avatar || '' })));
+});
+
+app.get('/api/following/:userId', auth, (req, res) => {
+  const id = req.params.userId;
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  const following = followingList(id);
+  res.json({ following, count: following.length });
+});
+
+app.get('/api/follow/counts/:userId', auth, (req, res) => {
+  const id = req.params.userId;
+  if (!db.findUserById(id)) return res.status(404).json({ error: 'User not found.' });
+  res.json({ followers: db.getFollowers(id).length, following: followingList(id).length });
+});
+
+app.post('/api/favorite', auth, (req, res) => {
+  const videoId = clean(req.body?.videoId, 100);
+  if (!videoId || !db.findVideo(videoId)) return res.status(404).json({ error: 'Video not found.' });
+  const result = db.toggleFavorite(req.user.id, videoId);
+  res.json({ success: true, ...result });
+});
+
+app.get('/api/profile/:userId', auth, (req, res) => {
+  const id = clean(req.params.userId, 100);
+  const u = db.findUserById(id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  res.json({
+    id: u.id, email: u.email, firstName: u.firstName || u.email.split('@')[0], lastName: u.lastName || '',
+    age: Number(u.age || 0), gender: u.gender || '', description: u.description || '', avatar: u.avatar || '',
+    followers: db.getFollowers(id).length, following: db.getFollowing(id).length,
+    totalLikes: db.getTotalLikesForUser(id), favorites: db.getFavoriteCountForUser(id),
+    videos: db.getMyVideos(id).map(videoPublic)
+  });
+});
+
+app.get('/api/dm/inbox', auth, (req, res) => res.json(db.getInboxList(req.user.id)));
+
+app.get('/api/dm/users', auth, (req, res) => {
+  const q = clean(req.query.q || '', 80).toLowerCase();
+  const list = db.getUsers()
+    .filter(u => String(u.id) !== String(req.user.id))
+    .filter(u => !q || (u.firstName || '').toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+    .map(u => ({ id: u.id, email: u.email, firstName: u.firstName || u.email.split('@')[0], avatar: u.avatar || '' }));
+  res.json(list);
+});
+
+app.get('/api/dm/:userId', auth, (req, res) => {
+  const otherId = clean(req.params.userId, 100);
+  const other = db.findUserById(otherId);
+  if (!other) return res.status(404).json({ error: 'User not found.' });
+  db.markDMRead(req.user.id, otherId);
+  res.json({
+    other: { id: other.id, email: other.email, firstName: other.firstName || other.email.split('@')[0], avatar: other.avatar || '' },
+    messages: db.getDMHistory(req.user.id, otherId)
+  });
+});
+
+app.post('/api/dm/:userId', auth, (req, res) => {
+  const otherId = clean(req.params.userId, 100);
+  const text = clean(req.body?.text, 1000);
+  if (!text) return res.status(400).json({ error: 'Message cannot be empty.' });
+  try {
+    const msg = db.sendDM(req.user.id, otherId, text);
+    res.json({ success: true, message: msg });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+app.get('/api/notifications', auth, (req, res) => res.json(db.getNotifications?.(req.user.id) || []));
+app.post('/api/notifications/read', auth, (req, res) => { db.markNotificationsRead?.(req.user.id); res.json({ success: true }); });
+
+for (const [route, action] of [['/api/like', 'likeRoom'], ['/api/like/tap', 'tapLike'], ['/api/unlike', 'unlikeRoom']]) {
+  app.post(route, auth, (req, res) => {
+    const room = clean(req.body?.room, 180);
+    if (room.startsWith('video-')) {
+      const vid = room.slice(6);
+      const video = db.findVideo(vid);
+      if (video) {
+        if (action === 'unlikeRoom') video.likes = Math.max(0, Number(video.likes || 0) - 1);
+        else video.likes = Number(video.likes || 0) + 1;
+        return res.json({ success: true, liked: action !== 'unlikeRoom', count: video.likes });
+      }
+    }
+    if (!liveStream(room)) return res.status(404).json({ error: 'Stream ended.' });
+    const count = db[action](room, req.user.id);
+    res.json({ success: true, liked: action !== 'unlikeRoom', count });
+  });
+}
+app.get('/api/likes/:room', (req, res) => res.json({ count: db.getLikeCount(clean(req.params.room, 180)) }));
+
+app.get('/api/videos/:id/comments', (req, res) => {
+  const video = db.findVideo(req.params.id);
+  if (!video) return res.status(404).json({ error: 'Video not found.' });
+  res.json(db.getVideoComments(req.params.id));
+});
+
+app.post('/api/videos/:id/comments', auth, (req, res) => {
+  const video = db.findVideo(req.params.id);
+  if (!video) return res.status(404).json({ error: 'Video not found.' });
+  const text = clean(req.body?.text, 500);
+  if (!text) return res.status(400).json({ error: 'Comment cannot be empty.' });
+  const comment = db.addVideoComment(req.params.id, req.user, text);
+  res.status(201).json({ success: true, comment });
+});
+
+const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
+const CLOUD_KEY = process.env.CLOUDINARY_API_KEY;
+const CLOUD_SECRET = process.env.CLOUDINARY_API_SECRET;
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
+const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
+
+const allowedMedia = new Map([
+  ['video/mp4', 'mp4'], ['video/webm', 'webm'], ['audio/webm', 'webm'],
+  ['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'], ['image/gif', 'gif']
+]);
+
+async function uploadToCloudinary(bytes, mimeType) {
+  if (!CLOUD_NAME || !CLOUD_KEY || !CLOUD_SECRET) throw Error('Cloudinary credentials are missing.');
+  const resourceType = mimeType.startsWith('image/') ? 'image' : 'video';
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'hillix-live/uploads';
+  const toSign = `folder=${folder}&timestamp=${timestamp}${CLOUD_SECRET}`;
+  const signature = crypto.createHash('sha1').update(toSign).digest('hex');
+  const ext = allowedMedia.get(mimeType) || 'bin';
+  const form = new FormData();
+  form.append('file', new Blob([bytes], { type: mimeType }), `upload.${ext}`);
+  form.append('api_key', CLOUD_KEY);
+  form.append('timestamp', String(timestamp));
+  form.append('folder', folder);
+  form.append('signature', signature);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/${resourceType}/upload`,
+    { method: 'POST', body: form, signal: AbortSignal.timeout(300000) }
+  );
+  const result = await response.json();
+  if (!response.ok || !result.secure_url) {
+    console.error('Cloudinary upload failed:', result);
+    throw Error(result?.error?.message || 'Cloudinary could not save the media.');
+  }
+  return { url: result.secure_url, publicId: result.public_id };
+}
+
+app.get('/api/videos', (req, res) => res.json(db.getVideos(clean(req.query.category, 40)).map(videoPublic)));
+app.get('/api/videos/mine', auth, (req, res) => res.json(db.getMyVideos(req.user.id).map(videoPublic)));
+
+app.post('/api/videos', auth, requireHost, asyncRoute(async (req, res) => {
+  const title = clean(req.body?.title, 100), description = clean(req.body?.description, 500), category = clean(req.body?.category || 'general', 40);
+  if (!title) return res.status(400).json({ error: 'Enter a title before publishing.' });
+  if (!['general', 'drama', 'music', 'gaming', 'comedy'].includes(category)) return res.status(400).json({ error: 'Invalid category.' });
+  const input = req.body?.data;
+  if (typeof input !== 'string') return res.status(400).json({ error: 'Select a video, audio, or photo.' });
+
+  const match = /^data:(video\/(?:mp4|webm)|audio\/webm|image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input);
+  if (!match) return res.status(400).json({ error: 'Use MP4, WebM, audio WebM, JPG, PNG, WebP, or GIF.' });
+
+  const mimeType = match[1], bytes = Buffer.from(match[2], 'base64');
+  if (!bytes.length || bytes.length > MAX_MEDIA_BYTES) return res.status(413).json({ error: 'Media must be between 1 byte and 100 MB.' });
+  if (bytes.toString('base64') !== match[2]) return res.status(400).json({ error: 'Invalid media encoding.' });
+
+  const valid =
+    mimeType === 'video/mp4' ? bytes.length > 12 && bytes.toString('ascii', 4, 8) === 'ftyp' :
+    (mimeType === 'video/webm' || mimeType === 'audio/webm') ? bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) :
+    mimeType === 'image/png' ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) :
+    mimeType === 'image/jpeg' ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 :
+    mimeType === 'image/webp' ? bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP' :
+    ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6));
+
+  if (!valid) return res.status(400).json({ error: 'File content does not match its format.' });
+
+  const uploaded = await uploadToCloudinary(bytes, mimeType);
+  const mediaType = mimeType.startsWith('image/') ? 'image' : (mimeType.startsWith('audio/') ? 'audio' : 'video');
+  const video = db.addVideo({
+    title, description, category, user_id: req.user.id,
+    mediaType, mimeType, cloudinaryUrl: uploaded.url, cloudinaryPublicId: uploaded.publicId
+  });
+  res.status(201).json({ success: true, video: videoPublic(video) });
+}));
+
+app.get('/api/videos/:id/media', (req, res) => {
+  const video = db.findVideo(req.params.id);
+  if (!video || !video.published) return res.status(404).json({ error: 'Media not found.' });
+  if (video.cloudinaryUrl) {
+    const url = video.cloudinaryUrl;
+    if (!/^https:\/\/res\.cloudinary\.com\//.test(url)) return res.status(404).json({ error: 'Invalid media URL.' });
+    return res.redirect(302, url);
+  }
+  const filename = String(video.filename || '');
+  if (!/^[a-f0-9-]{36}\.(mp4|webm|jpg|png|webp|gif)$/.test(filename)) return res.status(404).json({ error: 'Media file not found.' });
+  const file = path.join(UPLOAD_DIR, filename);
+  if (!fs.existsSync(file)) return res.status(404).json({ error: 'Media file missing from storage.' });
+  res.setHeader('Cache-Control', 'public,max-age=3600');
+  res.type(video.mimeType || 'application/octet-stream');
+  res.sendFile(file);
+});
+
+app.use((error, req, res, next) => {
+  console.error('Server error:', error);
+  if (res.headersSent) return next(error);
+  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Upload too large. Maximum file size is 100 MB.' });
+  res.status(500).json({ error: error.message || 'An unexpected server error occurred.' });
+});
+
+async function setupOwner() {
+  if (!validEmail(OWNER_EMAIL)) throw Error('Invalid OWNER_EMAIL.');
+  const owner = db.findUserByEmail(OWNER_EMAIL);
+  if (!owner) {
+    db.addUser({ email: OWNER_EMAIL, password: await bcrypt.hash(OWNER_PASSWORD, 12), role: 'owner', approved: 1, coins: 0, firstName: 'Owner' });
+    console.log('Owner account created.');
+  } else if (owner.role !== 'owner') {
+    throw Error('OWNER_EMAIL belongs to a non-owner account.');
+  }
+}
+
+setupOwner()
+  .then(() => app.listen(PORT, () => console.log(`HILLIX LIVE running on port ${PORT}`)))
+  .catch(e => { console.error('HILLIX LIVE startup failed:', e); process.exit(1); });
