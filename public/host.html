@@ -93,7 +93,8 @@ h1,h2,h3{color:#f5c84b}
 .live-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
 .live-video-grid{width:100%;height:100%;display:grid;gap:2px}
 .live-video-grid.two{grid-template-columns:1fr 1fr}
-.live-video-grid video{width:100%;height:100%;object-fit:cover;background:#111}
+.live-video-grid video{width:100%;height:100%;object-fit:cover;background:#111;display:none}
+.live-video-grid video.active{display:block}
 .live-top-head{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:10}
 .host-pill{display:flex;align-items:center;gap:8px;background:#000a;padding:5px 10px 5px 5px;border-radius:30px}
 .host-pill img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b}
@@ -186,12 +187,12 @@ h1,h2,h3{color:#f5c84b}
 
 <main id="homeFeed"></main>
 
-<!-- TIKTOK LIVE ROOM -->
+<!-- TIKTOK LIVE ROOM (no empty player when live) -->
 <div class="live-room" id="liveRoom">
   <div class="live-stage">
     <div class="live-video-grid" id="liveVideoGrid">
-      <video id="remoteVideo" autoplay playsinline controls></video>
-      <video id="cohostRemoteVideo" autoplay playsinline controls hidden></video>
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="cohostRemoteVideo" autoplay playsinline></video>
     </div>
     <div class="live-top-head">
       <div class="host-pill">
@@ -382,7 +383,7 @@ function setAuthMode(mode){
 }
 
 $('forgotBtn').onclick = () => { $('forgotEmail').value = $('email').value.trim(); setAuthMode('forgot'); text('authMsg',''); };
-$('sendCodeBtn').onclick = async () => { const email=$('email').value.trim(); if(!email)return text('authMsg','Enter email first.'); try{ const res=await api('/api/auth/send-code',{method:'POST',auth:false,body:JSON.stringify({email})}); text('authMsg',res.mailSent?'Code sent to email.':'Code generated (check log if SMTP not set).'); }catch(e){ text('authMsg',e.message); } };
+$('sendCodeBtn').onclick = async () => { const email=$('email').value.trim(); if(!email)return text('authMsg','Enter email first.'); try{ const res=await api('/api/auth/send-code',{method:'POST',auth:false,body:JSON.stringify({email})}); text('authMsg',res.mailSent?'Code sent to email.':'Code generated.'); }catch(e){ text('authMsg',e.message); } };
 $('sendResetBtn').onclick = async () => { const email=$('forgotEmail').value.trim(); try{ const res=await api('/api/auth/forgot-password',{method:'POST',auth:false,body:JSON.stringify({email})}); text('authMsg',res.mailSent?'Reset code & link sent.':'Reset code generated.'); }catch(e){ text('authMsg',e.message); } };
 $('doResetBtn').onclick = async () => { try{ await api('/api/auth/reset-password',{method:'POST',auth:false,body:JSON.stringify({email:$('forgotEmail').value.trim(),code:$('resetCode').value.trim(),newPassword:$('newPassword').value})}); text('authMsg','Password reset! Log in now.'); setAuthMode('login'); }catch(e){ text('authMsg',e.message); } };
 
@@ -534,7 +535,6 @@ window.addEventListener('keydown', e => {
  if(e.key === 'ArrowUp'){ e.preventDefault(); const n=Math.max(0,shortIndex-1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
 });
 
-/* COMMENTS */
 async function openComments(videoId, commentBtn){
  activeCommentVideoId = videoId; $('commentsDrawer').classList.add('open');
  const box = $('commentsList'); box.textContent = 'Loading...';
@@ -553,10 +553,24 @@ $('commentForm').onsubmit = async e => {
  try{ const res=await api('/api/videos/'+encodeURIComponent(activeCommentVideoId)+'/comments',{method:'POST',body:JSON.stringify({text:textVal})}); input.value=''; const current=shorts.find(x=>String(x.id)===String(activeCommentVideoId)); if(current&&res.count!==undefined) current.comments=res.count; await openComments(activeCommentVideoId); }catch(err){ alert(err.message); }
 };
 
-/* LIVE ROOM */
+/* LIVE ROOM — hides empty player until video track arrives */
+function showLiveVideo(elId){
+ const v = $(elId); v.classList.add('active');
+ $('liveVideoGrid').classList.add('two');
+ if($('cohostRemoteVideo').classList.contains('active')) $('cohostRemoteVideo').hidden = false;
+}
+function showCohostVideo(){
+ const v = $('cohostRemoteVideo'); v.classList.add('active');
+ $('liveVideoGrid').classList.add('two');
+}
+
 async function watchLive(roomId){
  currentLiveRoom = roomId;
  $('liveRoom').classList.add('open');
+ $('remoteVideo').classList.remove('active');
+ $('cohostRemoteVideo').classList.remove('active');
+ $('liveVideoGrid').classList.remove('two');
+
  const list = await api('/api/streams/live',{auth:false});
  const s = list.find(x=>x.room===roomId);
  $('lvHostName').textContent = (s?.host || 'Host').split('@')[0];
@@ -568,8 +582,18 @@ async function watchLive(roomId){
  const r = new LivekitClient.Room(); room = r;
  r.on(LivekitClient.RoomEvent.TrackSubscribed, track => {
   if(!track.mediaStreamTrack) return;
-  if(track.kind === 'video') $('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
-  if(track.kind === 'audio'){ const a=new Audio(); a.autoplay=true; a.srcObject=new MediaStream([track.mediaStreamTrack]); a.play().catch(()=>{}); }
+  if(track.kind === 'video'){
+   if(!$('remoteVideo').classList.contains('active')){
+    $('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
+    showLiveVideo('remoteVideo');
+   }else{
+    $('cohostRemoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
+    showCohostVideo();
+   }
+  }
+  if(track.kind === 'audio'){
+   const a=new Audio(); a.autoplay=true; a.srcObject=new MediaStream([track.mediaStreamTrack]); a.play().catch(()=>{});
+  }
  });
  await r.connect(join.url, join.token);
 
@@ -620,7 +644,7 @@ $('lvHeartBtn').onclick = async () => {
  $('heartsLayer').appendChild(h); setTimeout(()=>h.remove(),2200);
 };
 $('lvChatForm').onsubmit = async e => { e.preventDefault(); const t=$('lvChatInput').value.trim(); if(!t||!currentLiveRoom)return; await api('/api/chat/'+encodeURIComponent(currentLiveRoom),{method:'POST',body:JSON.stringify({text:t})}); $('lvChatInput').value=''; };
-$('lvCloseBtn').onclick = () => { $('liveRoom').classList.remove('open'); clearInterval(roomPollTimer); clearInterval(roomChatTimer); if(room){ room.disconnect(); room=null; } currentLiveRoom=''; };
+$('lvCloseBtn').onclick = () => { $('liveRoom').classList.remove('open'); clearInterval(roomPollTimer); clearInterval(roomChatTimer); if(room){ room.disconnect(); room=null; } currentLiveRoom=''; $('remoteVideo').classList.remove('active'); $('cohostRemoteVideo').classList.remove('active'); };
 
 /* LIVE HOST */
 async function startCamera(){
