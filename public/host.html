@@ -28,66 +28,14 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 #homeFeed::-webkit-scrollbar{display:none}
 .short-slide{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
 .short-slide video,.short-slide audio{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-
-/* ROUND WATERMARK AT END OF VIDEO (like TikTok) */
-.video-watermark{
- position:absolute;
- top:48%;
- left:50%;
- transform:translate(-50%,-50%);
- z-index:25;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- pointer-events:none;
- opacity:0;
- transition:opacity .35s ease;
- text-align:center;
-}
+.video-watermark{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s ease}
 .video-watermark.show{opacity:1}
-.video-watermark img{
- width:96px;
- height:96px;
- border-radius:50%;
- object-fit:cover;
- border:3px solid #f5c84b;
- box-shadow:0 8px 30px #000b;
- background:#111;
-}
-.video-watermark span{
- margin-top:8px;
- font-weight:900;
- font-size:15px;
- letter-spacing:.08em;
- color:#fff;
- text-shadow:0 2px 8px #000;
-}
-
-/* BOTTOM-LEFT ROUND WATERMARK WHEN FINISHED */
-.v-end-badge{
- position:absolute;
- left:14px;
- bottom:104px;
- z-index:30;
- display:none;
- align-items:center;
- gap:8px;
- background:#000a;
- padding:5px 10px 5px 5px;
- border-radius:30px;
- border:1px solid #ffffff33;
-}
+.video-watermark img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f5c84b;box-shadow:0 8px 30px #000b;background:#111}
+.video-watermark span{margin-top:8px;font-weight:900;font-size:15px;letter-spacing:.08em;color:#fff;text-shadow:0 2px 8px #000}
+.v-end-badge{position:absolute;left:14px;bottom:104px;z-index:30;display:none;align-items:center;gap:8px;background:#000a;padding:5px 10px 5px 5px;border-radius:30px;border:1px solid #ffffff33}
 .v-end-badge.show{display:flex}
-.v-end-badge img{
- width:34px;
- height:34px;
- border-radius:50%;
- object-fit:cover;
- border:2px solid #f5c84b;
-}
+.v-end-badge img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b}
 .v-end-badge span{font-size:12px;font-weight:900;color:#f5c84b}
-
 .v-action-bar{position:absolute;right:12px;bottom:84px;z-index:40;display:flex;flex-direction:column;gap:14px;align-items:center}
 .v-btn{min-width:58px;height:62px;border-radius:16px;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:4px;line-height:1.15}
 .v-btn span.ico{font-size:20px;margin-bottom:1px}
@@ -137,6 +85,7 @@ h1,h2,h3{color:#f5c84b}
 .fx-btn{background:#2a2b33;color:#fff;padding:9px;font-size:12px}
 .fx-btn.active{background:#f5c84b;color:#17130b}
 #cameraCapture{width:100%;max-height:50vh;background:#000;border-radius:12px;transform:scaleX(-1)}
+.auth-link{background:none;color:#f5c84b;padding:4px;font-size:12px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -147,7 +96,9 @@ h1,h2,h3{color:#f5c84b}
     <div id="loginFields">
       <input id="email" type="email" placeholder="Email" style="margin-bottom:8px">
       <input id="password" type="password" placeholder="Password">
+      <p style="margin:8px 0"><button type="button" class="auth-link" id="forgotBtn">Forgot password?</button></p>
     </div>
+
     <div id="registerFields" hidden>
       <input id="firstName" placeholder="First Name (required)" style="margin-bottom:8px">
       <input id="lastName" placeholder="Second Name (required)" style="margin-bottom:8px">
@@ -163,7 +114,19 @@ h1,h2,h3{color:#f5c84b}
         <input id="registerPic" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
       </label>
       <img id="registerPicPreview" alt="" style="display:none;width:64px;height:64px;border-radius:50%;object-fit:cover;margin:6px 0">
+      <p style="margin:8px 0"><button type="button" id="sendCodeBtn">Send Email Code</button></p>
+      <input id="verifyCode" placeholder="Enter 6-digit code sent to email" style="margin-bottom:8px">
     </div>
+
+    <div id="forgotFields" hidden>
+      <p style="color:#ddd;font-size:13px">Enter your email to receive a reset code and reset link:</p>
+      <input id="forgotEmail" type="email" placeholder="Your account email" style="margin-bottom:8px">
+      <p><button type="button" id="sendResetBtn">Send Reset Code / Link</button></p>
+      <input id="resetCode" placeholder="Reset code from email" style="margin-bottom:8px">
+      <input id="newPassword" type="password" placeholder="New password (8+ chars)" style="margin-bottom:8px">
+      <p><button type="button" id="doResetBtn">Reset Password</button></p>
+    </div>
+
     <p><button id="loginBtn">Log in</button> <button id="registerBtn" style="background:#333;color:#fff">Register</button></p>
     <div class="msg" id="authMsg"></div>
   </div>
@@ -305,6 +268,7 @@ let token = localStorage.getItem('hillix_token') || '';
 let me = null, camera = null, room = null, roomName = '', shorts = [], shortIndex = 0, viewedProfileId = '', inRegister = false, registerPicData = '';
 let activeCommentVideoId = '';
 let uploadMode = 'upload', cameraStream = null, mediaRecorder = null, recordedChunks = [], recordedFile = null, selectedMusic = null, selectedFx = 'none', previewURL = null, audioURL = null;
+
 const text = (id,v) => $(id).textContent = String(v ?? '');
 const el = (tag,v) => { const x = document.createElement(tag); if(v!==undefined) x.textContent=v; return x; };
 
@@ -323,34 +287,70 @@ $('registerPic').onchange = () => {
  r.onload = () => { registerPicData = r.result; $('registerPicPreview').src = r.result; $('registerPicPreview').style.display='block'; };
  r.readAsDataURL(f);
 };
-function setAuthMode(reg){
- inRegister = reg;
- $('loginFields').hidden = reg;
- $('registerFields').hidden = !reg;
- $('loginBtn').textContent = reg ? 'Switch to Login' : 'Log in';
- $('registerBtn').textContent = reg ? 'Create Account' : 'Register';
+
+function setAuthMode(mode){
+ inRegister = mode === 'register';
+ $('loginFields').hidden = mode !== 'login';
+ $('registerFields').hidden = mode !== 'register';
+ $('forgotFields').hidden = mode !== 'forgot';
+ $('loginBtn').textContent = inRegister ? 'Switch to Login' : 'Log in';
+ $('registerBtn').textContent = inRegister ? 'Create Account' : 'Register';
 }
+
+$('forgotBtn').onclick = () => { setAuthMode('forgot'); text('authMsg',''); };
+$('sendCodeBtn').onclick = async () => {
+ const email = $('email').value.trim();
+ if(!email) return text('authMsg','Enter your email first.');
+ try{
+  const res = await api('/api/auth/send-code',{method:'POST',auth:false,body:JSON.stringify({email})});
+  text('authMsg', res.mailSent ? 'Code sent to your email.' : 'Code generated (check server log if email not configured).');
+ }catch(e){ text('authMsg', e.message); }
+};
+
+$('sendResetBtn').onclick = async () => {
+ const email = $('forgotEmail').value.trim();
+ if(!email) return text('authMsg','Enter your email.');
+ try{
+  const res = await api('/api/auth/forgot-password',{method:'POST',auth:false,body:JSON.stringify({email})});
+  text('authMsg', res.mailSent ? 'Reset code & link sent to your email.' : 'Reset code generated (check server log if email not configured).');
+ }catch(e){ text('authMsg', e.message); }
+};
+
+$('doResetBtn').onclick = async () => {
+ const email = $('forgotEmail').value.trim();
+ const code = $('resetCode').value.trim();
+ const newPassword = $('newPassword').value;
+ if(!email || !code || newPassword.length < 8) return text('authMsg','Enter email, reset code, and new password (8+ chars).');
+ try{
+  await api('/api/auth/reset-password',{method:'POST',auth:false,body:JSON.stringify({email,code,newPassword})});
+  text('authMsg','Password reset! You can now log in.');
+  setAuthMode('login');
+ }catch(e){ text('authMsg', e.message); }
+};
+
 $('loginBtn').onclick = async () => {
- if(inRegister){ setAuthMode(false); return; }
+ if(inRegister){ setAuthMode('login'); return; }
  try{
   const d = await api('/api/login',{method:'POST',auth:false,body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
   token = d.token; localStorage.setItem('hillix_token',token); await loadMe();
  }catch(e){ text('authMsg',e.message); }
 };
+
 $('registerBtn').onclick = async () => {
- if(!inRegister){ setAuthMode(true); text('authMsg','Fill all required registration fields.'); return; }
+ if(!inRegister){ setAuthMode('register'); text('authMsg','Fill all required registration fields and enter the email code.'); return; }
  const firstName = $('firstName').value.trim(), lastName = $('lastName').value.trim();
  const age = Number($('age').value), gender = $('gender').value, description = $('description').value.trim();
- const email = $('email').value.trim(), password = $('password').value;
- if(!firstName||!lastName||!age||!gender||!description||!email||password.length<8){
-  text('authMsg','Enter First Name, Second Name, Age, Gender, Description, Email and Password (8+ chars).'); return;
+ const email = $('email').value.trim(), password = $('password').value, code = $('verifyCode').value.trim();
+ if(!firstName||!lastName||!age||!gender||!description||!email||password.length<8||!code){
+  text('authMsg','Fill all fields, password 8+ chars, and the 6-digit email code.'); return;
  }
  try{
-  await api('/api/register',{method:'POST',auth:false,body:JSON.stringify({firstName,lastName,age,gender,description,avatar:registerPicData,email,password,wantHost:true})});
+  await api('/api/register',{method:'POST',auth:false,body:JSON.stringify({firstName,lastName,age,gender,description,avatar:registerPicData,email,password,code,wantHost:true})});
   text('authMsg','Account created! Switch to Login and log in.');
-  setAuthMode(false);
+  setAuthMode('login');
  }catch(e){ text('authMsg',e.message); }
 };
+
 async function loadMe(){
  if(!token)return;
  try{
@@ -411,7 +411,6 @@ function renderFeed(){
   if(idx === 0) media.autoplay = true;
   slide.appendChild(media);
 
-  // ROUND HILLIX LIVE LOGO AT VIDEO END (like TikTok screenshot)
   const mark = el('div'); mark.className = 'video-watermark';
   const markImg = el('img'); markImg.src = '/assets/hillix-live-icon.png'; markImg.alt = 'HILLIX LIVE';
   const markTxt = el('span','HILLIX LIVE');
@@ -424,20 +423,10 @@ function renderFeed(){
   endBadge.append(badgeImg, badgeTxt);
   slide.appendChild(endBadge);
 
-  function showEndLogo(){
-   mark.classList.add('show');
-   endBadge.classList.add('show');
-  }
-  function hideEndLogo(){
-   mark.classList.remove('show');
-   endBadge.classList.remove('show');
-  }
-
+  function showEndLogo(){ mark.classList.add('show'); endBadge.classList.add('show'); }
+  function hideEndLogo(){ mark.classList.remove('show'); endBadge.classList.remove('show'); }
   media.addEventListener('ended', showEndLogo);
-  media.addEventListener('timeupdate', () => {
-   if(media.duration && media.currentTime >= media.duration - 0.4) showEndLogo();
-   else if(!media.ended && media.currentTime < media.duration - 0.6) hideEndLogo();
-  });
+  media.addEventListener('timeupdate', () => { if(media.duration && media.currentTime >= media.duration - 0.4) showEndLogo(); else if(!media.ended && media.currentTime < media.duration - 0.6) hideEndLogo(); });
   media.addEventListener('play', hideEndLogo);
 
   const bar = el('div'); bar.className = 'v-action-bar';
@@ -647,9 +636,7 @@ $('recordVideoBtn').onclick = () => {
  text('camMsg','Recording...');
  setTimeout(()=>{ if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); }, 15000);
 };
-$('stopRecBtn').onclick = () => {
- if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop();
-};
+$('stopRecBtn').onclick = () => { if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); };
 
 async function loadMusicLibrary(){
  const box = $('musicList'); box.textContent = 'Loading sounds...';
@@ -668,13 +655,8 @@ function renderMusicList(items, q=''){
   const info = el('div');
   info.append(el('strong', v.title || 'Sound'), el('small', 'by ' + (v.creator || 'Creator')));
   const useBtn = el('button', selectedMusic && String(selectedMusic.id)===String(v.id) ? '✓ Selected' : 'Use Sound');
-  useBtn.onclick = () => {
-   selectedMusic = v;
-   text('musicMsg', 'Selected sound: ' + (v.title || 'Sound'));
-   loadMusicLibrary();
-  };
-  row.append(info, useBtn);
-  box.appendChild(row);
+  useBtn.onclick = () => { selectedMusic = v; text('musicMsg', 'Selected sound: ' + (v.title || 'Sound')); loadMusicLibrary(); };
+  row.append(info, useBtn); box.appendChild(row);
  });
 }
 $('musicSearch').oninput = () => loadMusicLibrary();
@@ -696,7 +678,6 @@ function stopPreview(){
  v.removeAttribute('src'); a.removeAttribute('src');
 }
 $('stopPreview').onclick = stopPreview;
-
 $('previewBtn').onclick = async () => {
  stopPreview();
  const file = uploadMode === 'camera' ? recordedFile : $('mediaFile').files[0];
@@ -734,9 +715,7 @@ async function mixVideoWithSound(file, soundUrlOrFile, originalVol, addedVol, fx
  if(!window.MediaRecorder || !HTMLMediaElement.prototype.captureStream) throw Error('Mixing requires Chrome or Edge.');
  const mime = ['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
  if(!mime) throw Error('WebM export unsupported.');
-
- const v = document.createElement('video'); v.muted = true;
- v.src = URL.createObjectURL(file);
+ const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(file);
  let aurl = soundUrlOrFile instanceof File ? URL.createObjectURL(soundUrlOrFile) : soundUrlOrFile;
  const a = document.createElement('audio'); a.crossOrigin = 'anonymous'; a.src = aurl; a.loop = true;
  let ctx = null, rec = null;
@@ -747,46 +726,23 @@ async function mixVideoWithSound(file, soundUrlOrFile, originalVol, addedVol, fx
   const src = ctx.createMediaElementSource(v);
   const gain = ctx.createGain(); gain.gain.value = originalVol;
   src.connect(gain); gain.connect(dest);
-
   if(soundUrlOrFile){
    const asrc = ctx.createMediaElementSource(a);
    const ag = ctx.createGain(); ag.gain.value = addedVol;
-   if(fx === 'bass'){
-    const b = ctx.createBiquadFilter(); b.type='lowshelf'; b.frequency.value=120; b.gain.value=18;
-    asrc.connect(b); b.connect(ag);
-   } else if(fx === 'echo'){
-    const d = ctx.createDelay(); d.delayTime.value=0.25;
-    const fb = ctx.createGain(); fb.gain.value=0.35;
-    asrc.connect(ag); asrc.connect(d); d.connect(fb); fb.connect(d); d.connect(ag);
-   } else if(fx === 'reverb'){
-    const conv = ctx.createConvolver(); conv.buffer = makeReverbBuffer(ctx, 2, 2.5);
-    asrc.connect(conv); conv.connect(ag);
-   } else if(fx === 'highpass'){
-    const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900;
-    const hp2 = ctx.createBiquadFilter(); hp2.type='highshelf'; hp2.frequency.value=3000; hp2.gain.value=6;
-    asrc.connect(hp); hp.connect(hp2); hp2.connect(ag);
-   } else if(fx === 'slowed'){
-    a.playbackRate = 0.82;
-    asrc.connect(ag);
-   } else {
-    asrc.connect(ag);
-   }
+   if(fx === 'bass'){ const b = ctx.createBiquadFilter(); b.type='lowshelf'; b.frequency.value=120; b.gain.value=18; asrc.connect(b); b.connect(ag); }
+   else if(fx === 'echo'){ const d = ctx.createDelay(); d.delayTime.value=0.25; const fb = ctx.createGain(); fb.gain.value=0.35; asrc.connect(ag); asrc.connect(d); d.connect(fb); fb.connect(d); d.connect(ag); }
+   else if(fx === 'reverb'){ const conv = ctx.createConvolver(); conv.buffer = makeReverbBuffer(ctx, 2, 2.5); asrc.connect(conv); conv.connect(ag); }
+   else if(fx === 'highpass'){ const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900; const hp2 = ctx.createBiquadFilter(); hp2.type='highshelf'; hp2.frequency.value=3000; hp2.gain.value=6; asrc.connect(hp); hp.connect(hp2); hp2.connect(ag); }
+   else if(fx === 'slowed'){ a.playbackRate = 0.82; asrc.connect(ag); }
+   else asrc.connect(ag);
    ag.connect(dest);
   }
-
-  await ctx.resume();
-  await v.play();
-  if(soundUrlOrFile) await a.play();
-
+  await ctx.resume(); await v.play(); if(soundUrlOrFile) await a.play();
   const vtracks = v.captureStream().getVideoTracks();
   if(!vtracks.length) throw Error('Video capture unavailable.');
   const chunks = [];
   rec = new MediaRecorder(new MediaStream([...vtracks, ...dest.stream.getAudioTracks()]), {mimeType: mime, videoBitsPerSecond: 1800000});
-  const finished = new Promise((ok,fail)=>{
-   rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
-   rec.onerror=()=>fail(Error('Export failed'));
-   rec.onstop=()=>ok(new Blob(chunks,{type:'video/webm'}));
-  });
+  const finished = new Promise((ok,fail)=>{ rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; rec.onerror=()=>fail(Error('Export failed')); rec.onstop=()=>ok(new Blob(chunks,{type:'video/webm'})); });
   rec.start(1000);
   await new Promise((ok,fail)=>{ v.onended=ok; v.onerror=()=>fail(Error('Video playback failed')); });
   rec.stop();
@@ -815,9 +771,7 @@ async function publish(e){
  try{
   const soundFile = $('soundFile').files[0];
   const musicUrl = selectedMusic ? selectedMusic.url : null;
-  const needMix = f.type.startsWith('video/') && (
-   soundFile || musicUrl || $('originalVolume').value !== '100' || $('replaceSound').checked || selectedFx !== 'none'
-  );
+  const needMix = f.type.startsWith('video/') && (soundFile || musicUrl || $('originalVolume').value !== '100' || $('replaceSound').checked || selectedFx !== 'none');
   if(needMix){
    text('uploadMsg','Applying sound & effects...');
    const origVol = $('replaceSound').checked ? 0 : Number($('originalVolume').value)/100;
@@ -826,21 +780,8 @@ async function publish(e){
    if(f.size > 100*1024*1024) throw Error('Edited video exceeds 100 MB.');
   }
   text('uploadMsg','Uploading...');
-  const data = await new Promise((ok,fail)=>{
-   const r = new FileReader();
-   r.onload = () => ok(r.result);
-   r.onerror = () => fail(Error('File read failed.'));
-   r.readAsDataURL(f);
-  });
-  await api('/api/videos',{
-   method:'POST',
-   body: JSON.stringify({
-    title: $('title').value,
-    description: $('descriptionUpload').value,
-    category: $('category').value,
-    data
-   })
-  });
+  const data = await new Promise((ok,fail)=>{ const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(Error('File read failed.')); r.readAsDataURL(f); });
+  await api('/api/videos',{method:'POST',body: JSON.stringify({ title: $('title').value, description: $('descriptionUpload').value, category: $('category').value, data })});
   $('uploadForm').reset();
   recordedFile = null; selectedMusic = null; selectedFx = 'none';
   text('uploadMsg','✅ Published! Open Home to watch.');
