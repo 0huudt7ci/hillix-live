@@ -93,10 +93,11 @@ h1,h2,h3{color:#f5c84b}
   <div class="card">
     <img class="logo-img" src="/assets/hillix-live-icon.png" alt="HILLIX LIVE">
     <h2>HILLIX LIVE Login / Register</h2>
+
     <div id="loginFields">
       <input id="email" type="email" placeholder="Email" style="margin-bottom:8px">
       <input id="password" type="password" placeholder="Password">
-      <p style="margin:8px 0"><button type="button" class="auth-link" id="forgotBtn">Forgot password?</button></p>
+      <p style="margin:10px 0"><button type="button" class="auth-link" id="forgotBtn" hidden>Forgot password? Get reset code</button></p>
     </div>
 
     <div id="registerFields" hidden>
@@ -293,11 +294,17 @@ function setAuthMode(mode){
  $('loginFields').hidden = mode !== 'login';
  $('registerFields').hidden = mode !== 'register';
  $('forgotFields').hidden = mode !== 'forgot';
+ if(mode === 'login') $('forgotBtn').hidden = true;
  $('loginBtn').textContent = inRegister ? 'Switch to Login' : 'Log in';
  $('registerBtn').textContent = inRegister ? 'Create Account' : 'Register';
 }
 
-$('forgotBtn').onclick = () => { setAuthMode('forgot'); text('authMsg',''); };
+$('forgotBtn').onclick = () => {
+ $('forgotEmail').value = $('email').value.trim();
+ setAuthMode('forgot');
+ text('authMsg','');
+};
+
 $('sendCodeBtn').onclick = async () => {
  const email = $('email').value.trim();
  if(!email) return text('authMsg','Enter your email first.');
@@ -330,10 +337,17 @@ $('doResetBtn').onclick = async () => {
 
 $('loginBtn').onclick = async () => {
  if(inRegister){ setAuthMode('login'); return; }
+ const email = $('email').value.trim(), password = $('password').value;
+ if(!email || !password){ text('authMsg','Enter email and password.'); return; }
  try{
-  const d = await api('/api/login',{method:'POST',auth:false,body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
+  const d = await api('/api/login',{method:'POST',auth:false,body:JSON.stringify({email,password})});
   token = d.token; localStorage.setItem('hillix_token',token); await loadMe();
- }catch(e){ text('authMsg',e.message); }
+ }catch(e){
+  text('authMsg', e.message);
+  if(String(e.message).toLowerCase().includes('incorrect') || String(e.message).toLowerCase().includes('password')){
+   $('forgotBtn').hidden = false;
+  }
+ }
 };
 
 $('registerBtn').onclick = async () => {
