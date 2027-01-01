@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HILLIX LIVE — Short Dramas</title>
+<link rel="icon" type="image/png" href="/assets/hillix-live-icon.png">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -11,27 +12,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#fff;f
 button,input,textarea,select{font:inherit}
 button{border:0;border-radius:9px;padding:10px 14px;background:#f5c84b;color:#17130b;font-weight:800;cursor:pointer}
 input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border-radius:8px;padding:10px;width:100%}
-
-/* AUTH */
 #auth{position:fixed;inset:0;background:#090a0c;z-index:200;display:grid;place-items:center;padding:20px;overflow:auto}
 #auth.hidden{display:none!important}
-#auth .card{width:min(440px,100%);background:#191a20;border:1px solid #444;border-radius:14px;padding:18px;margin:auto}
-
-/* TOP BAR */
+#auth .card{width:min(440px,100%);background:#191a20;border:1px solid #444;border-radius:14px;padding:18px;margin:auto;text-align:center}
+#auth .card input,#auth .card select,#auth .card textarea{text-align:left}
+.logo-img{width:160px;max-width:78%;height:auto;display:block;margin:0 auto 10px;border-radius:12px}
 .top-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#000c,transparent);pointer-events:none}
 .top-bar *{pointer-events:auto}
-.top-brand{font-weight:900;font-size:16px;color:#f5c84b}
+.top-brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;color:#f5c84b}
+.top-brand img{height:38px;width:auto;border-radius:6px}
 .top-nav{display:flex;gap:6px;flex-wrap:wrap}
 .top-nav button{padding:8px 11px;font-size:12px;background:#22232b;color:#fff}
 .top-nav button.active{background:#f5c84b;color:#17130b}
-
-/* HOME SHORTS FEED */
 #homeFeed{position:fixed;inset:0;background:#000;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-ms-overflow-style:none}
 #homeFeed::-webkit-scrollbar{display:none}
 .short-slide{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
 .short-slide video,.short-slide audio{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-
-/* RIGHT VERTICAL ACTION BAR */
 .v-action-bar{position:absolute;right:12px;bottom:84px;z-index:40;display:flex;flex-direction:column;gap:14px;align-items:center}
 .v-btn{width:54px;height:54px;border-radius:50%;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:3px;line-height:1.1}
 .v-btn span{font-size:21px;margin-bottom:1px}
@@ -40,8 +36,6 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 .v-btn.faved{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
 .v-btn.saved{background:#3b82f6;border-color:#3b82f6}
 .v-btn:disabled{opacity:.5}
-
-/* BOTTOM CREATOR INFO */
 .v-bottom-info{position:absolute;left:14px;right:84px;bottom:18px;z-index:35;pointer-events:none}
 .v-bottom-info *{pointer-events:auto}
 .v-creator-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer}
@@ -49,8 +43,6 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 .v-creator-row strong{font-size:15px;text-shadow:0 1px 4px #000}
 .v-caption{font-size:13px;color:#f1f1f1;text-shadow:0 1px 4px #000;margin:0 0 4px;max-height:44px;overflow:hidden}
 .v-title{font-size:12px;color:#f5c84b;font-weight:800;text-shadow:0 1px 4px #000}
-
-/* COMMENTS DRAWER */
 .comments-drawer{position:fixed;left:0;right:0;bottom:0;z-index:120;background:#16171d;border-top:1px solid #444;border-radius:16px 16px 0 0;max-height:65vh;display:none;flex-direction:column;padding:14px}
 .comments-drawer.open{display:flex}
 .comments-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -59,12 +51,10 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 .comment-item b{color:#f9a8d4;display:block;font-size:12px;margin-bottom:2px}
 .comment-form{display:flex;gap:6px}
 .comment-form input{flex:1}
-
-/* SIDE PANELS (PROFILE, LIVE, UPLOAD, FOLLOWING, NOTIFS) */
 #subPages{position:fixed;inset:0;z-index:90;background:#090a0c;overflow-y:auto;display:none;padding:64px 16px 24px}
 #subPages.open{display:block}
 .sub-card{max-width:900px;margin:0 auto 14px;background:#191a20;border:1px solid #444;border-radius:14px;padding:16px}
-h1,h2{color:#f5c84b;margin-top:0}
+h1,h2,h3{color:#f5c84b}
 .msg{color:#f5c84b;white-space:pre-wrap;min-height:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
@@ -73,16 +63,13 @@ h1,h2{color:#f5c84b;margin-top:0}
 .stat-box small{color:#aaa}
 .notif-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333;align-items:center}
 #preview{width:100%;max-height:55vh;background:#000;transform:scaleX(-1);border-radius:12px}
-.share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.share-grid button{background:#2b2c36;color:#fff;font-size:13px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-
-<!-- LOGIN / REGISTER -->
 <div id="auth">
   <div class="card">
+    <img class="logo-img" src="/assets/hillix-live-icon.png" alt="HILLIX LIVE">
     <h2>HILLIX LIVE Login / Register</h2>
     <div id="loginFields">
       <input id="email" type="email" placeholder="Email" style="margin-bottom:8px">
@@ -108,10 +95,11 @@ h1,h2{color:#f5c84b;margin-top:0}
     <div class="msg" id="authMsg"></div>
   </div>
 </div>
-
-<!-- TOP BAR -->
 <header class="top-bar" id="topBar" hidden>
-  <div class="top-brand">HILLIX LIVE</div>
+  <div class="top-brand">
+    <img src="/assets/hillix-live-icon.png" alt="HILLIX LIVE">
+    <span>HILLIX LIVE</span>
+  </div>
   <nav class="top-nav">
     <button data-page="home" class="active">🏠 Home</button>
     <button data-page="live">📺 Go Live</button>
@@ -122,11 +110,7 @@ h1,h2{color:#f5c84b;margin-top:0}
     <button id="logout">Log out</button>
   </nav>
 </header>
-
-<!-- FULL SCREEN HOME FEED -->
 <main id="homeFeed"></main>
-
-<!-- COMMENTS DRAWER -->
 <div class="comments-drawer" id="commentsDrawer">
   <div class="comments-head">
     <strong>💬 Comments</strong>
@@ -138,8 +122,6 @@ h1,h2{color:#f5c84b;margin-top:0}
     <button type="submit">Post</button>
   </form>
 </div>
-
-<!-- SUB PAGES (LIVE, UPLOAD, PROFILE, FOLLOWING, NOTIFS) -->
 <section id="subPages">
   <div id="subLive" class="sub-card" hidden>
     <h2>🔴 Go Live</h2>
@@ -152,7 +134,6 @@ h1,h2{color:#f5c84b;margin-top:0}
     <button id="mic">🎙 Microphone</button>
     <p id="liveRoom"></p>
   </div>
-
   <div id="subUpload" class="sub-card" hidden>
     <h2>➕ Upload</h2>
     <form id="uploadForm">
@@ -174,7 +155,6 @@ h1,h2{color:#f5c84b;margin-top:0}
       <p class="msg" id="uploadMsg"></p>
     </form>
   </div>
-
   <div id="subProfile" class="sub-card" hidden>
     <h2>👤 Profile</h2>
     <div id="profileInfo"></div>
@@ -182,19 +162,16 @@ h1,h2{color:#f5c84b;margin-top:0}
     <h3>Published Videos</h3>
     <div id="myPosts" class="grid"></div>
   </div>
-
   <div id="subFollowing" class="sub-card" hidden>
     <h2>Following</h2>
     <div id="followingList"></div>
   </div>
-
   <div id="subNotifs" class="sub-card" hidden>
     <h2>🔔 Notifications</h2>
     <div id="notifications"></div>
     <button id="markRead">Mark all as read</button>
   </div>
 </section>
-
 <script src="/assets/livekit-client.umd.js"></script>
 <script>
 (() => {
@@ -203,10 +180,8 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('hillix_token') || '';
 let me = null, camera = null, room = null, roomName = '', shorts = [], shortIndex = 0, viewedProfileId = '', inRegister = false, registerPicData = '';
 let activeCommentVideoId = '';
-
 const text = (id,v) => $(id).textContent = String(v ?? '');
 const el = (tag,v) => { const x = document.createElement(tag); if(v!==undefined) x.textContent=v; return x; };
-
 async function api(url, options={}){
  const headers = {...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
  if(token && options.auth!==false) headers.Authorization = 'Bearer '+token;
@@ -215,14 +190,12 @@ async function api(url, options={}){
  if(!r.ok) throw Error(d.error || `Request failed (${r.status})`);
  return d;
 }
-
 $('registerPic').onchange = () => {
  const f = $('registerPic').files[0]; if(!f)return;
  const r = new FileReader();
  r.onload = () => { registerPicData = r.result; $('registerPicPreview').src = r.result; $('registerPicPreview').style.display='block'; };
  r.readAsDataURL(f);
 };
-
 function setAuthMode(reg){
  inRegister = reg;
  $('loginFields').hidden = reg;
@@ -230,7 +203,6 @@ function setAuthMode(reg){
  $('loginBtn').textContent = reg ? 'Switch to Login' : 'Log in';
  $('registerBtn').textContent = reg ? 'Create Account' : 'Register';
 }
-
 $('loginBtn').onclick = async () => {
  if(inRegister){ setAuthMode(false); return; }
  try{
@@ -238,7 +210,6 @@ $('loginBtn').onclick = async () => {
   token = d.token; localStorage.setItem('hillix_token',token); await loadMe();
  }catch(e){ text('authMsg',e.message); }
 };
-
 $('registerBtn').onclick = async () => {
  if(!inRegister){ setAuthMode(true); text('authMsg','Fill all required registration fields.'); return; }
  const firstName = $('firstName').value.trim(), lastName = $('lastName').value.trim();
@@ -253,7 +224,6 @@ $('registerBtn').onclick = async () => {
   setAuthMode(false);
  }catch(e){ text('authMsg',e.message); }
 };
-
 async function loadMe(){
  if(!token)return;
  try{
@@ -268,8 +238,6 @@ async function loadMe(){
   text('authMsg',e.message);
  }
 }
-
-/* PAGE NAVIGATION */
 function openPage(page){
  $('subPages').classList.toggle('open', page !== 'home');
  document.querySelectorAll('.top-nav [data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page === page));
@@ -287,15 +255,12 @@ document.querySelectorAll('.top-nav [data-page]').forEach(b=>{
   openPage(b.dataset.page);
  };
 });
-
-/* LOAD SHORTS INTO FULL SCREEN SWIPE FEED */
 async function loadShorts(){
  const all = await api('/api/videos', { auth:false });
  const nonImages = (Array.isArray(all)?all:[]).filter(v=>v.mediaType!=='image');
  shorts = nonImages.filter(v=>v.category==='drama').concat(nonImages.filter(v=>v.category!=='drama'));
  renderFeed();
 }
-
 function renderFeed(){
  const feed = $('homeFeed');
  feed.replaceChildren();
@@ -307,7 +272,6 @@ function renderFeed(){
  }
  shorts.forEach((v, idx) => {
   const slide = el('div'); slide.className = 'short-slide'; slide.dataset.index = idx;
-
   const media = el(String(v.mimeType||'').startsWith('audio/')?'audio':'video');
   media.src = v.url;
   media.controls = true;
@@ -315,10 +279,7 @@ function renderFeed(){
   media.loop = true;
   if(idx === 0) media.autoplay = true;
   slide.appendChild(media);
-
-  // RIGHT VERTICAL ACTION BAR: Likes, Follow, Comment, Favorite, Share, Save
   const bar = el('div'); bar.className = 'v-action-bar';
-
   const likeBtn = el('button'); likeBtn.className = 'v-btn' + (v.liked?' liked':'');
   likeBtn.innerHTML = `<span>❤️</span>${v.liked?'Liked':'Like'}`;
   likeBtn.onclick = async () => {
@@ -329,7 +290,6 @@ function renderFeed(){
     likeBtn.innerHTML = `<span>❤️</span>${v.liked?'Liked':'Like'}`;
    }catch(e){ alert(e.message); }
   };
-
   const followBtn = el('button'); followBtn.className = 'v-btn';
   followBtn.innerHTML = `<span>➕</span>Follow`;
   if(me && String(v.user_id)===String(me.id)){
@@ -350,11 +310,9 @@ function renderFeed(){
     }catch(e){ alert(e.message); }
    };
   }
-
   const commentBtn = el('button'); commentBtn.className = 'v-btn';
   commentBtn.innerHTML = `<span>💬</span>Comment`;
   commentBtn.onclick = () => openComments(v.id);
-
   const favBtn = el('button'); favBtn.className = 'v-btn' + (v.favorited?' faved':'');
   favBtn.innerHTML = `<span>⭐</span>${v.favorited?'Saved':'Favorite'}`;
   favBtn.onclick = async () => {
@@ -365,18 +323,13 @@ function renderFeed(){
     favBtn.innerHTML = `<span>⭐</span>${v.favorited?'Saved':'Favorite'}`;
    }catch(e){ alert(e.message); }
   };
-
   const shareBtn = el('button'); shareBtn.className = 'v-btn';
   shareBtn.innerHTML = `<span>↗️</span>Share`;
   shareBtn.onclick = async () => {
    const url = location.origin + '/host.html#dramas';
-   if(navigator.share){
-    try{ await navigator.share({ title: v.title || 'HILLIX LIVE', url }); return; }catch{}
-   }
-   try{ await navigator.clipboard.writeText(url); alert('Link copied!'); }
-   catch{ prompt('Copy link:', url); }
+   if(navigator.share){ try{ await navigator.share({ title: v.title || 'HILLIX LIVE', url }); return; }catch{} }
+   try{ await navigator.clipboard.writeText(url); alert('Link copied!'); }catch{ prompt('Copy link:', url); }
   };
-
   const saveBtn = el('button'); saveBtn.className = 'v-btn';
   saveBtn.innerHTML = `<span>🔖</span>Save`;
   saveBtn.onclick = () => {
@@ -388,11 +341,8 @@ function renderFeed(){
     saveBtn.innerHTML = `<span>🔖</span>Saved`;
    }catch{}
   };
-
   bar.append(likeBtn, followBtn, commentBtn, favBtn, shareBtn, saveBtn);
   slide.appendChild(bar);
-
-  // BOTTOM CREATOR INFO
   const info = el('div'); info.className = 'v-bottom-info';
   const row = el('div'); row.className = 'v-creator-row';
   if(v.avatar){ const img = el('img'); img.src = v.avatar; img.alt=''; row.appendChild(img); }
@@ -403,13 +353,10 @@ function renderFeed(){
   const ttl = el('div', '🎞️ ' + (v.title || 'Short Drama')); ttl.className = 'v-title';
   info.append(row, cap, ttl);
   slide.appendChild(info);
-
   feed.appendChild(slide);
  });
  setupFeedObserver();
 }
-
-/* AUTO PLAY CURRENT SLIDE & PAUSE OTHERS */
 let feedObserver = null;
 function setupFeedObserver(){
  const feed = $('homeFeed');
@@ -429,8 +376,6 @@ function setupFeedObserver(){
  }, { root: feed, threshold: 0.65 });
  feed.querySelectorAll('.short-slide').forEach(s=>feedObserver.observe(s));
 }
-
-/* MOUSE WHEEL + ARROW SWIPING */
 $('homeFeed').addEventListener('wheel', e => {
  e.preventDefault();
  const feed = $('homeFeed');
@@ -438,14 +383,11 @@ $('homeFeed').addEventListener('wheel', e => {
  const nextIdx = Math.max(0, Math.min(shorts.length - 1, shortIndex + dir));
  feed.scrollTo({ top: nextIdx * window.innerHeight, behavior: 'smooth' });
 }, { passive: false });
-
 window.addEventListener('keydown', e => {
  if($('subPages').classList.contains('open')) return;
  if(e.key === 'ArrowDown'){ e.preventDefault(); const n=Math.min(shorts.length-1, shortIndex+1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
  if(e.key === 'ArrowUp'){ e.preventDefault(); const n=Math.max(0, shortIndex-1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
 });
-
-/* COMMENTS DRAWER */
 async function openComments(videoId){
  activeCommentVideoId = videoId;
  $('commentsDrawer').classList.add('open');
@@ -473,8 +415,6 @@ $('commentForm').onsubmit = async e => {
   await openComments(activeCommentVideoId);
  }catch(err){ alert(err.message); }
 };
-
-/* LIVE STREAMING */
 async function startCamera(){
  if(camera)return;
  camera = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -495,8 +435,6 @@ async function stopLive(){
  if(roomName) await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:roomName})}).catch(()=>{});
  roomName=''; text('streamStatus','Live ended.');
 }
-
-/* UPLOAD */
 async function publish(e){
  e.preventDefault();
  let f = $('mediaFile').files[0]; if(!f)return;
@@ -508,8 +446,6 @@ async function publish(e){
   $('uploadForm').reset(); text('uploadMsg','✅ Published! Open Home to watch.');
  }catch(e){ text('uploadMsg',e.message); }
 }
-
-/* PROFILE / FOLLOWING / NOTIFS */
 async function loadProfile(userId){
  const p = await api('/api/profile/'+encodeURIComponent(userId||me.id));
  text('profileInfo', `${p.firstName} ${p.lastName} • ${p.email} • Age ${p.age} • ${p.gender}\n${p.description||''}`);
@@ -543,14 +479,12 @@ async function loadNotifications(){
   box.appendChild(row);
  });
 }
-
 $('startCamera').onclick = () => startCamera().catch(e=>text('streamStatus',e.message));
 $('goLive').onclick = goLive;
 $('stopLive').onclick = stopLive;
 $('uploadForm').onsubmit = publish;
 $('logout').onclick = () => { token=''; me=null; localStorage.removeItem('hillix_token'); $('topBar').hidden=true; $('subPages').classList.remove('open'); $('auth').classList.remove('hidden'); };
 $('markRead').onclick = async () => { await api('/api/notifications/read',{method:'POST',body:'{}'}); loadNotifications(); };
-
 loadMe();
 })();
 </script>
