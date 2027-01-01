@@ -65,6 +65,20 @@ h1,h2,h3{color:#f5c84b}
 .notif-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333;align-items:center}
 #preview{width:100%;max-height:55vh;background:#000;transform:scaleX(-1);border-radius:12px}
 [hidden]{display:none!important}
+
+/* UPLOAD STUDIO ADDITIONS */
+.mode-tabs{display:flex;gap:8px;margin-bottom:12px}
+.mode-tabs button{flex:1;background:#2a2b33;color:#fff;padding:12px}
+.mode-tabs button.active{background:#f5c84b;color:#17130b}
+.music-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-top:8px}
+.music-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:10px}
+.music-item.active{border-color:#f5c84b;background:#2a2212}
+.music-item strong{display:block;font-size:13px}
+.music-item small{color:#aaa;font-size:11px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}
+.fx-btn{background:#2a2b33;color:#fff;padding:9px;font-size:12px}
+.fx-btn.active{background:#f5c84b;color:#17130b}
+#cameraCapture{width:100%;max-height:50vh;background:#000;border-radius:12px;transform:scaleX(-1)}
 </style>
 </head>
 <body>
@@ -135,8 +149,16 @@ h1,h2,h3{color:#f5c84b}
     <button id="mic">🎙 Microphone</button>
     <p id="liveRoom"></p>
   </div>
+
+  <!-- UPLOAD STUDIO WITH CAMERA / UPLOAD + MUSIC + SOUND EFFECTS -->
   <div id="subUpload" class="sub-card" hidden>
-    <h2>➕ Upload</h2>
+    <h2>➕ Create / Upload</h2>
+
+    <div class="mode-tabs">
+      <button type="button" id="modeUploadBtn" class="active">📁 Upload Video</button>
+      <button type="button" id="modeCameraBtn">📷 Camera</button>
+    </div>
+
     <form id="uploadForm">
       <label>Title<input id="title" maxlength="100" required></label>
       <label>Description<textarea id="descriptionUpload" maxlength="500"></textarea></label>
@@ -149,13 +171,70 @@ h1,h2,h3{color:#f5c84b}
           <option value="comedy">Comedy</option>
         </select>
       </label>
-      <label>Video or photo (max 100 MB)
-        <input id="mediaFile" type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif" required>
-      </label>
+
+      <!-- UPLOAD MODE -->
+      <div id="uploadFileArea">
+        <label>Video or photo (max 100 MB)
+          <input id="mediaFile" type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif">
+        </label>
+      </div>
+
+      <!-- CAMERA MODE -->
+      <div id="cameraArea" hidden>
+        <video id="cameraCapture" autoplay muted playsinline></video>
+        <p>
+          <button type="button" id="startRecCamera">Start Camera</button>
+          <button type="button" id="recordVideoBtn">⏺ Record 15s</button>
+          <button type="button" id="stopRecBtn" style="background:#333;color:#fff">■ Stop</button>
+        </p>
+        <p class="msg" id="camMsg"></p>
+      </div>
+
+      <!-- MUSIC SECTION (others' sounds) -->
+      <div class="sub-card" style="margin:12px 0;background:#14151b">
+        <h3>🎵 Add Music / Use Other's Sound</h3>
+        <input id="musicSearch" placeholder="Search uploaded music/sounds...">
+        <div class="music-list" id="musicList">Loading sounds...</div>
+        <p class="msg" id="musicMsg"></p>
+      </div>
+
+      <!-- SOUND EDITOR + EFFECTS -->
+      <div class="sub-card" style="margin:12px 0;background:#14151b">
+        <h3>🎛 Edit Sound & Effects</h3>
+        <label>Upload custom audio (optional)<input id="soundFile" type="file" accept="audio/*"></label>
+        <label>Original video volume: <output id="originalLabel">100%</output>
+          <input id="originalVolume" type="range" min="0" max="100" value="100">
+        </label>
+        <label>Added sound volume: <output id="addedLabel">80%</output>
+          <input id="addedVolume" type="range" min="0" max="100" value="80">
+        </label>
+        <label><input id="replaceSound" type="checkbox" style="width:auto"> Mute original video sound</label>
+
+        <div style="margin-top:8px">
+          <strong style="font-size:13px">Sound Effects:</strong>
+          <div class="fx-grid" id="fxGrid">
+            <button type="button" class="fx-btn" data-fx="none">None</button>
+            <button type="button" class="fx-btn" data-fx="bass">🔊 Bass Boost</button>
+            <button type="button" class="fx-btn" data-fx="echo">🌊 Echo</button>
+            <button type="button" class="fx-btn" data-fx="reverb">🏟 Reverb</button>
+            <button type="button" class="fx-btn" data-fx="highpass">⚡ Radio/Treble</button>
+            <button type="button" class="fx-btn" data-fx="slowed">🐢 Slowed</button>
+          </div>
+          <button type="button" id="previewBtn">▶ Preview Sound</button>
+          <button type="button" id="stopPreview" style="background:#333;color:#fff">■ Stop Preview</button>
+        </div>
+
+        <video id="previewEdited" controls playsinline hidden style="width:100%;margin-top:8px;border-radius:10px"></video>
+        <audio id="previewAudio" hidden></audio>
+        <p id="soundMsg" class="msg"></p>
+        <small>Audio editing exports WebM and works best in Chrome or Edge. Use only audio you have rights to.</small>
+      </div>
+
       <button id="publish" type="submit">Publish</button>
       <p class="msg" id="uploadMsg"></p>
     </form>
   </div>
+
   <div id="subProfile" class="sub-card" hidden>
     <h2>👤 Profile</h2>
     <div id="profileInfo"></div>
@@ -181,8 +260,20 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('hillix_token') || '';
 let me = null, camera = null, room = null, roomName = '', shorts = [], shortIndex = 0, viewedProfileId = '', inRegister = false, registerPicData = '';
 let activeCommentVideoId = '';
+
+// Upload studio state
+let uploadMode = 'upload';
+let cameraStream = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordedFile = null;
+let selectedMusic = null;
+let selectedFx = 'none';
+let previewURL = null, audioURL = null;
+
 const text = (id,v) => $(id).textContent = String(v ?? '');
 const el = (tag,v) => { const x = document.createElement(tag); if(v!==undefined) x.textContent=v; return x; };
+
 async function api(url, options={}){
  const headers = {...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
  if(token && options.auth!==false) headers.Authorization = 'Bearer '+token;
@@ -191,12 +282,14 @@ async function api(url, options={}){
  if(!r.ok) throw Error(d.error || `Request failed (${r.status})`);
  return d;
 }
+
 $('registerPic').onchange = () => {
  const f = $('registerPic').files[0]; if(!f)return;
  const r = new FileReader();
  r.onload = () => { registerPicData = r.result; $('registerPicPreview').src = r.result; $('registerPicPreview').style.display='block'; };
  r.readAsDataURL(f);
 };
+
 function setAuthMode(reg){
  inRegister = reg;
  $('loginFields').hidden = reg;
@@ -225,6 +318,7 @@ $('registerBtn').onclick = async () => {
   setAuthMode(false);
  }catch(e){ text('authMsg',e.message); }
 };
+
 async function loadMe(){
  if(!token)return;
  try{
@@ -239,12 +333,13 @@ async function loadMe(){
   text('authMsg',e.message);
  }
 }
+
 function openPage(page){
  $('subPages').classList.toggle('open', page !== 'home');
  document.querySelectorAll('.top-nav [data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page === page));
  ['subLive','subUpload','subProfile','subFollowing','subNotifs'].forEach(id=>$(id).hidden = true);
  if(page === 'live') $('subLive').hidden = false;
- if(page === 'upload') $('subUpload').hidden = false;
+ if(page === 'upload'){ $('subUpload').hidden = false; loadMusicLibrary(); }
  if(page === 'profile'){ $('subProfile').hidden = false; loadProfile(viewedProfileId || me.id); }
  if(page === 'following'){ $('subFollowing').hidden = false; loadFollowing(); }
  if(page === 'notifs'){ $('subNotifs').hidden = false; loadNotifications(); }
@@ -256,12 +351,15 @@ document.querySelectorAll('.top-nav [data-page]').forEach(b=>{
   openPage(b.dataset.page);
  };
 });
+
+/* SHORTS FEED */
 async function loadShorts(){
  const all = await api('/api/videos', { auth:false });
  const nonImages = (Array.isArray(all)?all:[]).filter(v=>v.mediaType!=='image');
  shorts = nonImages.filter(v=>v.category==='drama').concat(nonImages.filter(v=>v.category!=='drama'));
  renderFeed();
 }
+
 function renderFeed(){
  const feed = $('homeFeed');
  feed.replaceChildren();
@@ -377,12 +475,8 @@ function setupFeedObserver(){
    const slide = entry.target;
    const media = slide.querySelector('video,audio');
    if(!media) return;
-   if(entry.isIntersecting){
-    shortIndex = Number(slide.dataset.index || 0);
-    media.play().catch(()=>{});
-   }else{
-    media.pause();
-   }
+   if(entry.isIntersecting){ shortIndex = Number(slide.dataset.index || 0); media.play().catch(()=>{}); }
+   else media.pause();
   });
  }, { root: feed, threshold: 0.65 });
  feed.querySelectorAll('.short-slide').forEach(s=>feedObserver.observe(s));
@@ -400,6 +494,7 @@ window.addEventListener('keydown', e => {
  if(e.key === 'ArrowUp'){ e.preventDefault(); const n=Math.max(0, shortIndex-1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
 });
 
+/* COMMENTS */
 async function openComments(videoId, commentBtn){
  activeCommentVideoId = videoId;
  $('commentsDrawer').classList.add('open');
@@ -429,10 +524,10 @@ $('commentForm').onsubmit = async e => {
   const current = shorts.find(x=>String(x.id)===String(activeCommentVideoId));
   if(current && res.count !== undefined) current.comments = res.count;
   await openComments(activeCommentVideoId);
-  if(current) renderFeed();
  }catch(err){ alert(err.message); }
 };
 
+/* LIVE */
 async function startCamera(){
  if(camera)return;
  camera = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -454,18 +549,265 @@ async function stopLive(){
  roomName=''; text('streamStatus','Live ended.');
 }
 
-async function publish(e){
- e.preventDefault();
- let f = $('mediaFile').files[0]; if(!f)return;
- if(f.size > 100*1024*1024) return text('uploadMsg','Maximum file size is 100 MB.');
- text('uploadMsg','Uploading...');
- const data = await new Promise((ok,fail)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>fail(Error('Read failed')); r.readAsDataURL(f); });
+/* UPLOAD STUDIO: CAMERA OR UPLOAD + MUSIC LIBRARY + EFFECTS */
+function setUploadMode(mode){
+ uploadMode = mode;
+ $('modeUploadBtn').classList.toggle('active', mode==='upload');
+ $('modeCameraBtn').classList.toggle('active', mode==='camera');
+ $('uploadFileArea').hidden = mode !== 'upload';
+ $('cameraArea').hidden = mode !== 'camera';
+ if(mode !== 'camera' && cameraStream){
+  cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream = null;
+  $('cameraCapture').srcObject = null;
+ }
+}
+$('modeUploadBtn').onclick = () => setUploadMode('upload');
+$('modeCameraBtn').onclick = () => setUploadMode('camera');
+
+$('startRecCamera').onclick = async () => {
  try{
-  await api('/api/videos',{method:'POST',body:JSON.stringify({title:$('title').value,description:$('descriptionUpload').value,category:$('category').value,data})});
-  $('uploadForm').reset(); text('uploadMsg','✅ Published! Open Home to watch.');
- }catch(e){ text('uploadMsg',e.message); }
+  if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true}});
+  $('cameraCapture').srcObject = cameraStream;
+  await $('cameraCapture').play().catch(()=>{});
+  text('camMsg','Camera ready. Press Record.');
+ }catch(e){ text('camMsg',e.message); }
+};
+
+$('recordVideoBtn').onclick = () => {
+ if(!cameraStream){ text('camMsg','Press Start Camera first.'); return; }
+ if(!window.MediaRecorder) return text('camMsg','Recording not supported in this browser.');
+ const mime = ['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)) || '';
+ recordedChunks = [];
+ mediaRecorder = new MediaRecorder(cameraStream, mime ? {mimeType:mime} : undefined);
+ mediaRecorder.ondataavailable = e => { if(e.data.size) recordedChunks.push(e.data); };
+ mediaRecorder.onstop = () => {
+  const blob = new Blob(recordedChunks, {type: mime || 'video/webm'});
+  recordedFile = new File([blob], `camera-${Date.now()}.webm`, {type:'video/webm'});
+  text('camMsg', `Recorded ${(recordedFile.size/1024/1024).toFixed(2)} MB. Ready to publish or add music.`);
+ };
+ mediaRecorder.start();
+ text('camMsg','Recording...');
+ setTimeout(()=>{ if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); }, 15000);
+};
+$('stopRecBtn').onclick = () => {
+ if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop();
+};
+
+/* MUSIC LIBRARY (other users' sounds) */
+async function loadMusicLibrary(){
+ const box = $('musicList'); box.textContent = 'Loading sounds...';
+ try{
+  const all = await api('/api/videos', { auth:false });
+  const sounds = (Array.isArray(all)?all:[]).filter(v => v.mediaType==='audio' || String(v.mimeType||'').startsWith('audio/'));
+  renderMusicList(sounds, $('musicSearch').value.trim());
+ }catch(e){ box.textContent = e.message; }
+}
+function renderMusicList(items, q=''){
+ const box = $('musicList'); box.replaceChildren();
+ const filtered = items.filter(v => !q || String(v.title||'').toLowerCase().includes(q.toLowerCase()) || String(v.creator||'').toLowerCase().includes(q.toLowerCase()));
+ if(!filtered.length){ box.textContent = 'No uploaded music/sounds yet.'; return; }
+ filtered.forEach(v => {
+  const row = el('div'); row.className = 'music-item' + (selectedMusic && String(selectedMusic.id)===String(v.id) ? ' active' : '');
+  const info = el('div');
+  info.append(el('strong', v.title || 'Sound'), el('small', 'by ' + (v.creator || 'Creator')));
+  const useBtn = el('button', selectedMusic && String(selectedMusic.id)===String(v.id) ? '✓ Selected' : 'Use Sound');
+  useBtn.onclick = () => {
+   selectedMusic = v;
+   text('musicMsg', 'Selected sound: ' + (v.title || 'Sound'));
+   loadMusicLibrary();
+  };
+  row.append(info, useBtn);
+  box.appendChild(row);
+ });
+}
+$('musicSearch').oninput = () => loadMusicLibrary();
+
+/* SOUND EFFECTS */
+document.querySelectorAll('.fx-btn').forEach(b=>{
+ b.onclick = () => {
+  selectedFx = b.dataset.fx;
+  document.querySelectorAll('.fx-btn').forEach(x=>x.classList.toggle('active', x===b));
+  text('soundMsg', 'Effect selected: ' + b.textContent);
+ };
+});
+
+function stopPreview(){
+ const v=$('previewEdited'), a=$('previewAudio');
+ v.pause(); a.pause(); v.hidden=true;
+ if(previewURL) URL.revokeObjectURL(previewURL);
+ if(audioURL) URL.revokeObjectURL(audioURL);
+ previewURL = audioURL = null;
+ v.removeAttribute('src'); a.removeAttribute('src');
+}
+$('stopPreview').onclick = stopPreview;
+
+$('previewBtn').onclick = async () => {
+ stopPreview();
+ const file = uploadMode === 'camera' ? recordedFile : $('mediaFile').files[0];
+ const soundFile = $('soundFile').files[0];
+ const musicUrl = selectedMusic ? selectedMusic.url : '';
+ if(!file && !soundFile && !musicUrl) return text('soundMsg','Choose a video or record from camera first.');
+ const v = $('previewEdited'), a = $('previewAudio');
+ if(file && file.type.startsWith('video/')){
+  previewURL = URL.createObjectURL(file);
+  v.src = previewURL; v.hidden = false;
+  v.volume = $('replaceSound').checked ? 0 : Number($('originalVolume').value)/100;
+  v.play().catch(()=>{});
+ }
+ const audioSrc = soundFile ? URL.createObjectURL(soundFile) : musicUrl;
+ if(audioSrc){
+  audioURL = soundFile ? audioSrc : null;
+  a.src = audioSrc; a.loop = true;
+  a.volume = Number($('addedVolume').value)/100;
+  a.play().catch(()=>{});
+ }
+ text('soundMsg','Previewing with effect: ' + selectedFx);
+};
+
+async function mixVideoWithSound(file, soundUrlOrFile, originalVol, addedVol, fx){
+ if(!window.MediaRecorder || !HTMLMediaElement.prototype.captureStream) throw Error('Mixing requires Chrome or Edge.');
+ const mime = ['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+ if(!mime) throw Error('WebM export unsupported.');
+
+ const v = document.createElement('video'); v.muted = true;
+ v.src = URL.createObjectURL(file);
+ let aurl = soundUrlOrFile instanceof File ? URL.createObjectURL(soundUrlOrFile) : soundUrlOrFile;
+ const a = document.createElement('audio'); a.crossOrigin = 'anonymous'; a.src = aurl; a.loop = true;
+
+ let ctx = null, rec = null;
+ try{
+  await new Promise((ok,fail)=>{ v.onloadedmetadata=ok; v.onerror=()=>fail(Error('Cannot read video')); if(v.readyState>=1)ok(); });
+  ctx = new AudioContext();
+  const dest = ctx.createMediaStreamDestination();
+
+  // Original video audio chain
+  const src = ctx.createMediaElementSource(v);
+  const gain = ctx.createGain(); gain.gain.value = originalVol;
+  src.connect(gain); gain.connect(dest);
+
+  // Added sound chain + effects
+  if(soundUrlOrFile){
+   const asrc = ctx.createMediaElementSource(a);
+   const ag = ctx.createGain(); ag.gain.value = addedVol;
+
+   if(fx === 'bass'){
+    const b = ctx.createBiquadFilter(); b.type='lowshelf'; b.frequency.value=120; b.gain.value=18;
+    asrc.connect(b); b.connect(ag);
+   } else if(fx === 'echo'){
+    const d = ctx.createDelay(); d.delayTime.value=0.25;
+    const fb = ctx.createGain(); fb.gain.value=0.35;
+    asrc.connect(ag); asrc.connect(d); d.connect(fb); fb.connect(d); d.connect(ag);
+   } else if(fx === 'reverb'){
+    const conv = ctx.createConvolver(); conv.buffer = makeReverbBuffer(ctx, 2, 2.5);
+    asrc.connect(conv); conv.connect(ag);
+   } else if(fx === 'highpass'){
+    const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900;
+    const hp2 = ctx.createBiquadFilter(); hp2.type='highshelf'; hp2.frequency.value=3000; hp2.gain.value=6;
+    asrc.connect(hp); hp.connect(hp2); hp2.connect(ag);
+   } else if(fx === 'slowed'){
+    a.playbackRate = 0.82;
+    asrc.connect(ag);
+   } else {
+    asrc.connect(ag);
+   }
+   ag.connect(dest);
+  }
+
+  await ctx.resume();
+  await v.play();
+  if(soundUrlOrFile) await a.play();
+
+  const vtracks = v.captureStream().getVideoTracks();
+  if(!vtracks.length) throw Error('Video capture unavailable.');
+  const chunks = [];
+  rec = new MediaRecorder(new MediaStream([...vtracks, ...dest.stream.getAudioTracks()]), {mimeType: mime, videoBitsPerSecond: 1800000});
+  const finished = new Promise((ok,fail)=>{
+   rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+   rec.onerror=()=>fail(Error('Export failed'));
+   rec.onstop=()=>ok(new Blob(chunks,{type:'video/webm'}));
+  });
+  rec.start(1000);
+  await new Promise((ok,fail)=>{ v.onended=ok; v.onerror=()=>fail(Error('Video playback failed')); });
+  rec.stop();
+  const blob = await finished;
+  return new File([blob], file.name.replace(/\.[^.]+$/,'')+'-edited.webm', {type:'video/webm'});
+ } finally {
+  v.pause(); a.pause();
+  if(rec && rec.state!=='inactive') rec.stop();
+  if(ctx) await ctx.close().catch(()=>{});
+  URL.revokeObjectURL(v.src);
+  if(soundUrlOrFile instanceof File && aurl) URL.revokeObjectURL(aurl);
+ }
 }
 
+function makeReverbBuffer(ctx, seconds, decay){
+ const rate = ctx.sampleRate, len = rate * seconds;
+ const buf = ctx.createBuffer(2, len, rate);
+ for(let ch=0; ch<2; ch++){
+  const data = buf.getChannelData(ch);
+  for(let i=0; i<len; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+ }
+ return buf;
+}
+
+/* PUBLISH */
+async function publish(e){
+ e.preventDefault();
+ let f = uploadMode === 'camera' ? recordedFile : $('mediaFile').files[0];
+ if(!f){
+  if(selectedMusic && uploadMode==='upload'){
+   // Allow publishing audio/sound directly from music library
+   const blob = await fetch(selectedMusic.url).then(r=>r.blob());
+   f = new File([blob], 'sound.webm', {type: blob.type || 'audio/webm'});
+  } else {
+   return text('uploadMsg','Select a video file or record with Camera first.');
+  }
+ }
+ if(f.size > 100*1024*1024) return text('uploadMsg','Maximum file size is 100 MB.');
+
+ $('publish').disabled = true;
+ try{
+  const soundFile = $('soundFile').files[0];
+  const musicUrl = selectedMusic ? selectedMusic.url : null;
+  const needMix = f.type.startsWith('video/') && (
+   soundFile || musicUrl || $('originalVolume').value !== '100' || $('replaceSound').checked || selectedFx !== 'none'
+  );
+
+  if(needMix){
+   text('uploadMsg','Applying sound & effects...');
+   const origVol = $('replaceSound').checked ? 0 : Number($('originalVolume').value)/100;
+   const addVol = Number($('addedVolume').value)/100;
+   f = await mixVideoWithSound(f, soundFile || musicUrl, origVol, addVol, selectedFx);
+   if(f.size > 100*1024*1024) throw Error('Edited video exceeds 100 MB.');
+  }
+
+  text('uploadMsg','Uploading...');
+  const data = await new Promise((ok,fail)=>{
+   const r = new FileReader();
+   r.onload = () => ok(r.result);
+   r.onerror = () => fail(Error('File read failed.'));
+   r.readAsDataURL(f);
+  });
+
+  await api('/api/videos',{
+   method:'POST',
+   body: JSON.stringify({
+    title: $('title').value,
+    description: $('descriptionUpload').value,
+    category: $('category').value,
+    data
+   })
+  });
+  $('uploadForm').reset();
+  recordedFile = null; selectedMusic = null; selectedFx = 'none';
+  text('uploadMsg','✅ Published! Open Home to watch.');
+ }catch(err){ text('uploadMsg', err.message); }
+ finally{ $('publish').disabled = false; }
+}
+
+/* PROFILE / FOLLOWING / NOTIFS */
 async function loadProfile(userId){
  const p = await api('/api/profile/'+encodeURIComponent(userId||me.id));
  text('profileInfo', `${p.firstName} ${p.lastName} • ${p.email} • Age ${p.age} • ${p.gender}\n${p.description||''}`);
@@ -504,6 +846,8 @@ $('startCamera').onclick = () => startCamera().catch(e=>text('streamStatus',e.me
 $('goLive').onclick = goLive;
 $('stopLive').onclick = stopLive;
 $('uploadForm').onsubmit = publish;
+$('originalVolume').oninput = () => text('originalLabel',$('originalVolume').value+'%');
+$('addedVolume').oninput = () => text('addedLabel',$('addedVolume').value+'%');
 $('logout').onclick = () => { token=''; me=null; localStorage.removeItem('hillix_token'); $('topBar').hidden=true; $('subPages').classList.remove('open'); $('auth').classList.remove('hidden'); };
 $('markRead').onclick = async () => { await api('/api/notifications/read',{method:'POST',body:'{}'}); loadNotifications(); };
 loadMe();
