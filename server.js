@@ -94,7 +94,12 @@ function videoPublic(v) {
     id: v.id, title: v.title, description: v.description || '', category: v.category || 'general',
     user_id: v.user_id, creator: u?.firstName || u?.email || 'Creator', avatar: u?.avatar || '',
     created_at: v.created_at, published: v.published, mediaType: v.mediaType || 'video',
-    mimeType: v.mimeType || 'video/mp4', likes: Number(v.likes || 0), favorites: Number(v.favorites || 0),
+    mimeType: v.mimeType || 'video/mp4',
+    likes: Number(v.likes || 0),
+    favorites: Number(v.favorites || 0),
+    comments: Number(v.comments || 0),
+    shares: Number(v.shares || 0),
+    saves: Number(v.saves || 0),
     url: v.cloudinaryUrl || `/api/videos/${encodeURIComponent(v.id)}/media`
   };
 }
@@ -412,6 +417,20 @@ app.post('/api/favorite', auth, (req, res) => {
   res.json({ success: true, ...result });
 });
 
+app.post('/api/save', auth, (req, res) => {
+  const videoId = clean(req.body?.videoId, 100);
+  if (!videoId || !db.findVideo(videoId)) return res.status(404).json({ error: 'Video not found.' });
+  const result = db.toggleSave(req.user.id, videoId);
+  res.json({ success: true, ...result });
+});
+
+app.post('/api/share', (req, res) => {
+  const videoId = clean(req.body?.videoId, 100);
+  if (!videoId || !db.findVideo(videoId)) return res.status(404).json({ error: 'Video not found.' });
+  const result = db.addShare(videoId, req.user?.id || '');
+  res.json({ success: true, ...result });
+});
+
 app.get('/api/profile/:userId', auth, (req, res) => {
   const id = clean(req.params.userId, 100);
   const u = db.findUserById(id);
@@ -482,7 +501,8 @@ app.get('/api/likes/:room', (req, res) => res.json({ count: db.getLikeCount(clea
 app.get('/api/videos/:id/comments', (req, res) => {
   const video = db.findVideo(req.params.id);
   if (!video) return res.status(404).json({ error: 'Video not found.' });
-  res.json(db.getVideoComments(req.params.id));
+  const comments = db.getVideoComments(req.params.id);
+  res.json({ count: comments.length, comments });
 });
 
 app.post('/api/videos/:id/comments', auth, (req, res) => {
@@ -491,7 +511,7 @@ app.post('/api/videos/:id/comments', auth, (req, res) => {
   const text = clean(req.body?.text, 500);
   if (!text) return res.status(400).json({ error: 'Comment cannot be empty.' });
   const comment = db.addVideoComment(req.params.id, req.user, text);
-  res.status(201).json({ success: true, comment });
+  res.status(201).json({ success: true, comment, count: Number(video.comments || 0) });
 });
 
 const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
