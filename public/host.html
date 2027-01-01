@@ -15,263 +15,200 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 #auth{position:fixed;inset:0;background:#090a0c;z-index:200;display:grid;place-items:center;padding:20px;overflow:auto}
 #auth.hidden{display:none!important}
 #auth .card{width:min(440px,100%);background:#191a20;border:1px solid #444;border-radius:14px;padding:18px;margin:auto;text-align:center}
-#auth .card input,#auth .card select,#auth .card textarea{text-align:left}
-.logo-img{width:160px;max-width:78%;height:auto;display:block;margin:0 auto 10px;border-radius:12px}
+.logo-img{width:160px;max-width:78%;display:block;margin:0 auto 10px;border-radius:12px}
 .top-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#000c,transparent);pointer-events:none}
 .top-bar *{pointer-events:auto}
-.top-brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;color:#f5c84b}
-.top-brand img{height:38px;width:auto;border-radius:6px}
+.top-brand{display:flex;align-items:center;gap:8px;font-weight:900;color:#f5c84b}
+.top-brand img{height:38px;border-radius:6px}
 .top-nav{display:flex;gap:6px;flex-wrap:wrap}
 .top-nav button{padding:8px 11px;font-size:12px;background:#22232b;color:#fff}
 .top-nav button.active{background:#f5c84b;color:#17130b}
-#homeFeed{position:fixed;inset:0;background:#000;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-ms-overflow-style:none}
-#homeFeed::-webkit-scrollbar{display:none}
-.short-slide{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
-.short-slide video,.short-slide audio{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-.video-watermark{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s ease}
+#homeFeed{position:fixed;inset:0;background:#000;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+.short-slide{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+.short-slide video,.short-slide audio{width:100%;height:100%;object-fit:contain;background:#000}
+.video-watermark{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);z-index:25;display:flex;flex-direction:column;align-items:center;opacity:0;transition:opacity .35s;pointer-events:none}
 .video-watermark.show{opacity:1}
-.video-watermark img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f5c84b;box-shadow:0 8px 30px #000b;background:#111}
-.video-watermark span{margin-top:8px;font-weight:900;font-size:15px;letter-spacing:.08em;color:#fff;text-shadow:0 2px 8px #000}
-.v-end-badge{position:absolute;left:14px;bottom:104px;z-index:30;display:none;align-items:center;gap:8px;background:#000a;padding:5px 10px 5px 5px;border-radius:30px;border:1px solid #ffffff33}
+.video-watermark img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f5c84b}
+.v-end-badge{position:absolute;left:14px;bottom:104px;z-index:30;display:none;align-items:center;gap:8px;background:#000a;padding:5px 10px 5px 5px;border-radius:30px}
 .v-end-badge.show{display:flex}
-.v-end-badge img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b}
-.v-end-badge span{font-size:12px;font-weight:900;color:#f5c84b}
+.v-end-badge img{width:34px;height:34px;border-radius:50%;border:2px solid #f5c84b}
 .v-action-bar{position:absolute;right:12px;bottom:84px;z-index:40;display:flex;flex-direction:column;gap:14px;align-items:center}
-.v-btn{min-width:58px;height:62px;border-radius:16px;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:4px;line-height:1.15}
-.v-btn span.ico{font-size:20px;margin-bottom:1px}
-.v-btn span.cnt{font-size:11px;opacity:.95}
-.v-btn.liked{background:#fe2c55;border-color:#fe2c55}
-.v-btn.following{background:#22c55e;color:#08210f;border-color:#22c55e}
-.v-btn.faved{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
-.v-btn.saved{background:#3b82f6;border-color:#3b82f6}
-.v-btn:disabled{opacity:.5}
-.v-bottom-info{position:absolute;left:14px;right:90px;bottom:18px;z-index:35;pointer-events:none}
-.v-bottom-info *{pointer-events:auto}
-.v-creator-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer}
-.v-creator-row img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b;background:#333}
-.v-creator-row strong{font-size:15px;text-shadow:0 1px 4px #000}
-.v-caption{font-size:13px;color:#f1f1f1;text-shadow:0 1px 4px #000;margin:0 0 4px;max-height:44px;overflow:hidden}
-.v-title{font-size:12px;color:#f5c84b;font-weight:800;text-shadow:0 1px 4px #000}
-.comments-drawer{position:fixed;left:0;right:0;bottom:0;z-index:120;background:#16171d;border-top:1px solid #444;border-radius:16px 16px 0 0;max-height:65vh;display:none;flex-direction:column;padding:14px}
-.comments-drawer.open{display:flex}
-.comments-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.comments-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-height:38vh}
-.comment-item{background:#22232c;border-radius:8px;padding:8px 10px;font-size:13px}
-.comment-item b{color:#f9a8d4;display:block;font-size:12px;margin-bottom:2px}
-.comment-form{display:flex;gap:6px}
-.comment-form input{flex:1}
+.v-btn{min-width:58px;height:62px;border-radius:16px;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:4px}
+.v-btn span.ico{font-size:20px}
+.v-btn.liked{background:#fe2c55}.v-btn.following{background:#22c55e;color:#08210f}.v-btn.faved{background:#f59e0b;color:#1a1204}.v-btn.saved{background:#3b82f6}
+.v-bottom-info{position:absolute;left:14px;right:90px;bottom:18px;z-index:35}
+.v-creator-row{display:flex;align-items:center;gap:10px;cursor:pointer}
+.v-creator-row img{width:42px;height:42px;border-radius:50%;border:2px solid #f5c84b;object-fit:cover}
+
+/* TIKTOK LIVE ROOM UI */
+.live-room{position:fixed;inset:0;z-index:80;background:#000;display:none;grid-template-columns:1fr 340px}
+.live-room.open{display:grid}
+.live-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+.live-video-grid{width:100%;height:100%;display:grid;gap:2px}
+.live-video-grid.two{grid-template-columns:1fr 1fr}
+.live-video-grid video{width:100%;height:100%;object-fit:cover;background:#111}
+.live-top-head{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:10}
+.host-pill{display:flex;align-items:center;gap:8px;background:#000a;padding:5px 10px 5px 5px;border-radius:30px}
+.host-pill img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b}
+.host-pill strong{display:block;font-size:13px}
+.host-pill small{font-size:11px;color:#ddd}
+.follow-top{background:#fe2c55;color:#fff;padding:8px 14px;border-radius:20px;font-weight:900}
+.live-creator-tag{position:absolute;top:64px;left:12px;background:#000a;font-size:10px;font-weight:800;padding:3px 7px;border-radius:4px;z-index:10}
+.floating-gifter{position:absolute;right:14px;bottom:110px;z-index:12;background:#000b;border:1px solid #ffffff33;border-radius:12px;padding:8px;text-align:center;font-size:10px;min-width:74px}
+.floating-gifter img{width:38px;height:38px;border-radius:50%;display:block;margin:0 auto 4px}
+.hearts-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+.heart-float{position:absolute;bottom:70px;right:60px;font-size:24px;animation:floatUp 2.2s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-260px) translateX(-40px) scale(1.6);opacity:0}}
+.live-chat-side{display:flex;flex-direction:column;background:#111216;border-left:1px solid #292a30;min-height:0}
+.viewers-bar{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #292a30;font-weight:800}
+.viewer-list{max-height:180px;overflow-y:auto;padding:8px 12px;border-bottom:1px solid #292a30}
+.viewer-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.viewer-row img{width:26px;height:26px;border-radius:50%}
+.tiktok-chat{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.chat-msg{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.chat-msg img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.chat-msg-body{min-width:0}
+.chat-msg-name{font-weight:800;color:#aaa;font-size:12px;display:flex;gap:5px;align-items:center}
+.lvl-badge{background:#2563eb;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:900}
+.rank-badge{background:#dc2626;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:900}
+.chat-msg-text{color:#fff;overflow-wrap:anywhere}
+.join-msg{color:#cbd5e1;font-size:12px;background:#1e293b;padding:6px 10px;border-radius:8px}
+.live-bottom-bar{display:flex;gap:6px;padding:10px;border-top:1px solid #292a30}
+.live-bottom-bar input{flex:1}
+.heart-btn{width:42px;height:42px;border-radius:50%;background:#fe2c55;color:#fff;font-size:18px;padding:0}
 #subPages{position:fixed;inset:0;z-index:90;background:#090a0c;overflow-y:auto;display:none;padding:64px 16px 24px}
 #subPages.open{display:block}
 .sub-card{max-width:900px;margin:0 auto 14px;background:#191a20;border:1px solid #444;border-radius:14px;padding:16px}
 h1,h2,h3{color:#f5c84b}
 .msg{color:#f5c84b;white-space:pre-wrap;min-height:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
-.stat-box{background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:12px;text-align:center}
-.stat-box strong{display:block;font-size:20px;color:#f5c84b}
-.stat-box small{color:#aaa}
-.notif-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333;align-items:center}
-#preview{width:100%;max-height:55vh;background:#000;transform:scaleX(-1);border-radius:12px}
 [hidden]{display:none!important}
-.mode-tabs{display:flex;gap:8px;margin-bottom:12px}
-.mode-tabs button{flex:1;background:#2a2b33;color:#fff;padding:12px}
-.mode-tabs button.active{background:#f5c84b;color:#17130b}
-.music-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-top:8px}
-.music-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#14151b;border:1px solid #3a3a45;border-radius:10px;padding:10px}
-.music-item.active{border-color:#f5c84b;background:#2a2212}
-.music-item strong{display:block;font-size:13px}
-.music-item small{color:#aaa;font-size:11px}
-.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}
-.fx-btn{background:#2a2b33;color:#fff;padding:9px;font-size:12px}
-.fx-btn.active{background:#f5c84b;color:#17130b}
-#cameraCapture{width:100%;max-height:50vh;background:#000;border-radius:12px;transform:scaleX(-1)}
-.auth-link{background:none;color:#f5c84b;padding:4px;font-size:12px;text-decoration:underline}
 </style>
 </head>
 <body>
+
 <div id="auth">
   <div class="card">
     <img class="logo-img" src="/assets/hillix-live-icon.png" alt="HILLIX LIVE">
     <h2>HILLIX LIVE Login / Register</h2>
-
     <div id="loginFields">
       <input id="email" type="email" placeholder="Email" style="margin-bottom:8px">
       <input id="password" type="password" placeholder="Password">
-      <p style="margin:10px 0"><button type="button" class="auth-link" id="forgotBtn" hidden>Forgot password? Get reset code</button></p>
+      <p style="margin:10px 0"><button type="button" id="forgotBtn" hidden>Forgot password? Get reset code</button></p>
     </div>
-
     <div id="registerFields" hidden>
-      <input id="firstName" placeholder="First Name (required)" style="margin-bottom:8px">
-      <input id="lastName" placeholder="Second Name (required)" style="margin-bottom:8px">
-      <input id="age" type="number" min="13" max="120" placeholder="Age (required)" style="margin-bottom:8px">
-      <select id="gender" style="margin-bottom:8px">
-        <option value="">Select Gender (required)</option>
-        <option value="Male">Male</option>
-        <option value="Female">Female</option>
-        <option value="Other">Other</option>
-      </select>
-      <textarea id="description" rows="2" placeholder="What do you want to do in HILLIX LIVE? (required)" style="margin-bottom:8px"></textarea>
-      <label style="font-size:12px;color:#ddd">Profile Pic:
-        <input id="registerPic" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-      </label>
-      <img id="registerPicPreview" alt="" style="display:none;width:64px;height:64px;border-radius:50%;object-fit:cover;margin:6px 0">
-      <p style="margin:8px 0"><button type="button" id="sendCodeBtn">Send Email Code</button></p>
-      <input id="verifyCode" placeholder="Enter 6-digit code sent to email" style="margin-bottom:8px">
+      <input id="firstName" placeholder="First Name" style="margin-bottom:8px">
+      <input id="lastName" placeholder="Second Name" style="margin-bottom:8px">
+      <input id="age" type="number" min="13" max="120" placeholder="Age" style="margin-bottom:8px">
+      <select id="gender" style="margin-bottom:8px"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+      <textarea id="description" rows="2" placeholder="What do you want to do in HILLIX LIVE?" style="margin-bottom:8px"></textarea>
+      <label style="font-size:12px">Profile Pic: <input id="registerPic" type="file" accept="image/*"></label>
+      <img id="registerPicPreview" alt="" style="display:none;width:64px;height:64px;border-radius:50%;margin:6px 0">
+      <p><button type="button" id="sendCodeBtn">Send Email Code</button></p>
+      <input id="verifyCode" placeholder="6-digit code" style="margin-bottom:8px">
     </div>
-
     <div id="forgotFields" hidden>
-      <p style="color:#ddd;font-size:13px">Enter your email to receive a reset code and reset link:</p>
-      <input id="forgotEmail" type="email" placeholder="Your account email" style="margin-bottom:8px">
+      <input id="forgotEmail" type="email" placeholder="Account email" style="margin-bottom:8px">
       <p><button type="button" id="sendResetBtn">Send Reset Code / Link</button></p>
-      <input id="resetCode" placeholder="Reset code from email" style="margin-bottom:8px">
-      <input id="newPassword" type="password" placeholder="New password (8+ chars)" style="margin-bottom:8px">
+      <input id="resetCode" placeholder="Reset code" style="margin-bottom:8px">
+      <input id="newPassword" type="password" placeholder="New password" style="margin-bottom:8px">
       <p><button type="button" id="doResetBtn">Reset Password</button></p>
     </div>
-
     <p><button id="loginBtn">Log in</button> <button id="registerBtn" style="background:#333;color:#fff">Register</button></p>
     <div class="msg" id="authMsg"></div>
   </div>
 </div>
+
 <header class="top-bar" id="topBar" hidden>
-  <div class="top-brand">
-    <img src="/assets/hillix-live-icon.png" alt="HILLIX LIVE">
-    <span>HILLIX LIVE</span>
-  </div>
+  <div class="top-brand"><img src="/assets/hillix-live-icon.png" alt=""><span>HILLIX LIVE</span></div>
   <nav class="top-nav">
     <button data-page="home" class="active">🏠 Home</button>
     <button data-page="live">📺 Go Live</button>
     <button data-page="upload">➕ Upload</button>
     <button data-page="profile">👤 Profile</button>
-    <button data-page="following">Following</button>
     <button data-page="notifs">🔔 <span id="unread">0</span></button>
     <button id="logout">Log out</button>
   </nav>
 </header>
+
 <main id="homeFeed"></main>
-<div class="comments-drawer" id="commentsDrawer">
-  <div class="comments-head">
-    <strong>💬 Comments</strong>
-    <button id="closeComments" style="background:#333;color:#fff;padding:6px 10px">✕</button>
+
+<!-- TIKTOK-STYLE LIVE ROOM -->
+<div class="live-room" id="liveRoom">
+  <div class="live-stage">
+    <div class="live-video-grid" id="liveVideoGrid">
+      <video id="remoteVideo" autoplay playsinline controls></video>
+    </div>
+    <div class="live-top-head">
+      <div class="host-pill">
+        <img id="lvHostAvatar" src="/assets/hillix-live-icon.png" alt="">
+        <div>
+          <strong id="lvHostName">Host</strong>
+          <small id="lvHostMeta">❤️ 0 likes</small>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="follow-top" id="lvFollowBtn">+ Follow</button>
+        <button type="button" id="lvShareBtn" style="background:#000a;color:#fff">↗️</button>
+        <button type="button" id="lvCloseBtn" style="background:#000a;color:#fff">✕</button>
+      </div>
+    </div>
+    <div class="live-creator-tag">LIVE creator</div>
+    <div class="floating-gifter" id="floatingGifter" hidden>
+      <span id="fgCount">👤 0</span>
+      <img id="fgAvatar" src="/assets/hillix-live-icon.png" alt="">
+      <div id="fgName">Viewer</div>
+    </div>
+    <div class="hearts-layer" id="heartsLayer"></div>
   </div>
-  <div class="comments-list" id="commentsList"></div>
-  <form class="comment-form" id="commentForm">
-    <input id="commentInput" maxlength="500" placeholder="Write a comment...">
-    <button type="submit">Post</button>
-  </form>
+
+  <aside class="live-chat-side">
+    <div class="viewers-bar">
+      <span id="lvViewerTitle">Viewers · 0</span>
+    </div>
+    <div class="viewer-list" id="lvViewerList"></div>
+    <div class="tiktok-chat" id="lvChatList"></div>
+    <form class="live-bottom-bar" id="lvChatForm">
+      <input id="lvChatInput" placeholder="Type..." maxlength="500">
+      <button type="submit">Send</button>
+      <button type="button" class="heart-btn" id="lvHeartBtn">❤️</button>
+    </form>
+  </aside>
 </div>
+
 <section id="subPages">
   <div id="subLive" class="sub-card" hidden>
     <h2>🔴 Go Live</h2>
     <p id="streamStatus">Start your camera to prepare.</p>
-    <video id="preview" autoplay muted playsinline></video>
-    <p><input id="streamTitle" placeholder="Stream title" maxlength="100"></p>
+    <video id="preview" autoplay muted playsinline style="width:100%;max-height:55vh;background:#000;transform:scaleX(-1);border-radius:12px"></video>
+    <p><input id="streamTitle" placeholder="Stream title"></p>
     <button id="startCamera">Start camera</button>
     <button id="goLive">GO LIVE</button>
     <button id="stopLive">End LIVE</button>
-    <button id="mic">🎙 Microphone</button>
-    <p id="liveRoom"></p>
+    <button id="approveCohostBtn" hidden>✅ Approve Co-host</button>
+    <p id="liveRoomId"></p>
   </div>
-
   <div id="subUpload" class="sub-card" hidden>
     <h2>➕ Create / Upload</h2>
-    <div class="mode-tabs">
-      <button type="button" id="modeUploadBtn" class="active">📁 Upload Video</button>
-      <button type="button" id="modeCameraBtn">📷 Camera</button>
-    </div>
     <form id="uploadForm">
-      <label>Title<input id="title" maxlength="100" required></label>
-      <label>Description<textarea id="descriptionUpload" maxlength="500"></textarea></label>
-      <label>Category
-        <select id="category">
-          <option value="general">General</option>
-          <option value="drama">Short Drama</option>
-          <option value="music">Music</option>
-          <option value="gaming">Gaming</option>
-          <option value="comedy">Comedy</option>
-        </select>
-      </label>
-      <div id="uploadFileArea">
-        <label>Video or photo (max 100 MB)
-          <input id="mediaFile" type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif">
-        </label>
-      </div>
-      <div id="cameraArea" hidden>
-        <video id="cameraCapture" autoplay muted playsinline></video>
-        <p>
-          <button type="button" id="startRecCamera">Start Camera</button>
-          <button type="button" id="recordVideoBtn">⏺ Record 15s</button>
-          <button type="button" id="stopRecBtn" style="background:#333;color:#fff">■ Stop</button>
-        </p>
-        <p class="msg" id="camMsg"></p>
-      </div>
-      <div class="sub-card" style="margin:12px 0;background:#14151b">
-        <h3>🎵 Add Music / Use Other's Sound</h3>
-        <input id="musicSearch" placeholder="Search uploaded music/sounds...">
-        <div class="music-list" id="musicList">Loading sounds...</div>
-        <p class="msg" id="musicMsg"></p>
-      </div>
-      <div class="sub-card" style="margin:12px 0;background:#14151b">
-        <h3>🎛 Edit Sound & Effects</h3>
-        <label>Upload custom audio (optional)<input id="soundFile" type="file" accept="audio/*"></label>
-        <label>Original video volume: <output id="originalLabel">100%</output>
-          <input id="originalVolume" type="range" min="0" max="100" value="100">
-        </label>
-        <label>Added sound volume: <output id="addedLabel">80%</output>
-          <input id="addedVolume" type="range" min="0" max="100" value="80">
-        </label>
-        <label><input id="replaceSound" type="checkbox" style="width:auto"> Mute original video sound</label>
-        <div style="margin-top:8px">
-          <strong style="font-size:13px">Sound Effects:</strong>
-          <div class="fx-grid" id="fxGrid">
-            <button type="button" class="fx-btn" data-fx="none">None</button>
-            <button type="button" class="fx-btn" data-fx="bass">🔊 Bass Boost</button>
-            <button type="button" class="fx-btn" data-fx="echo">🌊 Echo</button>
-            <button type="button" class="fx-btn" data-fx="reverb">🏟 Reverb</button>
-            <button type="button" class="fx-btn" data-fx="highpass">⚡ Radio/Treble</button>
-            <button type="button" class="fx-btn" data-fx="slowed">🐢 Slowed</button>
-          </div>
-          <button type="button" id="previewBtn">▶ Preview Sound</button>
-          <button type="button" id="stopPreview" style="background:#333;color:#fff">■ Stop Preview</button>
-        </div>
-        <video id="previewEdited" controls playsinline hidden style="width:100%;margin-top:8px;border-radius:10px"></video>
-        <audio id="previewAudio" hidden></audio>
-        <p id="soundMsg" class="msg"></p>
-        <small>Audio editing exports WebM and works best in Chrome or Edge. Use only audio you have rights to.</small>
-      </div>
-      <button id="publish" type="submit">Publish</button>
+      <label>Title<input id="title" required></label>
+      <label>Category<select id="category"><option value="drama">Short Drama</option><option value="general">General</option></select></label>
+      <label>Video<input id="mediaFile" type="file" accept="video/mp4,video/webm" required></label>
+      <button type="submit">Publish</button>
       <p class="msg" id="uploadMsg"></p>
     </form>
   </div>
-
-  <div id="subProfile" class="sub-card" hidden>
-    <h2>👤 Profile</h2>
-    <div id="profileInfo"></div>
-    <div class="stats-grid" id="profileStats"></div>
-    <h3>Published Videos</h3>
-    <div id="myPosts" class="grid"></div>
-  </div>
-  <div id="subFollowing" class="sub-card" hidden>
-    <h2>Following</h2>
-    <div id="followingList"></div>
-  </div>
-  <div id="subNotifs" class="sub-card" hidden>
-    <h2>🔔 Notifications</h2>
-    <div id="notifications"></div>
-    <button id="markRead">Mark all as read</button>
-  </div>
+  <div id="subProfile" class="sub-card" hidden><h2>👤 Profile</h2><div id="profileInfo"></div><div id="myPosts"></div></div>
+  <div id="subNotifs" class="sub-card" hidden><h2>🔔 Notifications</h2><div id="notifications"></div></div>
 </section>
+
 <script src="/assets/livekit-client.umd.js"></script>
 <script>
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('hillix_token') || '';
-let me = null, camera = null, room = null, roomName = '', shorts = [], shortIndex = 0, viewedProfileId = '', inRegister = false, registerPicData = '';
-let activeCommentVideoId = '';
-let uploadMode = 'upload', cameraStream = null, mediaRecorder = null, recordedChunks = [], recordedFile = null, selectedMusic = null, selectedFx = 'none', previewURL = null, audioURL = null;
-
-const text = (id,v) => $(id).textContent = String(v ?? '');
-const el = (tag,v) => { const x = document.createElement(tag); if(v!==undefined) x.textContent=v; return x; };
+let me = null, camera = null, room = null, roomName = '', shorts = [], currentLiveRoom = '';
+let cohostStream = null;
 
 async function api(url, options={}){
  const headers = {...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
@@ -282,570 +219,155 @@ async function api(url, options={}){
  return d;
 }
 
-$('registerPic').onchange = () => {
- const f = $('registerPic').files[0]; if(!f)return;
- const r = new FileReader();
- r.onload = () => { registerPicData = r.result; $('registerPicPreview').src = r.result; $('registerPicPreview').style.display='block'; };
- r.readAsDataURL(f);
-};
-
-function setAuthMode(mode){
- inRegister = mode === 'register';
- $('loginFields').hidden = mode !== 'login';
- $('registerFields').hidden = mode !== 'register';
- $('forgotFields').hidden = mode !== 'forgot';
- if(mode === 'login') $('forgotBtn').hidden = true;
- $('loginBtn').textContent = inRegister ? 'Switch to Login' : 'Log in';
- $('registerBtn').textContent = inRegister ? 'Create Account' : 'Register';
-}
-
-$('forgotBtn').onclick = () => {
- $('forgotEmail').value = $('email').value.trim();
- setAuthMode('forgot');
- text('authMsg','');
-};
-
-$('sendCodeBtn').onclick = async () => {
- const email = $('email').value.trim();
- if(!email) return text('authMsg','Enter your email first.');
- try{
-  const res = await api('/api/auth/send-code',{method:'POST',auth:false,body:JSON.stringify({email})});
-  text('authMsg', res.mailSent ? 'Code sent to your email.' : 'Code generated (check server log if email not configured).');
- }catch(e){ text('authMsg', e.message); }
-};
-
-$('sendResetBtn').onclick = async () => {
- const email = $('forgotEmail').value.trim();
- if(!email) return text('authMsg','Enter your email.');
- try{
-  const res = await api('/api/auth/forgot-password',{method:'POST',auth:false,body:JSON.stringify({email})});
-  text('authMsg', res.mailSent ? 'Reset code & link sent to your email.' : 'Reset code generated (check server log if email not configured).');
- }catch(e){ text('authMsg', e.message); }
-};
-
-$('doResetBtn').onclick = async () => {
- const email = $('forgotEmail').value.trim();
- const code = $('resetCode').value.trim();
- const newPassword = $('newPassword').value;
- if(!email || !code || newPassword.length < 8) return text('authMsg','Enter email, reset code, and new password (8+ chars).');
- try{
-  await api('/api/auth/reset-password',{method:'POST',auth:false,body:JSON.stringify({email,code,newPassword})});
-  text('authMsg','Password reset! You can now log in.');
-  setAuthMode('login');
- }catch(e){ text('authMsg', e.message); }
-};
-
+/* AUTH */
 $('loginBtn').onclick = async () => {
- if(inRegister){ setAuthMode('login'); return; }
  const email = $('email').value.trim(), password = $('password').value;
- if(!email || !password){ text('authMsg','Enter email and password.'); return; }
  try{
   const d = await api('/api/login',{method:'POST',auth:false,body:JSON.stringify({email,password})});
   token = d.token; localStorage.setItem('hillix_token',token); await loadMe();
- }catch(e){
-  text('authMsg', e.message);
-  if(String(e.message).toLowerCase().includes('incorrect') || String(e.message).toLowerCase().includes('password')){
-   $('forgotBtn').hidden = false;
-  }
- }
+ }catch(e){ $('authMsg').textContent = e.message; if(String(e.message).toLowerCase().includes('password')) $('forgotBtn').hidden = false; }
 };
-
 $('registerBtn').onclick = async () => {
- if(!inRegister){ setAuthMode('register'); text('authMsg','Fill all required registration fields and enter the email code.'); return; }
- const firstName = $('firstName').value.trim(), lastName = $('lastName').value.trim();
- const age = Number($('age').value), gender = $('gender').value, description = $('description').value.trim();
- const email = $('email').value.trim(), password = $('password').value, code = $('verifyCode').value.trim();
- if(!firstName||!lastName||!age||!gender||!description||!email||password.length<8||!code){
-  text('authMsg','Fill all fields, password 8+ chars, and the 6-digit email code.'); return;
- }
- try{
-  await api('/api/register',{method:'POST',auth:false,body:JSON.stringify({firstName,lastName,age,gender,description,avatar:registerPicData,email,password,code,wantHost:true})});
-  text('authMsg','Account created! Switch to Login and log in.');
-  setAuthMode('login');
- }catch(e){ text('authMsg',e.message); }
-};
-
-async function loadMe(){
- if(!token)return;
- try{
-  me = await api('/api/me');
-  $('auth').classList.add('hidden');
-  $('topBar').hidden = false;
-  await loadShorts();
-  loadNotifications();
- }catch(e){
-  token=''; localStorage.removeItem('hillix_token');
-  $('auth').classList.remove('hidden');
-  text('authMsg',e.message);
- }
-}
-
-function openPage(page){
- $('subPages').classList.toggle('open', page !== 'home');
- document.querySelectorAll('.top-nav [data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page === page));
- ['subLive','subUpload','subProfile','subFollowing','subNotifs'].forEach(id=>$(id).hidden = true);
- if(page === 'live') $('subLive').hidden = false;
- if(page === 'upload'){ $('subUpload').hidden = false; loadMusicLibrary(); }
- if(page === 'profile'){ $('subProfile').hidden = false; loadProfile(viewedProfileId || me.id); }
- if(page === 'following'){ $('subFollowing').hidden = false; loadFollowing(); }
- if(page === 'notifs'){ $('subNotifs').hidden = false; loadNotifications(); }
- if(page === 'home'){ $('subPages').classList.remove('open'); loadShorts(); }
-}
-document.querySelectorAll('.top-nav [data-page]').forEach(b=>{
- b.onclick = () => {
-  if(b.dataset.page === 'profile') viewedProfileId = '';
-  openPage(b.dataset.page);
- };
-});
-
-async function loadShorts(){
- const all = await api('/api/videos', { auth:false });
- const nonImages = (Array.isArray(all)?all:[]).filter(v=>v.mediaType!=='image');
- shorts = nonImages.filter(v=>v.category==='drama').concat(nonImages.filter(v=>v.category!=='drama'));
- renderFeed();
-}
-
-function renderFeed(){
- const feed = $('homeFeed');
- feed.replaceChildren();
- if(!shorts.length){
-  const empty = el('div','No short dramas yet.');
-  empty.className = 'short-slide';
-  feed.appendChild(empty);
+ if($('registerFields').hidden){
+  $('registerFields').hidden = false;
   return;
  }
- shorts.forEach((v, idx) => {
-  const slide = el('div'); slide.className = 'short-slide'; slide.dataset.index = idx;
+ const data = {
+  firstName: $('firstName').value.trim(), lastName: $('lastName').value.trim(),
+  age: Number($('age').value), gender: $('gender').value, description: $('description').value.trim(),
+  avatar: window.__regPic || '', email: $('email').value.trim(), password: $('password').value,
+  code: $('verifyCode').value.trim(), wantHost: true
+ };
+ try{ await api('/api/register',{method:'POST',auth:false,body:JSON.stringify(data)}); $('authMsg').textContent='Account created! Log in now.'; $('registerFields').hidden=true; }
+ catch(e){ $('authMsg').textContent=e.message; }
+};
+$('registerPic').onchange = () => { const f=$('registerPic').files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ window.__regPic=r.result; $('registerPicPreview').src=r.result; $('registerPicPreview').style.display='block'; }; r.readAsDataURL(f); };
+$('sendCodeBtn').onclick = async () => { await api('/api/auth/send-code',{method:'POST',auth:false,body:JSON.stringify({email:$('email').value.trim()})}); $('authMsg').textContent='Code sent.'; };
+$('forgotBtn').onclick = () => { $('forgotFields').hidden=false; $('forgotEmail').value=$('email').value.trim(); };
+$('sendResetBtn').onclick = async () => { await api('/api/auth/forgot-password',{method:'POST',auth:false,body:JSON.stringify({email:$('forgotEmail').value.trim()})}); $('authMsg').textContent='Reset code/link sent.'; };
+$('doResetBtn').onclick = async () => { await api('/api/auth/reset-password',{method:'POST',auth:false,body:JSON.stringify({email:$('forgotEmail').value.trim(),code:$('resetCode').value.trim(),newPassword:$('newPassword').value})}); $('authMsg').textContent='Password reset! Log in.'; };
 
-  const media = el(String(v.mimeType||'').startsWith('audio/')?'audio':'video');
-  media.src = v.url;
-  media.controls = true;
-  media.playsInline = true;
-  media.loop = false;
-  if(idx === 0) media.autoplay = true;
+async function loadMe(){
+ const u = await api('/api/me'); me = u;
+ $('auth').classList.add('hidden'); $('topBar').hidden = false;
+ await loadShorts();
+}
+
+/* SHORTS */
+async function loadShorts(){
+ const all = await api('/api/videos',{auth:false});
+ const nonImages = (Array.isArray(all)?all:[]).filter(v=>v.mediaType!=='image');
+ shorts = nonImages;
+ renderFeed();
+}
+function renderFeed(){
+ const feed = $('homeFeed'); feed.replaceChildren();
+ shorts.forEach((v, idx)=>{
+  const slide = document.createElement('div'); slide.className='short-slide';
+  const media = document.createElement('video'); media.src=v.url; media.controls=true; media.playsInline=true;
   slide.appendChild(media);
-
-  const mark = el('div'); mark.className = 'video-watermark';
-  const markImg = el('img'); markImg.src = '/assets/hillix-live-icon.png'; markImg.alt = 'HILLIX LIVE';
-  const markTxt = el('span','HILLIX LIVE');
-  mark.append(markImg, markTxt);
-  slide.appendChild(mark);
-
-  const endBadge = el('div'); endBadge.className = 'v-end-badge';
-  const badgeImg = el('img'); badgeImg.src = '/assets/hillix-live-icon.png'; badgeImg.alt='';
-  const badgeTxt = el('span','@HILLIX LIVE');
-  endBadge.append(badgeImg, badgeTxt);
-  slide.appendChild(endBadge);
-
-  function showEndLogo(){ mark.classList.add('show'); endBadge.classList.add('show'); }
-  function hideEndLogo(){ mark.classList.remove('show'); endBadge.classList.remove('show'); }
-  media.addEventListener('ended', showEndLogo);
-  media.addEventListener('timeupdate', () => { if(media.duration && media.currentTime >= media.duration - 0.4) showEndLogo(); else if(!media.ended && media.currentTime < media.duration - 0.6) hideEndLogo(); });
-  media.addEventListener('play', hideEndLogo);
-
-  const bar = el('div'); bar.className = 'v-action-bar';
-  const likeBtn = el('button'); likeBtn.className = 'v-btn' + (v.liked?' liked':'');
-  likeBtn.innerHTML = `<span class="ico">❤️</span><span class="cnt">${Number(v.likes||0)}</span><span>Like</span>`;
-  likeBtn.onclick = async () => {
-   try{
-    const res = await api(v.liked?'/api/unlike':'/api/like',{method:'POST',body:JSON.stringify({room:'video-'+v.id})});
-    v.likes = res.count; v.liked = !v.liked;
-    likeBtn.classList.toggle('liked', v.liked);
-    likeBtn.innerHTML = `<span class="ico">❤️</span><span class="cnt">${Number(v.likes||0)}</span><span>${v.liked?'Liked':'Like'}</span>`;
-   }catch(e){ alert(e.message); }
-  };
-
-  const followBtn = el('button'); followBtn.className = 'v-btn';
-  followBtn.innerHTML = `<span class="ico">➕</span><span>Follow</span>`;
-  if(me && String(v.user_id)===String(me.id)){
-   followBtn.disabled = true; followBtn.innerHTML = `<span class="ico">➕</span><span>You</span>`;
-  }else{
-   api('/api/follow/status/'+encodeURIComponent(v.user_id)).then(d=>{
-    followBtn.classList.toggle('following', Boolean(d.following));
-    followBtn.innerHTML = `<span class="ico">➕</span><span>${d.following?'Following':'Follow'}</span>`;
-    followBtn.dataset.following = String(Boolean(d.following));
-   }).catch(()=>{});
-   followBtn.onclick = async () => {
-    const f = followBtn.dataset.following === 'true';
-    try{
-     const res = await api(f?'/api/unfollow':'/api/follow',{method:'POST',body:JSON.stringify({userId:v.user_id})});
-     followBtn.classList.toggle('following', Boolean(res.following));
-     followBtn.innerHTML = `<span class="ico">➕</span><span>${res.following?'Following':'Follow'}</span>`;
-     followBtn.dataset.following = String(Boolean(res.following));
-    }catch(e){ alert(e.message); }
-   };
-  }
-
-  const commentBtn = el('button'); commentBtn.className = 'v-btn';
-  commentBtn.innerHTML = `<span class="ico">💬</span><span class="cnt">${Number(v.comments||0)}</span><span>Comment</span>`;
-  commentBtn.onclick = () => openComments(v.id, commentBtn);
-
-  const favBtn = el('button'); favBtn.className = 'v-btn' + (v.favorited?' faved':'');
-  favBtn.innerHTML = `<span class="ico">⭐</span><span class="cnt">${Number(v.favorites||0)}</span><span>${v.favorited?'Faved':'Favorite'}</span>`;
-  favBtn.onclick = async () => {
-   try{
-    const res = await api('/api/favorite',{method:'POST',body:JSON.stringify({videoId:v.id})});
-    v.favorited = res.favorited; v.favorites = res.count;
-    favBtn.classList.toggle('faved', v.favorited);
-    favBtn.innerHTML = `<span class="ico">⭐</span><span class="cnt">${Number(v.favorites||0)}</span><span>${v.favorited?'Faved':'Favorite'}</span>`;
-   }catch(e){ alert(e.message); }
-  };
-
-  const shareBtn = el('button'); shareBtn.className = 'v-btn';
-  shareBtn.innerHTML = `<span class="ico">↗️</span><span class="cnt">${Number(v.shares||0)}</span><span>Share</span>`;
-  shareBtn.onclick = async () => {
-   const url = location.origin + '/host.html#dramas';
-   try{ const res = await api('/api/share',{method:'POST',auth:false,body:JSON.stringify({videoId:v.id})}); v.shares = res.count; shareBtn.innerHTML = `<span class="ico">↗️</span><span class="cnt">${Number(v.shares||0)}</span><span>Share</span>`; }catch{}
-   if(navigator.share){ try{ await navigator.share({ title: v.title || 'HILLIX LIVE', url }); return; }catch{} }
-   try{ await navigator.clipboard.writeText(url); alert('Link copied!'); }catch{ prompt('Copy link:', url); }
-  };
-
-  const saveBtn = el('button'); saveBtn.className = 'v-btn' + (v.saved?' saved':'');
-  saveBtn.innerHTML = `<span class="ico">🔖</span><span class="cnt">${Number(v.saves||0)}</span><span>${v.saved?'Saved':'Save'}</span>`;
-  saveBtn.onclick = async () => {
-   try{
-    const res = await api('/api/save',{method:'POST',body:JSON.stringify({videoId:v.id})});
-    v.saved = res.saved; v.saves = res.count;
-    saveBtn.classList.toggle('saved', v.saved);
-    saveBtn.innerHTML = `<span class="ico">🔖</span><span class="cnt">${Number(v.saves||0)}</span><span>${v.saved?'Saved':'Save'}</span>`;
-   }catch(e){ alert(e.message); }
-  };
-
-  bar.append(likeBtn, followBtn, commentBtn, favBtn, shareBtn, saveBtn);
-  slide.appendChild(bar);
-
-  const info = el('div'); info.className = 'v-bottom-info';
-  const row = el('div'); row.className = 'v-creator-row';
-  if(v.avatar){ const img = el('img'); img.src = v.avatar; img.alt=''; row.appendChild(img); }
-  const name = el('strong', '@' + String(v.creator || 'Creator').split('@')[0]);
-  row.appendChild(name);
-  row.onclick = () => { viewedProfileId = v.user_id; openPage('profile'); };
-  const cap = el('p', v.description || ''); cap.className = 'v-caption';
-  const ttl = el('div', '🎞️ ' + (v.title || 'Short Drama')); ttl.className = 'v-title';
-  info.append(row, cap, ttl);
-  slide.appendChild(info);
-
   feed.appendChild(slide);
  });
- setupFeedObserver();
 }
-let feedObserver = null;
-function setupFeedObserver(){
- const feed = $('homeFeed');
- if(feedObserver) feedObserver.disconnect();
- feedObserver = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-   const slide = entry.target;
-   const media = slide.querySelector('video,audio');
-   if(!media) return;
-   if(entry.isIntersecting){ shortIndex = Number(slide.dataset.index || 0); media.play().catch(()=>{}); }
-   else media.pause();
+
+/* TIKTOK LIVE ROOM */
+async function watchLive(roomId){
+ currentLiveRoom = roomId;
+ $('liveRoom').classList.add('open');
+ const list = await api('/api/streams/live',{auth:false});
+ const s = list.find(x=>x.room===roomId);
+ $('lvHostName').textContent = (s?.host || 'Host').split('@')[0];
+ $('lvHostMeta').textContent = '❤️ ' + (s?.likes || 0) + ' likes';
+ $('lvHostAvatar').src = s?.avatar || '/assets/hillix-live-icon.png';
+ $('lvViewerTitle').textContent = 'Viewers · ' + (s?.viewers || 0);
+
+ const join = await api('/api/stream/join',{method:'POST',body:JSON.stringify({room:roomId})});
+ const r = new LivekitClient.Room(); room = r;
+ r.on(LivekitClient.RoomEvent.TrackSubscribed, track=>{
+  if(track.kind==='video' && track.mediaStreamTrack) $('remoteVideo').srcObject = new MediaStream([track.mediaStreamTrack]);
+ });
+ r.on(LivekitClient.RoomEvent.TrackSubscribed, track=>{
+  if(track.kind==='audio' && track.mediaStreamTrack){
+   const a = new Audio(); a.autoplay = true; a.srcObject = new MediaStream([track.mediaStreamTrack]); a.play().catch(()=>{});
+  }
+ });
+ await r.connect(join.url, join.token);
+
+ if(s?.viewerList?.length){
+  $('floatingGifter').hidden = false;
+  $('fgCount').textContent = '👤 ' + s.viewers;
+  $('fgAvatar').src = s.viewerList[0].avatar || '/assets/hillix-live-icon.png';
+  $('fgName').textContent = s.viewerList[0].firstName;
+ }
+
+ setInterval(async ()=>{
+  if(!currentLiveRoom) return;
+  await api('/api/viewer/heartbeat',{method:'POST',body:JSON.stringify({room:currentLiveRoom})});
+  const v = await api('/api/viewers/'+encodeURIComponent(currentLiveRoom));
+  $('lvViewerTitle').textContent = 'Viewers · ' + v.count;
+  const vl = $('lvViewerList'); vl.replaceChildren();
+  (v.viewerList||[]).forEach(u=>{
+   const row = document.createElement('div'); row.className='viewer-row';
+   const img = document.createElement('img'); img.src = u.avatar || '/assets/hillix-live-icon.png';
+   const sp = document.createElement('span'); sp.textContent = u.firstName + ' (Lv ' + (u.level||1) + ')';
+   row.append(img, sp); vl.appendChild(row);
   });
- }, { root: feed, threshold: 0.65 });
- feed.querySelectorAll('.short-slide').forEach(s=>feedObserver.observe(s));
-}
-$('homeFeed').addEventListener('wheel', e => {
- e.preventDefault();
- const feed = $('homeFeed');
- const dir = e.deltaY > 0 ? 1 : -1;
- const nextIdx = Math.max(0, Math.min(shorts.length - 1, shortIndex + dir));
- feed.scrollTo({ top: nextIdx * window.innerHeight, behavior: 'smooth' });
-}, { passive: false });
-window.addEventListener('keydown', e => {
- if($('subPages').classList.contains('open')) return;
- if(e.key === 'ArrowDown'){ e.preventDefault(); const n=Math.min(shorts.length-1, shortIndex+1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
- if(e.key === 'ArrowUp'){ e.preventDefault(); const n=Math.max(0, shortIndex-1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
-});
+ }, 4000);
 
-async function openComments(videoId, commentBtn){
- activeCommentVideoId = videoId;
- $('commentsDrawer').classList.add('open');
- const box = $('commentsList'); box.textContent = 'Loading...';
- try{
-  const res = await api('/api/videos/'+encodeURIComponent(videoId)+'/comments', { auth:false });
-  const list = Array.isArray(res) ? res : (res.comments || []);
-  if(commentBtn && res.count !== undefined) commentBtn.innerHTML = `<span class="ico">💬</span><span class="cnt">${Number(res.count)}</span><span>Comment</span>`;
-  box.replaceChildren();
-  if(!list.length){ box.textContent = 'No comments yet. Be the first!'; return; }
-  list.forEach(c=>{
-   const item = el('div'); item.className='comment-item';
-   const b = el('b', (c.firstName || c.email || 'User') + ' • ' + new Date(c.time).toLocaleTimeString());
-   item.append(b, document.createTextNode(c.text));
-   box.appendChild(item);
+ setInterval(async ()=>{
+  if(!currentLiveRoom) return;
+  const chats = await api('/api/chat/'+encodeURIComponent(currentLiveRoom));
+  const box = $('lvChatList'); box.replaceChildren();
+  chats.slice(-30).forEach(m=>{
+   const row = document.createElement('div'); row.className='chat-msg';
+   const img = document.createElement('img'); img.src = m.avatar || '/assets/hillix-live-icon.png';
+   const body = document.createElement('div'); body.className='chat-msg-body';
+   const name = document.createElement('div'); name.className='chat-msg-name';
+   const lvl = document.createElement('span'); lvl.className='lvl-badge'; lvl.textContent='Lv '+(m.level||1);
+   name.append(lvl, document.createTextNode(m.firstName || 'Viewer'));
+   const txt = document.createElement('div'); txt.className='chat-msg-text'; txt.textContent=m.text;
+   body.append(name, txt); row.append(img, body); box.appendChild(row);
   });
- }catch(e){ box.textContent = e.message; }
+  box.scrollTop = box.scrollHeight;
+ }, 2500);
 }
-$('closeComments').onclick = () => $('commentsDrawer').classList.remove('open');
-$('commentForm').onsubmit = async e => {
- e.preventDefault();
- const input = $('commentInput'), textVal = input.value.trim();
- if(!textVal || !activeCommentVideoId) return;
- try{
-  const res = await api('/api/videos/'+encodeURIComponent(activeCommentVideoId)+'/comments',{method:'POST',body:JSON.stringify({text:textVal})});
-  input.value='';
-  const current = shorts.find(x=>String(x.id)===String(activeCommentVideoId));
-  if(current && res.count !== undefined) current.comments = res.count;
-  await openComments(activeCommentVideoId);
- }catch(err){ alert(err.message); }
+
+$('lvHeartBtn').onclick = async () => {
+ if(!currentLiveRoom) return;
+ await api('/api/like/tap',{method:'POST',body:JSON.stringify({room:currentLiveRoom})});
+ const h = document.createElement('div'); h.className='heart-float'; h.textContent='❤️';
+ h.style.right = (40 + Math.random()*60)+'px';
+ $('heartsLayer').appendChild(h);
+ setTimeout(()=>h.remove(), 2200);
 };
 
-async function startCamera(){
- if(camera)return;
- camera = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
- $('preview').muted = true; $('preview').srcObject = camera; await $('preview').play().catch(()=>{});
- text('streamStatus','Camera ready.');
-}
-async function goLive(){
- try{
-  await startCamera();
-  const d = await api('/api/stream/start',{method:'POST',body:JSON.stringify({title:$('streamTitle').value||'HILLIX LIVE Stream'})});
-  roomName = d.room; room = new LivekitClient.Room(); await room.connect(d.url,d.token);
-  for(const t of camera.getTracks()) await room.localParticipant.publishTrack(t);
-  text('streamStatus','🔴 YOU ARE LIVE'); text('liveRoom',roomName);
- }catch(e){ text('streamStatus',e.message); }
-}
-async function stopLive(){
- if(room){ await room.disconnect().catch(()=>{}); room=null; }
- if(roomName) await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:roomName})}).catch(()=>{});
- roomName=''; text('streamStatus','Live ended.');
-}
-
-function setUploadMode(mode){
- uploadMode = mode;
- $('modeUploadBtn').classList.toggle('active', mode==='upload');
- $('modeCameraBtn').classList.toggle('active', mode==='camera');
- $('uploadFileArea').hidden = mode !== 'upload';
- $('cameraArea').hidden = mode !== 'camera';
- if(mode !== 'camera' && cameraStream){
-  cameraStream.getTracks().forEach(t=>t.stop());
-  cameraStream = null;
-  $('cameraCapture').srcObject = null;
- }
-}
-$('modeUploadBtn').onclick = () => setUploadMode('upload');
-$('modeCameraBtn').onclick = () => setUploadMode('camera');
-
-$('startRecCamera').onclick = async () => {
- try{
-  if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
-  cameraStream = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true}});
-  $('cameraCapture').srcObject = cameraStream;
-  await $('cameraCapture').play().catch(()=>{});
-  text('camMsg','Camera ready. Press Record.');
- }catch(e){ text('camMsg',e.message); }
+$('lvChatForm').onsubmit = async e => {
+ e.preventDefault(); const text = $('lvChatInput').value.trim(); if(!text||!currentLiveRoom) return;
+ await api('/api/chat/'+encodeURIComponent(currentLiveRoom),{method:'POST',body:JSON.stringify({text})});
+ $('lvChatInput').value='';
 };
-$('recordVideoBtn').onclick = () => {
- if(!cameraStream){ text('camMsg','Press Start Camera first.'); return; }
- if(!window.MediaRecorder) return text('camMsg','Recording not supported in this browser.');
- const mime = ['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)) || '';
- recordedChunks = [];
- mediaRecorder = new MediaRecorder(cameraStream, mime ? {mimeType:mime} : undefined);
- mediaRecorder.ondataavailable = e => { if(e.data.size) recordedChunks.push(e.data); };
- mediaRecorder.onstop = () => {
-  const blob = new Blob(recordedChunks, {type: mime || 'video/webm'});
-  recordedFile = new File([blob], `camera-${Date.now()}.webm`, {type:'video/webm'});
-  text('camMsg', `Recorded ${(recordedFile.size/1024/1024).toFixed(2)} MB. Ready to publish or add music.`);
- };
- mediaRecorder.start();
- text('camMsg','Recording...');
- setTimeout(()=>{ if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); }, 15000);
+$('lvCloseBtn').onclick = () => { $('liveRoom').classList.remove('open'); if(room){ room.disconnect(); room=null; } currentLiveRoom=''; };
+
+/* LIVE HOST WITH CO-HOST */
+$('startCamera').onclick = async () => {
+ camera = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true}});
+ $('preview').muted=true; $('preview').srcObject=camera; await $('preview').play().catch(()=>{});
 };
-$('stopRecBtn').onclick = () => { if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); };
-
-async function loadMusicLibrary(){
- const box = $('musicList'); box.textContent = 'Loading sounds...';
- try{
-  const all = await api('/api/videos', { auth:false });
-  const sounds = (Array.isArray(all)?all:[]).filter(v => v.mediaType==='audio' || String(v.mimeType||'').startsWith('audio/'));
-  renderMusicList(sounds, $('musicSearch').value.trim());
- }catch(e){ box.textContent = e.message; }
-}
-function renderMusicList(items, q=''){
- const box = $('musicList'); box.replaceChildren();
- const filtered = items.filter(v => !q || String(v.title||'').toLowerCase().includes(q.toLowerCase()) || String(v.creator||'').toLowerCase().includes(q.toLowerCase()));
- if(!filtered.length){ box.textContent = 'No uploaded music/sounds yet.'; return; }
- filtered.forEach(v => {
-  const row = el('div'); row.className = 'music-item' + (selectedMusic && String(selectedMusic.id)===String(v.id) ? ' active' : '');
-  const info = el('div');
-  info.append(el('strong', v.title || 'Sound'), el('small', 'by ' + (v.creator || 'Creator')));
-  const useBtn = el('button', selectedMusic && String(selectedMusic.id)===String(v.id) ? '✓ Selected' : 'Use Sound');
-  useBtn.onclick = () => { selectedMusic = v; text('musicMsg', 'Selected sound: ' + (v.title || 'Sound')); loadMusicLibrary(); };
-  row.append(info, useBtn); box.appendChild(row);
- });
-}
-$('musicSearch').oninput = () => loadMusicLibrary();
-
-document.querySelectorAll('.fx-btn').forEach(b=>{
- b.onclick = () => {
-  selectedFx = b.dataset.fx;
-  document.querySelectorAll('.fx-btn').forEach(x=>x.classList.toggle('active', x===b));
-  text('soundMsg', 'Effect selected: ' + b.textContent);
- };
-});
-
-function stopPreview(){
- const v=$('previewEdited'), a=$('previewAudio');
- v.pause(); a.pause(); v.hidden=true;
- if(previewURL) URL.revokeObjectURL(previewURL);
- if(audioURL) URL.revokeObjectURL(audioURL);
- previewURL = audioURL = null;
- v.removeAttribute('src'); a.removeAttribute('src');
-}
-$('stopPreview').onclick = stopPreview;
-$('previewBtn').onclick = async () => {
- stopPreview();
- const file = uploadMode === 'camera' ? recordedFile : $('mediaFile').files[0];
- const soundFile = $('soundFile').files[0];
- const musicUrl = selectedMusic ? selectedMusic.url : '';
- if(!file && !soundFile && !musicUrl) return text('soundMsg','Choose a video or record from camera first.');
- const v = $('previewEdited'), a = $('previewAudio');
- if(file && file.type.startsWith('video/')){
-  previewURL = URL.createObjectURL(file);
-  v.src = previewURL; v.hidden = false;
-  v.volume = $('replaceSound').checked ? 0 : Number($('originalVolume').value)/100;
-  v.play().catch(()=>{});
- }
- const audioSrc = soundFile ? URL.createObjectURL(soundFile) : musicUrl;
- if(audioSrc){
-  audioURL = soundFile ? audioSrc : null;
-  a.src = audioSrc; a.loop = true;
-  a.volume = Number($('addedVolume').value)/100;
-  a.play().catch(()=>{});
- }
- text('soundMsg','Previewing with effect: ' + selectedFx);
+$('goLive').onclick = async () => {
+ await $('startCamera').onclick();
+ const d = await api('/api/stream/start',{method:'POST',body:JSON.stringify({title:$('streamTitle').value||'HILLIX LIVE Stream'})});
+ roomName = d.room; room = new LivekitClient.Room(); await room.connect(d.url,d.token);
+ for(const t of camera.getTracks()) await room.localParticipant.publishTrack(t);
+ $('streamStatus').textContent = '🔴 YOU ARE LIVE';
+};
+$('stopLive').onclick = async () => {
+ if(room) await room.disconnect();
+ if(roomName) await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:roomName})});
+ $('streamStatus').textContent = 'Live ended.';
 };
 
-function makeReverbBuffer(ctx, seconds, decay){
- const rate = ctx.sampleRate, len = rate * seconds;
- const buf = ctx.createBuffer(2, len, rate);
- for(let ch=0; ch<2; ch++){
-  const data = buf.getChannelData(ch);
-  for(let i=0; i<len; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
- }
- return buf;
-}
-
-async function mixVideoWithSound(file, soundUrlOrFile, originalVol, addedVol, fx){
- if(!window.MediaRecorder || !HTMLMediaElement.prototype.captureStream) throw Error('Mixing requires Chrome or Edge.');
- const mime = ['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
- if(!mime) throw Error('WebM export unsupported.');
- const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(file);
- let aurl = soundUrlOrFile instanceof File ? URL.createObjectURL(soundUrlOrFile) : soundUrlOrFile;
- const a = document.createElement('audio'); a.crossOrigin = 'anonymous'; a.src = aurl; a.loop = true;
- let ctx = null, rec = null;
- try{
-  await new Promise((ok,fail)=>{ v.onloadedmetadata=ok; v.onerror=()=>fail(Error('Cannot read video')); if(v.readyState>=1)ok(); });
-  ctx = new AudioContext();
-  const dest = ctx.createMediaStreamDestination();
-  const src = ctx.createMediaElementSource(v);
-  const gain = ctx.createGain(); gain.gain.value = originalVol;
-  src.connect(gain); gain.connect(dest);
-  if(soundUrlOrFile){
-   const asrc = ctx.createMediaElementSource(a);
-   const ag = ctx.createGain(); ag.gain.value = addedVol;
-   if(fx === 'bass'){ const b = ctx.createBiquadFilter(); b.type='lowshelf'; b.frequency.value=120; b.gain.value=18; asrc.connect(b); b.connect(ag); }
-   else if(fx === 'echo'){ const d = ctx.createDelay(); d.delayTime.value=0.25; const fb = ctx.createGain(); fb.gain.value=0.35; asrc.connect(ag); asrc.connect(d); d.connect(fb); fb.connect(d); d.connect(ag); }
-   else if(fx === 'reverb'){ const conv = ctx.createConvolver(); conv.buffer = makeReverbBuffer(ctx, 2, 2.5); asrc.connect(conv); conv.connect(ag); }
-   else if(fx === 'highpass'){ const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900; const hp2 = ctx.createBiquadFilter(); hp2.type='highshelf'; hp2.frequency.value=3000; hp2.gain.value=6; asrc.connect(hp); hp.connect(hp2); hp2.connect(ag); }
-   else if(fx === 'slowed'){ a.playbackRate = 0.82; asrc.connect(ag); }
-   else asrc.connect(ag);
-   ag.connect(dest);
-  }
-  await ctx.resume(); await v.play(); if(soundUrlOrFile) await a.play();
-  const vtracks = v.captureStream().getVideoTracks();
-  if(!vtracks.length) throw Error('Video capture unavailable.');
-  const chunks = [];
-  rec = new MediaRecorder(new MediaStream([...vtracks, ...dest.stream.getAudioTracks()]), {mimeType: mime, videoBitsPerSecond: 1800000});
-  const finished = new Promise((ok,fail)=>{ rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; rec.onerror=()=>fail(Error('Export failed')); rec.onstop=()=>ok(new Blob(chunks,{type:'video/webm'})); });
-  rec.start(1000);
-  await new Promise((ok,fail)=>{ v.onended=ok; v.onerror=()=>fail(Error('Video playback failed')); });
-  rec.stop();
-  const blob = await finished;
-  return new File([blob], file.name.replace(/\.[^.]+$/,'')+'-edited.webm', {type:'video/webm'});
- } finally {
-  v.pause(); a.pause();
-  if(rec && rec.state!=='inactive') rec.stop();
-  if(ctx) await ctx.close().catch(()=>{});
-  URL.revokeObjectURL(v.src);
-  if(soundUrlOrFile instanceof File && aurl) URL.revokeObjectURL(aurl);
- }
-}
-
-async function publish(e){
- e.preventDefault();
- let f = uploadMode === 'camera' ? recordedFile : $('mediaFile').files[0];
- if(!f){
-  if(selectedMusic && uploadMode==='upload'){
-   const blob = await fetch(selectedMusic.url).then(r=>r.blob());
-   f = new File([blob], 'sound.webm', {type: blob.type || 'audio/webm'});
-  } else return text('uploadMsg','Select a video file or record with Camera first.');
- }
- if(f.size > 100*1024*1024) return text('uploadMsg','Maximum file size is 100 MB.');
- $('publish').disabled = true;
- try{
-  const soundFile = $('soundFile').files[0];
-  const musicUrl = selectedMusic ? selectedMusic.url : null;
-  const needMix = f.type.startsWith('video/') && (soundFile || musicUrl || $('originalVolume').value !== '100' || $('replaceSound').checked || selectedFx !== 'none');
-  if(needMix){
-   text('uploadMsg','Applying sound & effects...');
-   const origVol = $('replaceSound').checked ? 0 : Number($('originalVolume').value)/100;
-   const addVol = Number($('addedVolume').value)/100;
-   f = await mixVideoWithSound(f, soundFile || musicUrl, origVol, addVol, selectedFx);
-   if(f.size > 100*1024*1024) throw Error('Edited video exceeds 100 MB.');
-  }
-  text('uploadMsg','Uploading...');
-  const data = await new Promise((ok,fail)=>{ const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(Error('File read failed.')); r.readAsDataURL(f); });
-  await api('/api/videos',{method:'POST',body: JSON.stringify({ title: $('title').value, description: $('descriptionUpload').value, category: $('category').value, data })});
-  $('uploadForm').reset();
-  recordedFile = null; selectedMusic = null; selectedFx = 'none';
-  text('uploadMsg','✅ Published! Open Home to watch.');
- }catch(err){ text('uploadMsg', err.message); }
- finally{ $('publish').disabled = false; }
-}
-
-async function loadProfile(userId){
- const p = await api('/api/profile/'+encodeURIComponent(userId||me.id));
- text('profileInfo', `${p.firstName} ${p.lastName} • ${p.email} • Age ${p.age} • ${p.gender}\n${p.description||''}`);
- const stats = $('profileStats'); stats.replaceChildren();
- [['Followers',p.followers],['Following',p.following],['Total Likes',p.totalLikes],['Favorites',p.favorites]].forEach(([l,val])=>{
-  const b = el('div'); b.className='stat-box'; b.append(el('strong',val),el('small',l)); stats.appendChild(b);
- });
- const grid = $('myPosts'); grid.replaceChildren();
- (p.videos||[]).forEach(v=>{
-  const c = el('article'); c.className='sub-card'; c.append(el('h3',v.title));
-  const tag = v.mediaType==='image'?'img':(v.mediaType==='audio'?'audio':'video');
-  const m = el(tag); m.src = v.url; m.style.maxWidth='100%'; if(tag!=='img')m.controls=true; c.append(m); grid.appendChild(c);
- });
-}
-async function loadFollowing(){
- const d = await api('/api/following/'+encodeURIComponent(me.id));
- text('followingList', (d.following||[]).map(u=>u.firstName||u.email).join('\n') || 'Not following anyone yet.');
-}
-async function loadNotifications(){
- const d = await api('/api/notifications');
- text('unread', d.filter(x=>!x.read).length);
- const box = $('notifications'); box.replaceChildren();
- d.forEach(n=>{
-  const row = el('div'); row.className='notif-row';
-  row.appendChild(el('span', n.message||''));
-  if(n.type==='follow' && n.from_user_id){
-   const b = el('button','FOLLOW BACK');
-   b.onclick = async () => { await api('/api/follow',{method:'POST',body:JSON.stringify({userId:n.from_user_id})}); b.textContent='FOLLOWING ✓'; b.disabled=true; };
-   row.appendChild(b);
-  }
-  box.appendChild(row);
- });
-}
-
-$('startCamera').onclick = () => startCamera().catch(e=>text('streamStatus',e.message));
-$('goLive').onclick = goLive;
-$('stopLive').onclick = stopLive;
-$('uploadForm').onsubmit = publish;
-$('originalVolume').oninput = () => text('originalLabel',$('originalVolume').value+'%');
-$('addedVolume').oninput = () => text('addedLabel',$('addedVolume').value+'%');
-$('logout').onclick = () => { token=''; me=null; localStorage.removeItem('hillix_token'); $('topBar').hidden=true; $('subPages').classList.remove('open'); $('auth').classList.remove('hidden'); };
-$('markRead').onclick = async () => { await api('/api/notifications/read',{method:'POST',body:'{}'}); loadNotifications(); };
-loadMe();
+$('logout').onclick = () => { localStorage.removeItem('hillix_token'); location.reload(); };
+if(token) loadMe().catch(()=>localStorage.removeItem('hillix_token'));
 })();
 </script>
 </body>
