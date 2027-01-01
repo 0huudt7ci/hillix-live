@@ -29,14 +29,15 @@ input,textarea,select{background:#1b1c21;color:#fff;border:1px solid #555;border
 .short-slide{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
 .short-slide video,.short-slide audio{width:100%;height:100%;object-fit:contain;background:#000;display:block}
 .v-action-bar{position:absolute;right:12px;bottom:84px;z-index:40;display:flex;flex-direction:column;gap:14px;align-items:center}
-.v-btn{width:54px;height:54px;border-radius:50%;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:3px;line-height:1.1}
-.v-btn span{font-size:21px;margin-bottom:1px}
+.v-btn{min-width:58px;height:62px;border-radius:16px;background:#0009;border:1px solid #ffffff33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;padding:4px;line-height:1.15}
+.v-btn span.ico{font-size:20px;margin-bottom:1px}
+.v-btn span.cnt{font-size:11px;opacity:.95}
 .v-btn.liked{background:#fe2c55;border-color:#fe2c55}
 .v-btn.following{background:#22c55e;color:#08210f;border-color:#22c55e}
 .v-btn.faved{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
 .v-btn.saved{background:#3b82f6;border-color:#3b82f6}
 .v-btn:disabled{opacity:.5}
-.v-bottom-info{position:absolute;left:14px;right:84px;bottom:18px;z-index:35;pointer-events:none}
+.v-bottom-info{position:absolute;left:14px;right:90px;bottom:18px;z-index:35;pointer-events:none}
 .v-bottom-info *{pointer-events:auto}
 .v-creator-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer}
 .v-creator-row img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #f5c84b;background:#333}
@@ -279,25 +280,28 @@ function renderFeed(){
   media.loop = true;
   if(idx === 0) media.autoplay = true;
   slide.appendChild(media);
+
   const bar = el('div'); bar.className = 'v-action-bar';
+
   const likeBtn = el('button'); likeBtn.className = 'v-btn' + (v.liked?' liked':'');
-  likeBtn.innerHTML = `<span>❤️</span>${v.liked?'Liked':'Like'}`;
+  likeBtn.innerHTML = `<span class="ico">❤️</span><span class="cnt">${Number(v.likes||0)}</span><span>Like</span>`;
   likeBtn.onclick = async () => {
    try{
     const res = await api(v.liked?'/api/unlike':'/api/like',{method:'POST',body:JSON.stringify({room:'video-'+v.id})});
     v.likes = res.count; v.liked = !v.liked;
     likeBtn.classList.toggle('liked', v.liked);
-    likeBtn.innerHTML = `<span>❤️</span>${v.liked?'Liked':'Like'}`;
+    likeBtn.innerHTML = `<span class="ico">❤️</span><span class="cnt">${Number(v.likes||0)}</span><span>${v.liked?'Liked':'Like'}</span>`;
    }catch(e){ alert(e.message); }
   };
+
   const followBtn = el('button'); followBtn.className = 'v-btn';
-  followBtn.innerHTML = `<span>➕</span>Follow`;
+  followBtn.innerHTML = `<span class="ico">➕</span><span>Follow</span>`;
   if(me && String(v.user_id)===String(me.id)){
-   followBtn.disabled = true; followBtn.innerHTML = `<span>➕</span>You`;
+   followBtn.disabled = true; followBtn.innerHTML = `<span class="ico">➕</span><span>You</span>`;
   }else{
    api('/api/follow/status/'+encodeURIComponent(v.user_id)).then(d=>{
     followBtn.classList.toggle('following', Boolean(d.following));
-    followBtn.innerHTML = `<span>➕</span>${d.following?'Following':'Follow'}`;
+    followBtn.innerHTML = `<span class="ico">➕</span><span>${d.following?'Following':'Follow'}</span>`;
     followBtn.dataset.following = String(Boolean(d.following));
    }).catch(()=>{});
    followBtn.onclick = async () => {
@@ -305,44 +309,50 @@ function renderFeed(){
     try{
      const res = await api(f?'/api/unfollow':'/api/follow',{method:'POST',body:JSON.stringify({userId:v.user_id})});
      followBtn.classList.toggle('following', Boolean(res.following));
-     followBtn.innerHTML = `<span>➕</span>${res.following?'Following':'Follow'}`;
+     followBtn.innerHTML = `<span class="ico">➕</span><span>${res.following?'Following':'Follow'}</span>`;
      followBtn.dataset.following = String(Boolean(res.following));
     }catch(e){ alert(e.message); }
    };
   }
+
   const commentBtn = el('button'); commentBtn.className = 'v-btn';
-  commentBtn.innerHTML = `<span>💬</span>Comment`;
-  commentBtn.onclick = () => openComments(v.id);
+  commentBtn.innerHTML = `<span class="ico">💬</span><span class="cnt">${Number(v.comments||0)}</span><span>Comment</span>`;
+  commentBtn.onclick = () => openComments(v.id, commentBtn);
+
   const favBtn = el('button'); favBtn.className = 'v-btn' + (v.favorited?' faved':'');
-  favBtn.innerHTML = `<span>⭐</span>${v.favorited?'Saved':'Favorite'}`;
+  favBtn.innerHTML = `<span class="ico">⭐</span><span class="cnt">${Number(v.favorites||0)}</span><span>${v.favorited?'Faved':'Favorite'}</span>`;
   favBtn.onclick = async () => {
    try{
     const res = await api('/api/favorite',{method:'POST',body:JSON.stringify({videoId:v.id})});
     v.favorited = res.favorited; v.favorites = res.count;
     favBtn.classList.toggle('faved', v.favorited);
-    favBtn.innerHTML = `<span>⭐</span>${v.favorited?'Saved':'Favorite'}`;
+    favBtn.innerHTML = `<span class="ico">⭐</span><span class="cnt">${Number(v.favorites||0)}</span><span>${v.favorited?'Faved':'Favorite'}</span>`;
    }catch(e){ alert(e.message); }
   };
+
   const shareBtn = el('button'); shareBtn.className = 'v-btn';
-  shareBtn.innerHTML = `<span>↗️</span>Share`;
+  shareBtn.innerHTML = `<span class="ico">↗️</span><span class="cnt">${Number(v.shares||0)}</span><span>Share</span>`;
   shareBtn.onclick = async () => {
    const url = location.origin + '/host.html#dramas';
+   try{ const res = await api('/api/share',{method:'POST',auth:false,body:JSON.stringify({videoId:v.id})}); v.shares = res.count; shareBtn.innerHTML = `<span class="ico">↗️</span><span class="cnt">${Number(v.shares||0)}</span><span>Share</span>`; }catch{}
    if(navigator.share){ try{ await navigator.share({ title: v.title || 'HILLIX LIVE', url }); return; }catch{} }
    try{ await navigator.clipboard.writeText(url); alert('Link copied!'); }catch{ prompt('Copy link:', url); }
   };
-  const saveBtn = el('button'); saveBtn.className = 'v-btn';
-  saveBtn.innerHTML = `<span>🔖</span>Save`;
-  saveBtn.onclick = () => {
+
+  const saveBtn = el('button'); saveBtn.className = 'v-btn' + (v.saved?' saved':'');
+  saveBtn.innerHTML = `<span class="ico">🔖</span><span class="cnt">${Number(v.saves||0)}</span><span>${v.saved?'Saved':'Save'}</span>`;
+  saveBtn.onclick = async () => {
    try{
-    const saved = JSON.parse(localStorage.getItem('hillix_saved') || '[]');
-    if(!saved.includes(v.id)) saved.push(v.id);
-    localStorage.setItem('hillix_saved', JSON.stringify(saved));
-    saveBtn.classList.add('saved');
-    saveBtn.innerHTML = `<span>🔖</span>Saved`;
-   }catch{}
+    const res = await api('/api/save',{method:'POST',body:JSON.stringify({videoId:v.id})});
+    v.saved = res.saved; v.saves = res.count;
+    saveBtn.classList.toggle('saved', v.saved);
+    saveBtn.innerHTML = `<span class="ico">🔖</span><span class="cnt">${Number(v.saves||0)}</span><span>${v.saved?'Saved':'Save'}</span>`;
+   }catch(e){ alert(e.message); }
   };
+
   bar.append(likeBtn, followBtn, commentBtn, favBtn, shareBtn, saveBtn);
   slide.appendChild(bar);
+
   const info = el('div'); info.className = 'v-bottom-info';
   const row = el('div'); row.className = 'v-creator-row';
   if(v.avatar){ const img = el('img'); img.src = v.avatar; img.alt=''; row.appendChild(img); }
@@ -353,6 +363,7 @@ function renderFeed(){
   const ttl = el('div', '🎞️ ' + (v.title || 'Short Drama')); ttl.className = 'v-title';
   info.append(row, cap, ttl);
   slide.appendChild(info);
+
   feed.appendChild(slide);
  });
  setupFeedObserver();
@@ -388,12 +399,15 @@ window.addEventListener('keydown', e => {
  if(e.key === 'ArrowDown'){ e.preventDefault(); const n=Math.min(shorts.length-1, shortIndex+1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
  if(e.key === 'ArrowUp'){ e.preventDefault(); const n=Math.max(0, shortIndex-1); $('homeFeed').scrollTo({top:n*window.innerHeight,behavior:'smooth'}); }
 });
-async function openComments(videoId){
+
+async function openComments(videoId, commentBtn){
  activeCommentVideoId = videoId;
  $('commentsDrawer').classList.add('open');
  const box = $('commentsList'); box.textContent = 'Loading...';
  try{
-  const list = await api('/api/videos/'+encodeURIComponent(videoId)+'/comments', { auth:false });
+  const res = await api('/api/videos/'+encodeURIComponent(videoId)+'/comments', { auth:false });
+  const list = Array.isArray(res) ? res : (res.comments || []);
+  if(commentBtn && res.count !== undefined) commentBtn.innerHTML = `<span class="ico">💬</span><span class="cnt">${Number(res.count)}</span><span>Comment</span>`;
   box.replaceChildren();
   if(!list.length){ box.textContent = 'No comments yet. Be the first!'; return; }
   list.forEach(c=>{
@@ -410,11 +424,15 @@ $('commentForm').onsubmit = async e => {
  const input = $('commentInput'), textVal = input.value.trim();
  if(!textVal || !activeCommentVideoId) return;
  try{
-  await api('/api/videos/'+encodeURIComponent(activeCommentVideoId)+'/comments',{method:'POST',body:JSON.stringify({text:textVal})});
+  const res = await api('/api/videos/'+encodeURIComponent(activeCommentVideoId)+'/comments',{method:'POST',body:JSON.stringify({text:textVal})});
   input.value='';
+  const current = shorts.find(x=>String(x.id)===String(activeCommentVideoId));
+  if(current && res.count !== undefined) current.comments = res.count;
   await openComments(activeCommentVideoId);
+  if(current) renderFeed();
  }catch(err){ alert(err.message); }
 };
+
 async function startCamera(){
  if(camera)return;
  camera = await navigator.mediaDevices.getUserMedia({video:true,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -435,6 +453,7 @@ async function stopLive(){
  if(roomName) await api('/api/stream/stop',{method:'POST',body:JSON.stringify({room:roomName})}).catch(()=>{});
  roomName=''; text('streamStatus','Live ended.');
 }
+
 async function publish(e){
  e.preventDefault();
  let f = $('mediaFile').files[0]; if(!f)return;
@@ -446,6 +465,7 @@ async function publish(e){
   $('uploadForm').reset(); text('uploadMsg','✅ Published! Open Home to watch.');
  }catch(e){ text('uploadMsg',e.message); }
 }
+
 async function loadProfile(userId){
  const p = await api('/api/profile/'+encodeURIComponent(userId||me.id));
  text('profileInfo', `${p.firstName} ${p.lastName} • ${p.email} • Age ${p.age} • ${p.gender}\n${p.description||''}`);
@@ -479,6 +499,7 @@ async function loadNotifications(){
   box.appendChild(row);
  });
 }
+
 $('startCamera').onclick = () => startCamera().catch(e=>text('streamStatus',e.message));
 $('goLive').onclick = goLive;
 $('stopLive').onclick = stopLive;
