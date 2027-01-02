@@ -133,7 +133,7 @@ video::-webkit-media-controls{display:none!important}
  object-position:center center;
  background:#000;
  display:none;
- transform:scaleX(-1);
+ transform:none;
 }
 .live-video-grid video.active{display:block}
 
@@ -249,6 +249,10 @@ video::-webkit-media-controls{display:none!important}
  .watch-stream{flex-wrap:wrap}
  .watch-stream button{width:100%}
 }
+
+/* Consistent selfie orientation for the creator camera and live preview. */
+#preview{transform:scaleX(-1)}
+#liveVideoGrid video{transform:scaleX(-1)}
 </style>
 </head>
 
@@ -545,8 +549,8 @@ let inRegister=false,registerPicData='';
 let activeCommentVideoId='',commentButton=null;
 let currentLiveRoom='',liveHostId=null,hosting=false;
 let roomPollTimer=null,roomChatTimer=null,remoteAudioElements=[];
-let uploadMode='upload',cameraStream=null,mediaRecorder=null;
-let recordedChunks=[],recordedFile=null,recordTimer=null;
+let uploadMode='upload',cameraStream=null,mediaRecorder=null,audioRecorder=null;
+let recordedChunks=[],audioChunks=[],recordedFile=null,recordedSoundFile=null,recordTimer=null,audioRecordingDone=Promise.resolve();
 let selectedMusic=null,selectedFx='none',musicItems=[];
 let previewURL=null,audioURL=null;
 let activeFilter='none',activeEffect='none';
@@ -970,8 +974,26 @@ function renderFeed(){
    }catch(e){alert(e.message);}
   };
 
-  bar.append(like,follow,comment,fav,share,save);
+  const sound=actionButton('🎵','Use Sound','');
+  sound.title='Use this video sound in your own post';
+  sound.onclick=()=>{
+   selectedMusic={id:v.soundId||('video-sound-'+v.id),title:v.soundTitle||((v.title||'Short Drama')+' sound'),creator:v.creator||'Creator',url:v.soundUrl||v.url,mediaType:'audio',mimeType:v.soundMimeType||v.mimeType||'audio/webm'};
+   openPage('upload');
+   text('musicMsg','Selected sound: '+selectedMusic.title+'. Record or upload your video, then publish.');
+   renderMusicList();
+  };
+  bar.append(like,follow,comment,fav,share,save,sound);
   slide.append(bar);
+  if(v.soundUrl){
+   video.muted=true;
+   const soundTrack=el('audio'); soundTrack.preload='none'; soundTrack.src=v.soundUrl; soundTrack.volume=0.85;
+   slide.append(soundTrack);
+   video.addEventListener('play',()=>soundTrack.play().catch(()=>{}));
+   video.addEventListener('pause',()=>soundTrack.pause());
+   video.addEventListener('seeking',()=>{try{soundTrack.currentTime=video.currentTime;}catch(_){}});
+   video.addEventListener('timeupdate',()=>{if(Math.abs(soundTrack.currentTime-video.currentTime)>0.45){try{soundTrack.currentTime=video.currentTime;}catch(_){}}});
+   video.addEventListener('ended',()=>soundTrack.pause());
+  }
 
   const info=el('div');
   info.className='v-bottom-info';
@@ -1093,60 +1115,56 @@ function combinedFilter(){
 */
 function drawFxFrame(){
  if(!fxRunning||!camera)return;
- const source=$('preview');
- const w=canvas.width,h=canvas.height;
- if(source.readyState>=2&&source.videoWidth>0&&source.videoHeight>0&&w>0&&h>0){
+ const source=$('preview'),w=canvas.width,h=canvas.height;
+ if(source.readyState>=2&&w&&h){
   ctx.save();
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,w,h);
+  const time=performance.now()/1000;
+  let scale=.82,dx=0,dy=0;
+  if(activeEffect==='zoom')
+   scale=.82*(1+.04*(1+Math.sin(time*4))/2);
+  if(activeEffect==='shake'){
+   dx=Math.sin(time*35)*4;
+   dy=Math.cos(time*29)*3;
+  }
 
-  // Keep the camera's real aspect ratio. The foreground is reduced so the
-  // viewer sees more of the creator, while a soft background fills the frame.
-  const fit=Math.max(w/source.videoWidth,h/source.videoHeight);
-  const bgW=source.videoWidth*fit,bgH=source.videoHeight*fit;
+  // Fill the canvas first so the wider framing has no black side bars.
+  // A softened, darkened copy of the camera image fills the background.
   ctx.save();
-  ctx.filter='blur(24px) brightness(.48)';
-  ctx.drawImage(source,(w-bgW)/2,(h-bgH)/2,bgW,bgH);
+  ctx.filter='blur(18px) brightness(.55)';
+  ctx.translate(w/2,h/2);
+  ctx.scale(1.18,1.18);
+  ctx.drawImage(source,-w/2,-h/2,w,h);
   ctx.restore();
 
-  const fitForeground=Math.min(w/source.videoWidth,h/source.videoHeight);
-  const scale=.78;
-  const drawW=source.videoWidth*fitForeground*scale;
-  const drawH=source.videoHeight*fitForeground*scale;
+  // Mirror the front-camera image so movement matches the creator's
+  // natural mirror view (moving left appears left on screen).
   ctx.save();
   ctx.filter=combinedFilter();
-  ctx.translate(w/2,h/2);
-  // Mirror the actual published picture, not just the host's preview.
+  ctx.translate(w/2+dx,h/2+dy);
   ctx.scale(-1,1);
-  ctx.drawImage(source,-drawW/2,-drawH/2,drawW,drawH);
+  ctx.scale(scale,scale);
+  ctx.drawImage(source,-w/2,-h/2,w,h);
   ctx.restore();
   ctx.restore();
-  const track=fxStream?.getVideoTracks?.()[0];
-  if(track&&'requestFrame' in track)track.requestFrame();
  }
  fxFrame=requestAnimationFrame(drawFxFrame);
 }
 function startFxPipeline(){
  if(!camera)throw Error('Start camera first.');
  if(!ctx||typeof canvas.captureStream!=='function')
-  throw Error('This browser cannot create the live camera output. Please use an updated Chrome, Edge or Safari.');
- const source=$('preview');
+  throw Error('Canvas streaming is not supported in this browser.');
  const settings=camera.getVideoTracks()[0].getSettings();
- const sourceWidth=source.videoWidth||settings.width||720;
- const sourceHeight=source.videoHeight||settings.height||1280;
- // Preserve portrait/landscape ratio; never force a portrait camera into a square canvas.
- const ratio=Math.min(1,1280/Math.max(sourceWidth,sourceHeight));
- canvas.width=Math.max(2,Math.round(sourceWidth*ratio));
- canvas.height=Math.max(2,Math.round(sourceHeight*ratio));
+ canvas.width=Math.min(settings.width||1280,1280);
+ canvas.height=Math.min(settings.height||720,720);
  if(!fxRunning){
   fxRunning=true;
   drawFxFrame();
  }
  if(!fxStream){
-  fxStream=canvas.captureStream(30);
+  fxStream=canvas.captureStream(24);
   fxTrack=fxStream.getVideoTracks()[0];
-  if(!fxTrack)throw Error('Could not create the live video track.');
-  fxTrack.enabled=true;
  }
  return fxTrack;
 }
@@ -1230,8 +1248,7 @@ function attachRemoteTrack(track,publication){
  if(track.kind==='video'){
   const target=!$('remoteVideo').classList.contains('active')?
    $('remoteVideo'):$('cohostRemoteVideo');
-  if(typeof track.attach==='function')track.attach(target);
-  else target.srcObject=new MediaStream([track.mediaStreamTrack]);
+  track.attach(target);
   target.autoplay=true;
   target.playsInline=true;
   target.play().catch(()=>{});
@@ -1240,8 +1257,7 @@ function attachRemoteTrack(track,publication){
  }else if(track.kind==='audio'){
   const a=document.createElement('audio');
   a.autoplay=true;
-  if(typeof track.attach==='function')track.attach(a);
-  else a.srcObject=new MediaStream([track.mediaStreamTrack]);
+  a.srcObject=new MediaStream([track.mediaStreamTrack]);
   a.style.display='none';
   document.body.append(a);
   remoteAudioElements.push(a);
@@ -1252,7 +1268,6 @@ function attachRemoteTrack(track,publication){
 function detachRemoteTrack(track,publication){
  if(publication?._hillixVideoId){
   const v=$(publication._hillixVideoId);
-  if(typeof track.detach==='function')track.detach(v);
   v.pause();
   v.srcObject=null;
   v.classList.remove('active');
@@ -1384,19 +1399,8 @@ async function startCamera(){
  });
 
  $('preview').muted=true;
- $('preview').playsInline=true;
  $('preview').srcObject=camera;
  await $('preview').play();
- if(!$('preview').videoWidth){
-  await new Promise((resolve,reject)=>{
-   const v=$('preview');
-   const timer=setTimeout(()=>reject(Error('Camera did not provide a video picture. Please stop and start the camera again.')),10000);
-   const ready=()=>{if(v.videoWidth>0){clearTimeout(timer);v.removeEventListener('loadeddata',ready);v.removeEventListener('playing',ready);resolve();}};
-   v.addEventListener('loadeddata',ready);
-   v.addEventListener('playing',ready);
-   ready();
-  });
- }
  text('streamStatus','Camera ready.');
 }
 
@@ -1407,15 +1411,11 @@ async function goLive(){
  try{
   requireLiveKit();
   await startCamera();
-  // Publish the real camera track. The previous canvas/captureStream path
-  // could publish a black frame on some mobile browsers and leave viewers
-  // with an empty video element.
-  stopFxPipeline();
+  // Publish the real camera track. Canvas capture can produce black frames
+  // on mobile browsers and is not needed for reliable LiveKit delivery.
   const videoTrack=camera.getVideoTracks()[0];
   if(!videoTrack || videoTrack.readyState!=='live')
-   throw Error('The camera video track is not ready. Stop and restart the camera.');
-  videoTrack.enabled=true;
-  videoTrack.contentHint='motion';
+   throw Error('The camera video track is not ready. Please restart the camera.');
 
   const d=await api('/api/stream/start',{
    method:'POST',
@@ -1445,12 +1445,10 @@ async function goLive(){
   $('lvHostAvatar').src=me.avatar||logo;
   $('lvFollowBtn').hidden=true;
 
-  const localLiveVideo=$('remoteVideo');
-  localLiveVideo.srcObject=new MediaStream([videoTrack]);
-  localLiveVideo.muted=true;
-  localLiveVideo.autoplay=true;
-  localLiveVideo.playsInline=true;
-  await localLiveVideo.play().catch(()=>{});
+  $('remoteVideo').srcObject=new MediaStream([videoTrack]);
+  $('remoteVideo').muted=true;
+  $('remoteVideo').style.transform='scaleX(-1)';
+  $('remoteVideo').play().catch(()=>{});
   showVideo('remoteVideo');
   showLiveRoom();
   startLivePolling();
@@ -1523,14 +1521,6 @@ async function watchLive(roomId){
   room=r;
   bindRoomEvents(r);
   await r.connect(join.url,join.token);
-  // A publication can already exist before the viewer finishes connecting;
-  // subscribe/attach those tracks as well as listening for future events.
-  r.remoteParticipants.forEach(participant=>{
-   participant.trackPublications.forEach(publication=>{
-    if(publication.track)attachRemoteTrack(publication.track,publication);
-    else if(typeof publication.setSubscribed==='function')publication.setSubscribed(true);
-   });
-  });
   showLiveRoom();
   startLivePolling();
  }catch(e){
@@ -1725,36 +1715,48 @@ $('startRecCamera').onclick=async()=>{
   text('camMsg','Camera ready. Press Record.');
  }catch(e){err('camMsg',e);}
 };
+function stopCameraRecording(){
+ if(recordTimer){clearTimeout(recordTimer);recordTimer=null;}
+ if(mediaRecorder?.state==='recording')mediaRecorder.stop();
+ if(audioRecorder?.state==='recording')audioRecorder.stop();
+}
 $('recordVideoBtn').onclick=()=>{
  try{
   if(!cameraStream)throw Error('Start camera first.');
   if(mediaRecorder?.state==='recording')throw Error('Already recording.');
   if(typeof MediaRecorder==='undefined')throw Error('Recording unsupported.');
-  const mime=['video/webm;codecs=vp8,opus','video/webm']
-   .find(m=>MediaRecorder.isTypeSupported(m))||'';
-  recordedChunks=[];
-  recordedFile=null;
-  mediaRecorder=new MediaRecorder(cameraStream,mime?{mimeType:mime}:{});
-  mediaRecorder.ondataavailable=e=>{
-   if(e.data.size)recordedChunks.push(e.data);
-  };
+  const videoMime=['video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  recordedChunks=[]; audioChunks=[]; recordedFile=null; recordedSoundFile=null;
+  mediaRecorder=new MediaRecorder(cameraStream,videoMime?{mimeType:videoMime}:{});
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data);};
   mediaRecorder.onstop=()=>{
-   clearTimeout(recordTimer);
    const type=mediaRecorder.mimeType||'video/webm';
    const blob=new Blob(recordedChunks,{type});
    recordedFile=new File([blob],`camera-${Date.now()}.webm`,{type});
-   text('camMsg',`Recorded ${(recordedFile.size/1048576).toFixed(2)} MB.`);
+   text('camMsg',`Video recorded ${(recordedFile.size/1048576).toFixed(2)} MB.`);
   };
+  const audioTracks=cameraStream.getAudioTracks();
+  audioRecordingDone=new Promise(resolve=>{
+   if(!audioTracks.length){recordedSoundFile=null;resolve();return;}
+   try{
+    const audioOnly=new MediaStream(audioTracks.map(track=>track.clone()));
+    const audioMime=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+    audioRecorder=new MediaRecorder(audioOnly,audioMime?{mimeType:audioMime}:{});
+    audioRecorder.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data);};
+    audioRecorder.onstop=()=>{
+     const type=audioRecorder.mimeType||'audio/webm';
+     if(audioChunks.length){const blob=new Blob(audioChunks,{type});recordedSoundFile=new File([blob],`hillix-sound-${Date.now()}.webm`,{type});}
+     audioOnly.getTracks().forEach(track=>track.stop()); resolve();
+    };
+    audioRecorder.start();
+   }catch(audioError){console.warn('Separate audio recording unavailable:',audioError);recordedSoundFile=null;resolve();}
+  });
   mediaRecorder.start();
-  text('camMsg','Recording...');
-  recordTimer=setTimeout(()=>{
-   if(mediaRecorder?.state==='recording')mediaRecorder.stop();
-  },15000);
+  text('camMsg','Recording video and saving its original sound...');
+  recordTimer=setTimeout(stopCameraRecording,15000);
  }catch(e){err('camMsg',e);}
 };
-$('stopRecBtn').onclick=()=>{
- if(mediaRecorder?.state==='recording')mediaRecorder.stop();
-};
+$('stopRecBtn').onclick=stopCameraRecording;
 
 /* MUSIC */
 async function loadMusicLibrary(){
@@ -1852,37 +1854,31 @@ $('previewBtn').onclick=()=>{
  text('soundMsg','Preview started. Selected sound effect: '+selectedFx);
 };
 
+async function fileToDataUrl(file){
+ return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read media file.'));reader.readAsDataURL(file);});
+}
 async function publish(e){
  e.preventDefault();
- const file=uploadMode==='camera'?
-  recordedFile:$('mediaFile').files[0];
+ const file=uploadMode==='camera'?recordedFile:$('mediaFile').files[0];
  if(!file)return text('uploadMsg','Select a video or record first.');
- if(file.size>100*1024*1024)
-  return text('uploadMsg','Maximum file size is 100 MB.');
+ if(file.size>100*1024*1024)return text('uploadMsg','Maximum file size is 100 MB.');
  $('publish').disabled=true;
  try{
-  text('uploadMsg','Uploading...');
-  const data=await new Promise((resolve,reject)=>{
-   const r=new FileReader();
-   r.onload=()=>resolve(r.result);
-   r.onerror=()=>reject(Error('Could not read file.'));
-   r.readAsDataURL(file);
-  });
-  await api('/api/videos',{
-   method:'POST',
-   body:JSON.stringify({
-    title:$('title').value.trim(),
-    description:$('descriptionUpload').value.trim(),
-    category:$('category').value,
-    data
-   })
-  });
-  $('uploadForm').reset();
-  recordedFile=null;
-  selectedMusic=null;
-  stopPreview();
-  text('uploadMsg','✅ Published successfully!');
-  await loadShorts();
+  if(uploadMode==='camera'&&mediaRecorder?.state==='recording')stopCameraRecording();
+  if(uploadMode==='camera')await audioRecordingDone;
+  text('uploadMsg','Uploading video...');
+  let capturedSound=null;
+  if(uploadMode==='camera'&&recordedSoundFile&&recordedSoundFile.size){
+   text('uploadMsg','Saving the original camera sound to the HILLIX sound library...');
+   const soundResult=await api('/api/videos',{method:'POST',body:JSON.stringify({title:($('title').value.trim()||'Camera video')+' — Original Sound',description:'Original sound saved from a HILLIX LIVE camera recording.',category:'sound',data:await fileToDataUrl(recordedSoundFile)})});
+   capturedSound=soundResult.video||null;
+  }
+  const chosenSound=selectedMusic?.url?selectedMusic:null;
+  const attachedSound=chosenSound||capturedSound;
+  const result=await api('/api/videos',{method:'POST',body:JSON.stringify({title:$('title').value.trim(),description:$('descriptionUpload').value.trim(),category:$('category').value,data:await fileToDataUrl(file),soundId:chosenSound?.id||capturedSound?.id||null,soundUrl:chosenSound?.url||capturedSound?.url||'',soundTitle:chosenSound?.title||capturedSound?.title||'',soundMimeType:chosenSound?.mimeType||capturedSound?.mimeType||''})});
+  $('uploadForm').reset(); recordedFile=null; recordedSoundFile=null; selectedMusic=null; stopPreview();
+  text('uploadMsg',attachedSound?'✅ Published! The sound is saved and available in Search Sounds.':'✅ Published successfully!');
+  await loadMusicLibrary(); await loadShorts();
  }catch(e){err('uploadMsg',e);}
  finally{$('publish').disabled=false;}
 }
