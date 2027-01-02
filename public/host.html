@@ -133,7 +133,8 @@ video::-webkit-media-controls{display:none!important}
  object-position:center center;
  background:#000;
  display:none;
- transform:none;
+ /* Front-camera mirror: left/right movement matches the creator's view. */
+ transform:scaleX(-1);
 }
 .live-video-grid video.active{display:block}
 
@@ -1382,7 +1383,20 @@ async function goLive(){
  try{
   requireLiveKit();
   await startCamera();
-  const videoTrack=startFxPipeline();
+  const videoTrack=camera.getVideoTracks()[0];
+  // Use the real camera track for LiveKit. Publishing a canvas-captured track
+  // can appear black on some mobile browsers or when another viewer joins.
+  // If the device exposes a zoom control, choose its widest supported setting.
+  try{
+   const caps=videoTrack.getCapabilities?.();
+   if(caps?.zoom){
+    const widest=Number(caps.zoom.min);
+    if(Number.isFinite(widest))
+     await videoTrack.applyConstraints({advanced:[{zoom:widest}]});
+   }
+  }catch(zoomError){
+   console.warn('Camera zoom-out is not supported on this device:',zoomError);
+  }
 
   const d=await api('/api/stream/start',{
    method:'POST',
