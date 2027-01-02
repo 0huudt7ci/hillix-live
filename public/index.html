@@ -14,7 +14,7 @@
  #videoWrap .watch-layout{display:block;min-height:100dvh}
  #videoWrap .watch-layout>div:first-child{min-height:100dvh}
  #videoWrap .video-container{position:fixed;inset:0 0 185px;margin:0;border-radius:0;overflow:hidden;z-index:0}
- #videoWrap #remoteVideo{width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;object-position:center;background:#000}
+ #videoWrap #remoteVideo{width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;object-position:center;background:#000;transform:scaleX(-1)}
  #videoWrap .watch-layout>div:first-child>button,
  #videoWrap #viewerCount,#videoWrap #currentStreamTitle,
  #videoWrap .watch-layout>div:first-child>div:not(.video-container){position:relative;z-index:2}
@@ -126,9 +126,52 @@ $('loginButton').onclick = async () => {
 };
 async function loadMe(){ const u=await api('/api/me'); currentUserId=String(u.id||''); $('myEmail').textContent=(u.firstName||u.email)+(u.lastName?' '+u.lastName:''); $('myCoins').textContent='🪙 '+Number(u.coins||0); if(u.avatar){ $('myAvatar').src=u.avatar; $('myAvatar').style.display='block'; } else $('myAvatar').style.display='none'; }
 async function loadLive(){ if(!token||loadingLive)return; loadingLive=true; try{ const streams=await api('/api/streams/live'); streamsCache=Array.isArray(streams)?streams:[]; const list=$('liveList'); list.replaceChildren(); if(!streamsCache.length){ list.textContent='No live streams right now.'; return; } streamsCache.forEach(s=>{ const item=document.createElement('div'); item.className='live-item'; const strong=document.createElement('strong'); const badge=document.createElement('span'); badge.className='badge'; badge.textContent='LIVE'; strong.append(badge, document.createTextNode(s.title||'Live Stream')); const btn=document.createElement('button'); btn.textContent='Watch'; btn.onclick=()=>watch(s.room); item.append(strong,btn); list.appendChild(item); }); }catch(e){ $('liveList').textContent=e.message; } finally{ loadingLive=false; } }
-function attachTrack(track){ if(track.kind!=='video'&&track.kind!=='audio')return; const v=$('remoteVideo'); if(!v.srcObject)v.srcObject=new MediaStream(); const mt=track.mediaStreamTrack; if(!mt)return; if(!v.srcObject.getTracks().some(t=>t.id===mt.id))v.srcObject.addTrack(mt); v.play().catch(()=>{}); }
-function detachTrack(track){ const v=$('remoteVideo'); if(!v.srcObject)return; const mt=track.mediaStreamTrack; if(mt)v.srcObject.removeTrack(mt); }
-async function watch(roomId){ if(connecting)return; if(!token){ $('loginMsg').textContent='Please login first.'; return; } connecting=true; await leaveRoom(); const attempt=watchAttempt; try{ const s=streamsCache.find(x=>x.room===roomId); currentHostId=s?.hostId??null; $('currentStreamTitle').textContent=s?.title||'HILLIX LIVE'; const data=await api('/api/stream/join',{method:'POST',body:JSON.stringify({room:roomId})}); if(attempt!==watchAttempt)return; const newRoom=new LivekitClient.Room({adaptiveStream:true}); room=newRoom; newRoom.on(LivekitClient.RoomEvent.TrackSubscribed,attachTrack); newRoom.on(LivekitClient.RoomEvent.TrackUnsubscribed,detachTrack); await newRoom.connect(data.url,data.token); if(attempt!==watchAttempt){ await newRoom.disconnect(); return; } currentRoomId=roomId; $('videoWrap').style.display='block'; newRoom.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{ if(pub.track)attachTrack(pub.track); })); await Promise.all([loadChat(),loadGifts(),loadFollowStatus(),sendHeartbeat()]); startRoomPolling(); }catch(e){ await leaveRoom(); message(e.message); } finally{ connecting=false; } }
+function attachTrack(track){
+ if(track.kind!=='video'&&track.kind!=='audio')return;
+ const v=$('remoteVideo');
+ if(track.kind==='video'){
+  if(typeof track.attach==='function')track.attach(v);
+  else { const mt=track.mediaStreamTrack; if(!mt)return; if(!v.srcObject)v.srcObject=new MediaStream(); if(!v.srcObject.getTracks().some(t=>t.id===mt.id))v.srcObject.addTrack(mt); }
+  v.autoplay=true; v.playsInline=true; v.play().catch(()=>{});
+ }else{
+  let a=document.getElementById('hillixRemoteAudio');
+  if(!a){a=document.createElement('audio');a.id='hillixRemoteAudio';a.autoplay=true;a.hidden=true;document.body.appendChild(a);}
+  if(typeof track.attach==='function')track.attach(a);
+  else if(track.mediaStreamTrack)a.srcObject=new MediaStream([track.mediaStreamTrack]);
+  a.play().catch(()=>{});
+ }
+}
+function detachTrack(track){
+ const v=$('remoteVideo');
+ if(typeof track.detach==='function')track.detach(v);
+ if(v.srcObject&&track.mediaStreamTrack)v.srcObject.removeTrack(track.mediaStreamTrack);
+ const a=document.getElementById('hillixRemoteAudio');
+ if(a&&typeof track.detach==='function')track.detach(a);
+}
+async function watch(roomId){
+ if(connecting)return;
+ if(!token){ $('loginMsg').textContent='Please login first.'; return; }
+ connecting=true; await leaveRoom(); const attempt=watchAttempt;
+ try{
+  const s=streamsCache.find(x=>x.room===roomId); currentHostId=s?.hostId??null;
+  $('currentStreamTitle').textContent=s?.title||'HILLIX LIVE';
+  const data=await api('/api/stream/join',{method:'POST',body:JSON.stringify({room:roomId})});
+  if(attempt!==watchAttempt)return;
+  const newRoom=new LivekitClient.Room({adaptiveStream:true}); room=newRoom;
+  newRoom.on(LivekitClient.RoomEvent.TrackSubscribed,attachTrack);
+  newRoom.on(LivekitClient.RoomEvent.TrackUnsubscribed,detachTrack);
+  newRoom.on(LivekitClient.RoomEvent.TrackPublished,(publication)=>{ if(typeof publication.setSubscribed==='function')publication.setSubscribed(true); });
+  await newRoom.connect(data.url,data.token);
+  if(attempt!==watchAttempt){ await newRoom.disconnect(); return; }
+  currentRoomId=roomId; $('videoWrap').style.display='block';
+  newRoom.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{
+   if(pub.track)attachTrack(pub.track);
+   else if(typeof pub.setSubscribed==='function')pub.setSubscribed(true);
+  }));
+  await Promise.all([loadChat(),loadGifts(),loadFollowStatus(),sendHeartbeat()]); startRoomPolling();
+ }catch(e){ await leaveRoom(); message(e.message); }
+ finally{ connecting=false; }
+}
 async function leaveRoom(){ watchAttempt++; stopRoomPolling(); if(room){ try{ await room.disconnect(); }catch{} room=null; } currentRoomId=''; currentHostId=null; $('remoteVideo').srcObject=null; $('videoWrap').style.display='none'; $('chatMessages').replaceChildren(); message(''); }
 function startRoomPolling(){ stopRoomPolling(); chatTimer=setInterval(loadChat,2500); heartbeatTimer=setInterval(sendHeartbeat,5000); cohostTimer=setInterval(checkCohostStatus,5000); }
 function stopRoomPolling(){ clearInterval(chatTimer); clearInterval(heartbeatTimer); clearInterval(cohostTimer); }
