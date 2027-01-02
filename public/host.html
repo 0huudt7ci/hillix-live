@@ -125,11 +125,11 @@ video::-webkit-media-controls{display:none!important}
 }
 .live-video-grid.two{grid-template-columns:1fr 1fr}
 
-/* Keep the complete camera frame visible instead of cropping in close. */
+/* Fill the live stage while keeping the camera framing responsive. */
 .live-video-grid video{
  width:100%;
  height:100%;
- object-fit:contain;
+ object-fit:cover;
  object-position:center center;
  background:#000;
  display:none;
@@ -211,8 +211,8 @@ video::-webkit-media-controls{display:none!important}
  .live-video-grid video{
   width:100%;
   height:100%;
-  object-fit:contain;
-  object-position:center;
+  object-fit:cover;
+  object-position:center center;
   transform:none;
  }
  .live-chat-side{
@@ -1088,8 +1088,8 @@ function combinedFilter(){
 
 /*
  CAMERA FRAMING + DIRECTION:
- - Scale the camera image down inside the canvas so the creator appears farther away.
- - Mirror the published camera image horizontally so left/right movement matches
+ - Use responsive zoom-out framing: wider on desktop, larger on phones.
+ - Mirror the published front-camera image so left/right movement matches
    the creator's natural mirror view for the host and viewers.
 */
 function drawFxFrame(){
@@ -1100,10 +1100,14 @@ function drawFxFrame(){
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,w,h);
   const time=performance.now()/1000;
-  // 0.66 gives a noticeably wider view while keeping the subject clear.
-  let scale=.66,dx=0,dy=0;
+  // Keep a wider desktop frame, but avoid making the creator tiny on phones.
+  // The front-camera image is mirrored so movement follows the creator's
+  // left/right movement naturally on the host and viewer screens.
+  const isPhone=window.matchMedia('(max-width: 820px)').matches;
+  const baseScale=isPhone ? 0.88 : 0.78;
+  let scale=baseScale,dx=0,dy=0;
   if(activeEffect==='zoom')
-   scale=.66*(1+.04*(1+Math.sin(time*4))/2);
+   scale=baseScale*(1+.04*(1+Math.sin(time*4))/2);
   if(activeEffect==='shake'){
    dx=Math.sin(time*35)*4;
    dy=Math.cos(time*29)*3;
