@@ -125,11 +125,11 @@ video::-webkit-media-controls{display:none!important}
 }
 .live-video-grid.two{grid-template-columns:1fr 1fr}
 
-/* FIX: Fill available screen and keep natural left-right orientation */
+/* Keep the complete camera frame visible instead of cropping in close. */
 .live-video-grid video{
  width:100%;
  height:100%;
- object-fit:cover;
+ object-fit:contain;
  object-position:center center;
  background:#000;
  display:none;
@@ -211,7 +211,7 @@ video::-webkit-media-controls{display:none!important}
  .live-video-grid video{
   width:100%;
   height:100%;
-  object-fit:cover;
+  object-fit:contain;
   object-position:center;
   transform:none;
  }
@@ -1087,9 +1087,10 @@ function combinedFilter(){
 }
 
 /*
- CAMERA DIRECTION FIX:
- Normal camera output is NOT mirrored.
- Mirror is applied only when the Mirror effect is selected.
+ CAMERA FRAMING + DIRECTION:
+ - Scale the camera image down inside the canvas so the creator appears farther away.
+ - Mirror the published camera image horizontally so left/right movement matches
+   the creator's natural mirror view for the host and viewers.
 */
 function drawFxFrame(){
  if(!fxRunning||!camera)return;
@@ -1098,24 +1099,23 @@ function drawFxFrame(){
   ctx.save();
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,w,h);
-  ctx.filter=combinedFilter();
-
   const time=performance.now()/1000;
-  let scale=1,dx=0,dy=0;
+  // 0.66 gives a noticeably wider view while keeping the subject clear.
+  let scale=.66,dx=0,dy=0;
   if(activeEffect==='zoom')
-   scale=1+.04*(1+Math.sin(time*4))/2;
+   scale=.66*(1+.04*(1+Math.sin(time*4))/2);
   if(activeEffect==='shake'){
    dx=Math.sin(time*35)*4;
    dy=Math.cos(time*29)*3;
   }
 
+  ctx.save();
+  ctx.filter=combinedFilter();
   ctx.translate(w/2+dx,h/2+dy);
-
-  // Natural orientation: no automatic horizontal flip.
-  if(activeEffect==='mirror')ctx.scale(-1,1);
-
+  ctx.scale(-1,1);
   ctx.scale(scale,scale);
   ctx.drawImage(source,-w/2,-h/2,w,h);
+  ctx.restore();
   ctx.restore();
  }
  fxFrame=requestAnimationFrame(drawFxFrame);
