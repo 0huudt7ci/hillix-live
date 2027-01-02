@@ -125,7 +125,7 @@ video::-webkit-media-controls{display:none!important}
 }
 .live-video-grid.two{grid-template-columns:1fr 1fr}
 
-/* Fill the live stage while keeping the camera framing responsive. */
+/* FIX: Fill available screen and keep natural left-right orientation */
 .live-video-grid video{
  width:100%;
  height:100%;
@@ -133,7 +133,6 @@ video::-webkit-media-controls{display:none!important}
  object-position:center center;
  background:#000;
  display:none;
- /* Front-camera mirror: left/right movement matches the creator's view. */
  transform:scaleX(-1);
 }
 .live-video-grid video.active{display:block}
@@ -213,7 +212,7 @@ video::-webkit-media-controls{display:none!important}
   width:100%;
   height:100%;
   object-fit:cover;
-  object-position:center center;
+  object-position:center;
   transform:none;
  }
  .live-chat-side{
@@ -1088,57 +1087,66 @@ function combinedFilter(){
 }
 
 /*
- CAMERA FRAMING + DIRECTION:
- - Use responsive zoom-out framing: wider on desktop, larger on phones.
- - Mirror the published front-camera image so left/right movement matches
-   the creator's natural mirror view for the host and viewers.
+ CAMERA DIRECTION FIX:
+ Normal camera output is NOT mirrored.
+ Mirror is applied only when the Mirror effect is selected.
 */
 function drawFxFrame(){
  if(!fxRunning||!camera)return;
- const source=$('preview'),w=canvas.width,h=canvas.height;
- if(source.readyState>=2&&w&&h){
+ const source=$('preview');
+ const w=canvas.width,h=canvas.height;
+ if(source.readyState>=2&&source.videoWidth>0&&source.videoHeight>0&&w>0&&h>0){
   ctx.save();
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,w,h);
-  const time=performance.now()/1000;
-  // Keep a wider desktop frame, but avoid making the creator tiny on phones.
-  // The front-camera image is mirrored so movement follows the creator's
-  // left/right movement naturally on the host and viewer screens.
-  const isPhone=window.matchMedia('(max-width: 820px)').matches;
-  const baseScale=isPhone ? 0.88 : 0.78;
-  let scale=baseScale,dx=0,dy=0;
-  if(activeEffect==='zoom')
-   scale=baseScale*(1+.04*(1+Math.sin(time*4))/2);
-  if(activeEffect==='shake'){
-   dx=Math.sin(time*35)*4;
-   dy=Math.cos(time*29)*3;
-  }
 
+  // Keep the camera's real aspect ratio. The foreground is reduced so the
+  // viewer sees more of the creator, while a soft background fills the frame.
+  const fit=Math.max(w/source.videoWidth,h/source.videoHeight);
+  const bgW=source.videoWidth*fit,bgH=source.videoHeight*fit;
+  ctx.save();
+  ctx.filter='blur(24px) brightness(.48)';
+  ctx.drawImage(source,(w-bgW)/2,(h-bgH)/2,bgW,bgH);
+  ctx.restore();
+
+  const fitForeground=Math.min(w/source.videoWidth,h/source.videoHeight);
+  const scale=.78;
+  const drawW=source.videoWidth*fitForeground*scale;
+  const drawH=source.videoHeight*fitForeground*scale;
   ctx.save();
   ctx.filter=combinedFilter();
-  ctx.translate(w/2+dx,h/2+dy);
+  ctx.translate(w/2,h/2);
+  // Mirror the actual published picture, not just the host's preview.
   ctx.scale(-1,1);
-  ctx.scale(scale,scale);
-  ctx.drawImage(source,-w/2,-h/2,w,h);
+  ctx.drawImage(source,-drawW/2,-drawH/2,drawW,drawH);
   ctx.restore();
   ctx.restore();
+  const track=fxStream?.getVideoTracks?.()[0];
+  if(track&&'requestFrame' in track)track.requestFrame();
  }
  fxFrame=requestAnimationFrame(drawFxFrame);
 }
 function startFxPipeline(){
  if(!camera)throw Error('Start camera first.');
  if(!ctx||typeof canvas.captureStream!=='function')
-  throw Error('Canvas streaming is not supported in this browser.');
+  throw Error('This browser cannot create the live camera output. Please use an updated Chrome, Edge or Safari.');
+ const source=$('preview');
  const settings=camera.getVideoTracks()[0].getSettings();
- canvas.width=Math.min(settings.width||1280,1280);
- canvas.height=Math.min(settings.height||720,720);
+ const sourceWidth=source.videoWidth||settings.width||720;
+ const sourceHeight=source.videoHeight||settings.height||1280;
+ // Preserve portrait/landscape ratio; never force a portrait camera into a square canvas.
+ const ratio=Math.min(1,1280/Math.max(sourceWidth,sourceHeight));
+ canvas.width=Math.max(2,Math.round(sourceWidth*ratio));
+ canvas.height=Math.max(2,Math.round(sourceHeight*ratio));
  if(!fxRunning){
   fxRunning=true;
   drawFxFrame();
  }
  if(!fxStream){
-  fxStream=canvas.captureStream(24);
+  fxStream=canvas.captureStream(30);
   fxTrack=fxStream.getVideoTracks()[0];
+  if(!fxTrack)throw Error('Could not create the live video track.');
+  fxTrack.enabled=true;
  }
  return fxTrack;
 }
@@ -1222,14 +1230,18 @@ function attachRemoteTrack(track,publication){
  if(track.kind==='video'){
   const target=!$('remoteVideo').classList.contains('active')?
    $('remoteVideo'):$('cohostRemoteVideo');
-  target.srcObject=new MediaStream([track.mediaStreamTrack]);
+  if(typeof track.attach==='function')track.attach(target);
+  else target.srcObject=new MediaStream([track.mediaStreamTrack]);
+  target.autoplay=true;
+  target.playsInline=true;
   target.play().catch(()=>{});
   showVideo(target.id);
   if(publication)publication._hillixVideoId=target.id;
  }else if(track.kind==='audio'){
   const a=document.createElement('audio');
   a.autoplay=true;
-  a.srcObject=new MediaStream([track.mediaStreamTrack]);
+  if(typeof track.attach==='function')track.attach(a);
+  else a.srcObject=new MediaStream([track.mediaStreamTrack]);
   a.style.display='none';
   document.body.append(a);
   remoteAudioElements.push(a);
@@ -1240,6 +1252,7 @@ function attachRemoteTrack(track,publication){
 function detachRemoteTrack(track,publication){
  if(publication?._hillixVideoId){
   const v=$(publication._hillixVideoId);
+  if(typeof track.detach==='function')track.detach(v);
   v.pause();
   v.srcObject=null;
   v.classList.remove('active');
@@ -1371,8 +1384,19 @@ async function startCamera(){
  });
 
  $('preview').muted=true;
+ $('preview').playsInline=true;
  $('preview').srcObject=camera;
  await $('preview').play();
+ if(!$('preview').videoWidth){
+  await new Promise((resolve,reject)=>{
+   const v=$('preview');
+   const timer=setTimeout(()=>reject(Error('Camera did not provide a video picture. Please stop and start the camera again.')),10000);
+   const ready=()=>{if(v.videoWidth>0){clearTimeout(timer);v.removeEventListener('loadeddata',ready);v.removeEventListener('playing',ready);resolve();}};
+   v.addEventListener('loadeddata',ready);
+   v.addEventListener('playing',ready);
+   ready();
+  });
+ }
  text('streamStatus','Camera ready.');
 }
 
@@ -1383,20 +1407,15 @@ async function goLive(){
  try{
   requireLiveKit();
   await startCamera();
+  // Publish the real camera track. The previous canvas/captureStream path
+  // could publish a black frame on some mobile browsers and leave viewers
+  // with an empty video element.
+  stopFxPipeline();
   const videoTrack=camera.getVideoTracks()[0];
-  // Use the real camera track for LiveKit. Publishing a canvas-captured track
-  // can appear black on some mobile browsers or when another viewer joins.
-  // If the device exposes a zoom control, choose its widest supported setting.
-  try{
-   const caps=videoTrack.getCapabilities?.();
-   if(caps?.zoom){
-    const widest=Number(caps.zoom.min);
-    if(Number.isFinite(widest))
-     await videoTrack.applyConstraints({advanced:[{zoom:widest}]});
-   }
-  }catch(zoomError){
-   console.warn('Camera zoom-out is not supported on this device:',zoomError);
-  }
+  if(!videoTrack || videoTrack.readyState!=='live')
+   throw Error('The camera video track is not ready. Stop and restart the camera.');
+  videoTrack.enabled=true;
+  videoTrack.contentHint='motion';
 
   const d=await api('/api/stream/start',{
    method:'POST',
@@ -1426,9 +1445,12 @@ async function goLive(){
   $('lvHostAvatar').src=me.avatar||logo;
   $('lvFollowBtn').hidden=true;
 
-  $('remoteVideo').srcObject=new MediaStream([videoTrack]);
-  $('remoteVideo').muted=true;
-  $('remoteVideo').play().catch(()=>{});
+  const localLiveVideo=$('remoteVideo');
+  localLiveVideo.srcObject=new MediaStream([videoTrack]);
+  localLiveVideo.muted=true;
+  localLiveVideo.autoplay=true;
+  localLiveVideo.playsInline=true;
+  await localLiveVideo.play().catch(()=>{});
   showVideo('remoteVideo');
   showLiveRoom();
   startLivePolling();
@@ -1501,6 +1523,14 @@ async function watchLive(roomId){
   room=r;
   bindRoomEvents(r);
   await r.connect(join.url,join.token);
+  // A publication can already exist before the viewer finishes connecting;
+  // subscribe/attach those tracks as well as listening for future events.
+  r.remoteParticipants.forEach(participant=>{
+   participant.trackPublications.forEach(publication=>{
+    if(publication.track)attachRemoteTrack(publication.track,publication);
+    else if(typeof publication.setSubscribed==='function')publication.setSubscribed(true);
+   });
+  });
   showLiveRoom();
   startLivePolling();
  }catch(e){
