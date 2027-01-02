@@ -133,6 +133,15 @@ video::-webkit-media-controls{display:none!important}
 .live-creator-tag{position:absolute;top:68px;left:12px;background:#000b;padding:5px;border-radius:5px;font-size:11px;z-index:31}
 .live-close-bottom{position:absolute;top:105px;left:12px;z-index:35;width:38px;height:38px;border-radius:50%;background:#000b;color:#fff;border:1px solid #ffffff55;font-size:18px}
 .live-share-bottom{position:absolute;right:14px;bottom:20px;z-index:35;background:#000b;color:#fff;border:1px solid #ffffff55;border-radius:25px;padding:10px 15px}
+.gift-sheet{position:absolute;right:12px;bottom:70px;z-index:75;width:min(320px,calc(100% - 24px));max-height:55vh;overflow:auto;background:#111216;border:1px solid #ffffff44;border-radius:14px;padding:12px;box-shadow:0 8px 25px #000c;display:none}
+.gift-sheet.open{display:block}
+.gift-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.gift-sheet-head strong{color:var(--gold)}
+.gift-sheet-head button{padding:5px 9px;background:#444;color:#fff}
+.gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.live-gift{background:#292a33;color:#fff;text-align:left;padding:9px;font-size:12px}
+.live-gift .gift-icon{font-size:20px}
+.gift-status{min-height:18px;margin:8px 0 0;color:var(--gold);font-size:12px}
 .floating-gifter{position:absolute;right:12px;bottom:105px;background:#000b;border-radius:12px;padding:8px;text-align:center;font-size:11px}
 .floating-gifter img{width:36px;height:36px;border-radius:50%;display:block;margin:auto}
 .hearts-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:15}
@@ -210,6 +219,7 @@ video::-webkit-media-controls{display:none!important}
  #subPages{padding-top:125px}
  .stats-grid{grid-template-columns:repeat(2,1fr)}
  .live-share-bottom{bottom:195px}
+ .gift-sheet{bottom:200px}
 }
 @media(max-width:380px){
  .top-nav button{font-size:10px;padding:6px}
@@ -341,6 +351,14 @@ video::-webkit-media-controls{display:none!important}
   <div class="live-creator-tag">🔴 LIVE Creator</div>
   <button type="button" id="lvCloseBtn" class="live-close-bottom" aria-label="Close live">✕</button>
   <button type="button" id="lvShareBtn" class="live-share-bottom">↗️ Share</button>
+  <section class="gift-sheet" id="giftSheet" aria-label="Send a gift">
+   <div class="gift-sheet-head">
+    <strong>🎁 Send a gift</strong>
+    <button type="button" id="closeGiftSheet" aria-label="Close gifts">✕</button>
+   </div>
+   <div class="gift-grid" id="liveGiftGrid"></div>
+   <p class="gift-status" id="giftStatus" role="status"></p>
+  </section>
   <div class="floating-gifter" id="floatingGifter" hidden>
    <span id="fgCount">👤 0</span>
    <img id="fgAvatar" src="/assets/hillix-live-icon.png" alt="">
@@ -356,6 +374,7 @@ video::-webkit-media-controls{display:none!important}
   <form class="live-bottom-bar" id="lvChatForm">
    <input id="lvChatInput" placeholder="Type..." maxlength="500">
    <button type="submit">Send</button>
+   <button type="button" id="lvGiftBtn" aria-label="Open gifts" aria-expanded="false">🎁</button>
    <button type="button" class="heart-btn" id="lvHeartBtn">❤️</button>
   </form>
  </aside>
@@ -506,6 +525,7 @@ let previewURL=null,audioURL=null;
 let activeFilter='none',activeEffect='none';
 let fxRunning=false,fxFrame=0,fxStream=null,fxTrack=null;
 let micEnabled=true,liveTapCount=0,liveTapQueue=Promise.resolve();
+let liveGiftTypes=null,liveGiftTypesPromise=null;
 
 async function api(url,options={}){
  const headers={
@@ -1140,7 +1160,87 @@ function bindRoomEvents(r){
 }
 function showLiveRoom(){
  $('liveRoom').classList.add('open');
+ $('lvGiftBtn').hidden=false;
+ closeGiftSheet();
  document.querySelectorAll('#homeFeed video').forEach(v=>v.pause());
+}
+function closeGiftSheet(){
+ $('giftSheet').classList.remove('open');
+ $('lvGiftBtn').setAttribute('aria-expanded','false');
+}
+async function loadLiveGiftTypes(){
+ if(liveGiftTypes)return liveGiftTypes;
+ if(!liveGiftTypesPromise){
+  liveGiftTypesPromise=api('/api/gift/types',{auth:false})
+   .then(list=>{
+    if(!Array.isArray(list))throw Error('Could not load gifts.');
+    liveGiftTypes=list;
+    return list;
+   })
+   .finally(()=>{liveGiftTypesPromise=null;});
+ }
+ return liveGiftTypesPromise;
+}
+async function toggleGiftSheet(){
+ if($('giftSheet').classList.contains('open')){
+  closeGiftSheet();
+  return;
+ }
+ if(!currentLiveRoom)return;
+ $('giftSheet').classList.add('open');
+ $('lvGiftBtn').setAttribute('aria-expanded','true');
+ text('giftStatus','Loading gifts...');
+ try{
+  const gifts=await loadLiveGiftTypes();
+  const grid=$('liveGiftGrid');
+  grid.replaceChildren();
+  if(!gifts.length){
+   text('giftStatus','No gifts are available.');
+   return;
+  }
+  gifts.forEach(gift=>{
+   const button=el('button');
+   button.type='button';
+   button.className='live-gift';
+   button.disabled=hosting;
+   button.append(
+    el('span',gift.icon||'🎁'),
+    document.createTextNode(' '+(gift.name||'Gift')+' · 🪙'+Number(gift.price||0))
+   );
+   button.firstChild.className='gift-icon';
+   if(!hosting)button.onclick=()=>sendLiveGift(gift,button);
+   grid.append(button);
+  });
+  text('giftStatus',hosting
+   ?'Viewers can send these gifts to your stream.'
+   :me?.coins!=null?'Your coins: 🪙'+me.coins:''
+  );
+ }catch(e){
+  text('giftStatus','Unable to load gifts: '+e.message);
+ }
+}
+async function sendLiveGift(gift,button){
+ const giftRoom=currentLiveRoom;
+ if(!giftRoom)return;
+ button.disabled=true;
+ text('giftStatus','Sending '+(gift.name||'gift')+'...');
+ try{
+  const result=await api('/api/gift/send',{
+   method:'POST',
+   body:JSON.stringify({room:giftRoom,giftId:gift.id})
+  });
+  const coinsLeft=Number(result.coinsLeft);
+  if(result.coinsLeft!=null&&Number.isFinite(coinsLeft)){
+   me.coins=coinsLeft;
+  }
+  if(giftRoom===currentLiveRoom){
+   text('giftStatus','Sent '+(gift.name||'gift')+'! Your coins: 🪙'+(me.coins??result.coinsLeft));
+  }
+ }catch(e){
+  if(giftRoom===currentLiveRoom)text('giftStatus','Unable to send gift: '+e.message);
+ }finally{
+  button.disabled=false;
+ }
 }
 
 /* CAMERA */
@@ -1251,6 +1351,7 @@ async function stopLive(){
  $('preview').srcObject=null;
  clearLiveMedia();
  currentLiveRoom='';
+ closeGiftSheet();
  $('liveRoom').classList.remove('open');
  closeFxMenus();
  text('streamStatus','Live ended.');
@@ -1299,6 +1400,7 @@ async function closeLiveRoom(){
  clearLiveMedia();
  currentLiveRoom='';
  liveHostId=null;
+ closeGiftSheet();
  $('liveRoom').classList.remove('open');
  closeFxMenus();
 }
@@ -1391,7 +1493,7 @@ function tapLiveLike(x,y){
 }
 document.querySelector('.live-stage').addEventListener('pointerup',e=>{
  if(e.target.closest(
-  'button,input,textarea,select,.dots-menu,.fx-drawer,.host-pill,.live-creator-tag'
+  'button,input,textarea,select,.dots-menu,.fx-drawer,.gift-sheet,.host-pill,.live-creator-tag'
  ))return;
  tapLiveLike(e.clientX,e.clientY);
 });
@@ -1399,6 +1501,8 @@ $('lvHeartBtn').onclick=()=>{
  const r=document.querySelector('.live-stage').getBoundingClientRect();
  tapLiveLike(r.right-65,r.bottom-90);
 };
+$('lvGiftBtn').onclick=()=>toggleGiftSheet();
+$('closeGiftSheet').onclick=closeGiftSheet;
 $('lvChatForm').onsubmit=async e=>{
  e.preventDefault();
  const value=$('lvChatInput').value.trim();
